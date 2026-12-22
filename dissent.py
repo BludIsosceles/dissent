@@ -29,11 +29,14 @@ perfectly and passed a same-family review.
 from __future__ import annotations
 
 import argparse
+import array
 import base64
+import bisect
 import concurrent.futures as futures
 import dataclasses
 import hashlib
 import html
+import itertools
 import json
 import re
 import socket
@@ -47,9 +50,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from typing import Iterable
+from typing import Iterable, Iterator
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 UA = "Mozilla/5.0 (compatible; dissent/0.1; +https://proiso.org/delta)"
 # Used ONLY for a single retry after the honest UA above is refused. Observed
@@ -131,6 +134,10 @@ class Citation:
     # (browser-UA retry, PDF text extraction). Transparency, not a verdict.
     fetch_note: str | None = None
     near_miss: str | None = None
+    # How the match was made when it was not letter for letter, or why the words are
+    # there and the quotation is still wrong (v0.10). None otherwise, and then absent
+    # from the JSON, so an ordinary citation's output is v0.9's, key for key.
+    text_note: str | None = None
     support: dict[str, str] = dataclasses.field(default_factory=dict)
     # Raw judge transcripts, kept so an L3 verdict can be re-derived later.
     # These were previously parsed and DISCARDED, which meant every published
@@ -218,66 +225,499 @@ class Citation:
 
 # ---------------------------------------------------------------- text handling
 
+# Raised and lowered characters. NFKC turns "10⁶" into "106": the page says a million and
+# the comparison read a hundred and six, so a quotation saying "106" passed (v0.1 to v0.9).
+_SUPER = "\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b\u207f"
+_LOWER = "\u2080-\u2089\u208a\u208b"
+_FRACTIONS = "\u00bc-\u00be\u2150-\u215e\u2189"
+# Characters a reader cannot see: soft hyphens, zero-width and direction marks, variation
+# selectors, tags. A quotation leaves them out because nobody knows they are there. And ®,
+# which a quotation may keep or drop.
+_UNSEEN = re.compile("[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff"
+                     "\U000e0000-\U000e01ef\u00ae]")
+# An icon font's own characters, or a symbol font's: something stands there, and a program
+# cannot say what. A space, so that what stands on either side is not run together.
+_GLYPH = re.compile("[\ue000-\uf8ff]")
+_HYPHENS = re.compile("[\u2010-\u2015\u2212]")
+# A hyphen between two words, a dash between two figures and a minus sign tie what stands on
+# their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
+# 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
+_MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
+_TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])\s*[-\u2010-\u2015\u2212]+\s*(?=[{_MONEY}]?\.?\d)|(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
+                  rf"(?<![\w)\]^\-\u2010-\u2015\u2212])[-\u2010\u2012\u2013\u2212](?=[{_MONEY}]?\.?\d)")
+_TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
+# So does a sign that no space parts from it: 5%, $5, <5, 20°C, C++, 5 mg/kg, R&D. In a folded
+# text U+2010 is a tie of _TIE's.
+_TIED_BEFORE = re.compile(rf"(?:[\u2010\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265{_MONEY}]|\w[/&_\u00b7\u22c5])$")
+_TIED_AFTER = re.compile(rf"[\u2010\u00b0+#%\u2030{_MONEY}]|[/&_\u00b7\u22c5]\w")
+# Single and double quotes, primes and the accents typed for them, are folded to ONE
+# character. A source writing "meritocracy" quoted as 'meritocracy' is a typographic
+# difference, not a dishonest citation, and treating it as one produced false positives
+# against perfectly good sources.
+_QUOTES = str.maketrans(dict.fromkeys(
+    "'`\u00b4\u02b9\u02bb\u02bc\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2032\u2033\u2035\u2036", '"'))
+
+
 def normalize(text: str) -> str:
-    """Fold text so that quoting differences don't cause false negatives.
+    """Fold text so that quoting differences don't cause false negatives. See _tied."""
+    return _plain(_tied(text))
+
+
+def _plain(text: str) -> str:
+    """Without the ties that _tied marks: every hyphen, dash and minus sign is one character."""
+    return text.replace("\u2010", "-")
+
+
+def _tied(text: str) -> str:
+    """normalize, with each tie written U+2010 and every other dash "-". One character either
+    way, so that a place in this text is the same place in the other.
 
     Real pages differ from quotes in ways that are not dishonesty: curly vs
-    straight quotes, HTML entities, non-breaking spaces, line wrapping. We
-    normalize those away. We do NOT normalize away different words -- that is
-    exactly the signal we are looking for.
+    straight quotes, HTML entities, non-breaking spaces and hyphens, line
+    wrapping, characters nobody can see. We normalize those away. We do NOT
+    normalize away different words -- that is exactly the signal we are looking
+    for -- and we do not flatten a power into another number: 10⁶ and 10^6 are
+    the same figure, and 106 is not.
     """
-    text = html.unescape(text)
-    text = unicodedata.normalize("NFKC", text)
-    text = (
-        # Single and double quotes are folded to ONE character. A source writing
-        # "meritocracy" quoted as 'meritocracy' is a typographic difference, not
-        # a dishonest citation, and treating it as one produced false positives
-        # against perfectly good sources.
-        text.replace("‘", '"').replace("’", '"').replace("'", '"')
-        .replace("“", '"').replace("”", '"')
-        .replace("–", "-").replace("—", "-")
-        .replace(" ", " ")
-    )
+    text = _GLYPH.sub(" ", _UNSEEN.sub("", html.unescape(text))).translate(_QUOTES)
+    text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
+    text = re.sub(rf"(?<=\d)(?=[{_SUPER}])", "^", text)
+    text = re.sub(rf"(?<=\d)(?=[{_LOWER}])", "_", text)
+    text = unicodedata.normalize("NFKC", text).replace("'", '"')
+    text = re.sub("(?<=\\d)\\+(?=\\d+\u2044\\d)", " ", text).replace("\u2044", "/")      # "3+1⁄2": how some pages build 3½
+    text = re.sub(r"\^\{([^{}]{1,12})\}", r"^\1", text)                         # 10^{6}
+    text = re.sub(r"(?<!\d)\^", "", text)                                      # km^2 is km2: only a number has a power to lose
+    # NFKC turns the non-breaking hyphen that models write into U+2010, not "-", so
+    # "cost‑effective" never matched "cost-effective" before v0.10.
+    text = _HYPHENS.sub("-", _TIE.sub("\u00ad", text))                         # no soft hyphen is left by now but these
+    text = re.sub(r"(?<=\d)\s*[\u00d7xX*]\s*(?=\d)", "\u00d7", text)           # 1.5 x 10^6 is 1.5×10^6
+    text = re.sub(r"((?:[^\W\d_]|[)\]])\d*)\^(?=\d*[-+](?!\w))", r"\1", text)      # SO4^2- is a charge, not a power
     text = re.sub(r"\s+", " ", text)
     # Collapse " ." -> "." so residual markup artefacts cannot break a match.
-    text = re.sub(r"\s+([,.;:!?%\)\]])", r"\1", text)
+    text = re.sub(r"\s+([,.;:!?%\u00b0\)\]])", r"\1", text)
     text = re.sub(r"([\(\[])\s+", r"\1", text)
-    return text.strip().lower()
+    text = re.sub(r" ?([-\u00ad])[- ]*", r"\1", text)                           # word — word, word—word, word -- word
+    return text.strip().lower().replace("\u00d7", "x").replace("\u00ad", "\u2010")      # 4πx10^-7
+
+
+# Tags removed WITHOUT a separator; every other tag becomes whitespace.
+#
+# Replacing every tag with a space was the single largest source of false
+# positives in the v0.2 benchmark: "made out of <em>components</em>." became
+# "made out of components ." which no longer matches the sentence a human
+# reads on the page. Any quoted sentence containing a link, emphasis or code
+# span failed. Diagnosed by an independent adjudicator, not by us -- we had
+# wrongly blamed JavaScript rendering.
+_INLINE = frozenset("a em strong b i u span code sup sub small mark abbr cite q time label var kbd samp dfn s del "
+                    "ins font tt big wbr bdi bdo ruby rt rp link meta".split())
+_BLOCK = frozenset("p div ul ol li dl dt dd table caption tr td th h1 h2 h3 h4 h5 h6 blockquote pre figure hr form "
+                   "section article aside nav header footer main body html".split())
+_UNSHOWN = {t: re.compile(rf"(?i)</{t}\b[^<>]*>") for t in ("script", "style", "noscript")}      # not text
+_TEXT_META = {"description", "og:description", "og:title", "twitter:description"}
+_TAG = re.compile(r"<(/?)([a-zA-Z][^\s/>]*)|<[/!?]")
+_TAG_END = re.compile(r"""=\s*"[^"]*"|=\s*'[^']*'|>""")       # a ">" inside a quoted attribute ends nothing
+_ATTR = re.compile(r"""(?<![\w:-])([a-zA-Z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
+_LINK_ENDS = re.compile(r"(?i)\s*</a\b")
+_RAISED = re.compile(rf"[{_SUPER}]+|[\u2120\u2122]")                            # raised by the character itself
+# How a page says that a raised piece is a note: class="reference", id="cite_ref-3",
+# role="doc-noteref", id="fnref2".
+_NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftnref|ednref|citation|"
+                   r"(?:^|[\s_-])(?:cite|note|ref|fn|xref)(?=[\s\d_:-]|$)")
+# How a mark looks when the page does not say. A mark whatever stands before it:
+# [citation needed], a trademark sign. A mark, or mathematics after a lone letter: (3),
+# (a), *, 1,*. A mark, or part of a number, a unit or a name: 3 and 3,5 and 12a; a and
+# a,b and iv.
+_SIGN = re.compile(r"\[.*|[\u00ae\u00a9]|(?i:tm|sm)", re.S)
+_STARS = "*\u2020\u2021\u00a7\u00b6\u2016\u203b#\u204e\u2217\u2709"
+_STAR = re.compile(rf"\((?:\d{{1,3}}|[a-zA-Z])\)|[\d\s,]*[{_STARS}][\d\s,{_STARS}]*")
+_NUMBERS = re.compile(r"\d{1,3}(?:[\s,;\u2013-]+\d{1,3})*[a-z]?[,.;]?")
+_LETTERS = re.compile(r"(?:[a-zA-Z]|[ivxl]{2,6})(?:[\s,;]+(?:[a-zA-Z]|[ivxl]{2,6}))*")
+_BETWEEN = re.compile(r"\s*[,;\u2013\u2014-]\s*")                                # the comma of "nations.3, 4 The"
+_IN_TEXT = re.compile(r"\s?\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]")      # "food security [1, 2]."
+# What a raised number belongs to when it is no mark. A base that prose raises to a power
+# (but "$10" is a price); a length, or any unit after a number, "/" or "per"; and, by
+# what follows, an isotope's symbol.
+_BASE = re.compile(r"(?i)(?:(?<![\w.,$\u00a3\u20ac\u00a5])|(?<=\dx)|(?<=\d x))(?:10|2)$")
+_UNIT = re.compile(r"(?:(?<![^\W\d_])[kcdmn\u00b5\u03bc]m|(?:\d\s|/\s?|\bper\s|[\u00b7\u22c5]\s?)(?:m|ft|in|yd|mi|s|K))$")
+_ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]|E[rsu]|F[elmr]?|G[ade]|H[efgos]?|I[nr]?|Kr?|"
+                      r"L[airuv]|M[cdgnot]|N[abdehiop]?|O[gs]?|P[abdmortu]?|R[abefghnu]|S[bcegimnr]?|T[abcehilms]|"
+                      r"U|V|W|Xe|Yb?|Z[nr])(?![a-z])")
+_ORDINAL = frozenset("st nd rd th er re e o a os as".split())
+_WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                # the word that ends here: company's is one
+
+
+# A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
+# quote is a " here), 10^6.
+_NUMBER = re.compile(r"\d{1,3}[ \0]\d{1,3}/\d{1,3}(?![\d/])|\d{1,3}(?: \d{3})+(?!\d)|"
+                     r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*(?:[\^_][-+]?\w+)*")
+_POINT = re.compile(r"(?<![\d.])\.(?=\d)")                                      # .5
+_FIGURES = r"\d{1,3}(?:[,\u2010]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
+
+
+def _spaced(c: str) -> bool:
+    """A figure, or a letter of a script that puts spaces between words."""
+    return c.isalnum() and (c < "\u0530" or "\u1e00" <= c < "\u2000")
+
+
+def _inside(text: str, at: int) -> bool:
+    """Is this place of a normalised text inside a word or a number?"""
+    before, after = text[max(0, at - 40):at], text[at:at + 40]
+    if not before or not after:
+        return False
+    return bool(_spaced(before[-1]) and _spaced(after[0])                               # in|effective
+                or before[-1].isalpha() and re.match(r'"t(?!\w)', after)                # can|'t
+                or any(m.start() < len(before) < m.end() for m in _NUMBER.finditer(before + after)))      # 3|.5
+
+
+def _cut(text: str, i: int, j: int, ties: bool = True) -> bool:
+    """Does text[i:j] begin or stop inside a word or a number, or at a tie?"""
+    return bool(_inside(text, i) or _inside(text, j)
+                or ties and (_TIED_BEFORE.search(text[max(0, i - 2):i]) or _TIED_AFTER.match(text[j:j + 2])))
+
+
+def _places(text: str, quote: str) -> Iterator[int]:
+    """Where the quotation stands in the text, in whole words or not: ten thousand places at most."""
+    text, quote = _plain(text), _plain(quote)
+    at = text.find(quote)
+    for _ in range(10_000):
+        if at < 0:
+            return
+        yield at
+        at = text.find(quote, at + 1)
+
+
+def _whole(text: str, quote: str, ties: bool = True) -> int:
+    """Where the quotation stands in the text as whole words and numbers, or -1. A page that
+    says "ineffective" does not say "effective", and one that says 102 does not say 10: up
+    to v0.9 a quotation that began or stopped inside a word was found all the same."""
+    return next((i for i in _places(text, quote) if not (
+        _cut(text, i, i + len(quote), ties) or i and _POINT.match(text, i - 1))), -1)
+
+
+def _by_a_figure(text: str, quote: str) -> bool:
+    """Is it there in whole words but for a figure set flat against its first or last word?
+    "in 35 countries1, all" and "1Based on a survey" are a note's; CXCL10 is a name."""
+    head, tail = re.match(r"[^\W\d_]{3}", quote), re.search(r"[^\W\d_]{4}$", quote)
+    for i in _places(text, quote):
+        j = i + len(quote)
+        before = head and re.search(rf"{_FIGURES}$", text[max(0, i - 24):i])
+        after = tail and re.match(_FIGURES, text[j:j + 24])
+        if (before or after) and not _cut(text, i - len(before.group()) if before else i, j + len(after.group()) if after else j):
+            return True
+    return False
+
+
+def _attrs(tag: str) -> dict[str, str]:
+    """A tag's attributes by lower-case name; where one is written twice, the first counts."""
+    found: dict[str, str] = {}
+    for m in _ATTR.finditer(tag):
+        found.setdefault(m.group(1).lower(), next(g for g in m.groups()[1:] if g is not None))
+    return found
+
+
+def _raised(left: str, flat: str) -> str:
+    """What is a raised piece when the page does not say? Judged by its look and by what
+    stands before it.
+
+    mark      a note mark, a trademark sign, a verse number: the sentence is whole without it
+    part      a power, a unit, a charge, an ordinal: leaving it out changes what is said
+    unclear   χ², US², 2019³: it may be either
+    lead      a number with no word before it: a mark, unless what follows is an element (²¹⁰Po)
+
+    Only what looks like a mark is one. Anything unknown is part of the text.
+    """
+    word, last = _WORD.search(left).group(), left[-1:]
+    if len(flat) > 60:
+        return "part"
+    if _SIGN.fullmatch(flat):
+        return "mark"
+    if _STAR.fullmatch(flat):
+        return "unclear" if len(word) == 1 else "mark"                         # f⁽³⁾, ψ*
+    if _LETTERS.fullmatch(flat):
+        if last.isdigit() or not flat.islower():
+            return "unclear"
+        return "part" if len(word) == 1 or re.fullmatch("[IVXLCDM]+", word) else "mark"      # Nᵒ, XIXᵉ
+    if _NUMBERS.fullmatch(flat):
+        if last.isdigit():
+            return "part" if flat.isdecimal() and _BASE.search(left) else "unclear"
+        if flat in ("2", "3", "4") and _UNIT.search(left):
+            return "part"
+        if word:
+            return "mark" if len(word) > 3 else "unclear"
+        if flat in ("2", "3") and unicodedata.category(last or " ") in ("Pe", "Sm"):
+            return "unclear"                                                   # (1 + x)²
+        return "mark" if re.search(r"[.!?\"'\u2019\u201d]\s*$", left) else "lead"
+    return "part"
+
+
+def _written(left: str, flat: str, level: str) -> str:
+    """A raised figure after a number is written with ^ and a lowered one with _, so that
+    two numbers stay two. Anything else is written flat: km2, CO2, 20th."""
+    if left[-1:].isdigit() and flat.lower() not in _ORDINAL and re.match(r"[-+\u2212\u2013]?\w", flat):
+        return ("^" if level == "sup" else "_") + flat
+    return flat
+
+
+def _tag_end(raw: str, at: int) -> int:
+    """Where the tag being read at `at` ends: the index of its ">", or -1."""
+    end = _TAG_END.search(raw, at)
+    while end and end.group() != ">":
+        end = _TAG_END.search(raw, end.end())
+    return end.start() if end else -1
+
+
+def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
+    """The page as a person reads it: (kind, text). Kind "" is ordinary text; a lowered
+    piece is "low"; a raised one is "note" when the page says it is a note, and otherwise
+    what _raised makes of it. `apart` puts a space where a tag, and no space, stands between
+    two words: 1, before a capital (<b>Abstract</b><b>The drug</b>); 2, at every tag, so
+    inside <em>un</em>able too.
+
+    One scan, front to back, and no pattern that can start again at every tag. Up to
+    v0.9 a pattern ended a tag at the first ">", and Wikipedia's tags carry JSON whose
+    values hold ">": template source spilled into the middle of sentences and honest
+    quotations were accused. And its time grew with the square of the page: half a
+    megabyte of unclosed <script> tags kept it busy for minutes.
+    """
+    out: list[tuple[str, str]] = []
+    metas: list[str] = []
+    flow: list[str] = []                       # ordinary text read and not yet in `out`
+    high: list[str] = []                       # the raised or lowered piece being read
+    left, at = "", 0                           # the last characters in `out`; where the scan is
+    level, depth, note, wrapped = "", 0, False, False
+    link = False                               # inside a link to a place on a page, and nothing in it yet
+    endless: set[str] = set()                  # kinds of element that are opened and never closed
+
+    def add(text: str) -> None:
+        nonlocal link
+        if level:
+            high.append(text)
+        elif text:
+            text = html.unescape(text)
+            before, first = flow[-1][-1:] if flow else "", text[:1]
+            if not (_TYING & {before, first}) and (apart == 2 or apart and flow and first.isupper()      # not Anglo-|American, H2|O
+                                                   and not (text[1:2].isupper() and before.isupper())):      # not UN|ABLE
+                flow.append(" ")
+            flow.append(text)
+            link = link and text.isspace()
+
+    def put(kind: str, text: str, seen: str | None = None) -> None:
+        nonlocal left
+        if text:
+            out.append((kind, text))
+            left = (left + (seen or text)[-24:])[-24:]
+
+    def settle() -> None:
+        text, k = "".join(flow), 0
+        flow.clear()
+        for m in _RAISED.finditer(text):
+            put("", text[k:m.start()])
+            put(_raised(left, unicodedata.normalize("NFKC", m.group())), m.group())
+            k = m.end()
+        put("", text[k:])
+
+    def close() -> None:
+        nonlocal level, depth
+        settle()
+        body, up = html.unescape("".join(high)), level
+        high.clear()
+        level, depth = "", 0
+        flat = unicodedata.normalize("NFKC", body).strip()
+        if up == "unseen":
+            return
+        if flat:
+            kind = "low" if up == "sub" else "note" if note else _raised(left, flat)
+            text = _written(left, flat, up)
+            if body[0].isspace() and kind in ("note", "mark", "lead"):
+                put("", " ")
+            put(kind, text, flat)
+        if body[-1:].isspace():
+            flow.append(" ")
+
+    while True:
+        m = _TAG.search(raw, at)
+        add(raw[at:m.start()] if m else raw[at:])
+        if not m:
+            break
+        if raw.startswith("<!--", m.start()) and "comment" not in endless:
+            shut = raw.find("-->", m.start() + 2)
+            if shut >= 0:
+                at = shut + 3
+                continue
+            endless.add("comment")
+        end = _tag_end(raw, m.end())
+        if end < 0:                            # no tag ends here: what is left is text
+            add(raw[m.start():])
+            break
+        opens, tag, attrs, at = not m.group(1), (m.group(2) or "").lower(), raw[m.end():end], end + 1
+        if tag in _UNSHOWN:
+            closing = _UNSHOWN[tag].search(raw, at) if opens and tag not in endless else None
+            if closing:
+                at = closing.end()
+            elif opens:
+                endless.add(tag)               # what follows it is read as text
+        elif tag in ("sup", "sub"):
+            if opens:
+                depth += 1
+                if not level:
+                    a = _attrs(attrs)          # "As of 2020[update]": the page hides that mark itself
+                    level = "unseen" if re.search(r"display\s*:\s*none", a.get("style", "")) else tag
+                    note = any(_NOTE.search(a.get(k, "")) for k in ("class", "id", "role"))
+                    wrapped = link
+            elif level:
+                depth -= 1
+                if depth <= 0:
+                    # A link that holds the raised piece and nothing else makes it a note.
+                    # Not one that holds more: <a href="/Electronvolt#Mass">GeV/c<sup>2</sup></a>.
+                    note = note or wrapped and bool(_LINK_ENDS.match(raw, at))
+                    close()
+        elif tag == "a":
+            link = opens and "#" in _attrs(attrs).get("href", "")
+            note = note or link
+        elif tag == "meta":
+            # Text a page carries in <meta>: a legitimate quote often comes from a tag
+            # that never renders as visible text. Delta hit exactly this case -- a quote
+            # that looked fabricated was real, and lived in the page's meta description.
+            # Name and content are read in either order (python.org writes content first).
+            a = _attrs(attrs)
+            if "content" in a and _TEXT_META & {a.get("name", "").lower(), a.get("property", "").lower()}:
+                metas.append(a["content"])
+        elif tag not in _INLINE:
+            if level and tag in _BLOCK:        # never closed: the piece ends with its paragraph
+                close()
+            add(" ")
+    if level:
+        close()
+    settle()
+    # What stands beside a piece settles three more. Raised, slash, lowered is a fraction; a
+    # number set right against a chemical symbol may be an isotope's; and the comma between
+    # two marks belongs to them, raised (PubMed Central) or not.
+    prior = ""
+    for i, (kind, text) in enumerate(out):
+        after = out[i + 1:i + 3] or [("", " ")]
+        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or after[0][0] in ("note", "mark", "lead")):
+            out[i] = (prior, text)
+        elif kind in ("mark", "unclear", "part", "lead"):
+            if after[0][1][0] == "\u2044" or after[0][1].strip() == "/" and after[1:] and after[1][0] == "low":
+                out[i] = ("part", text.replace("^", " "))
+            elif kind == "lead":
+                out[i] = ("unclear" if _ELEMENT.match(after[0][1]) else "mark", text)
+        if not text.isspace():
+            prior = out[i][0]
+    return [("", " ".join(metas) + " ")] + out
 
 
 def strip_markup(raw: str) -> str:
-    """Crude but dependency-free HTML to text.
+    """Crude but dependency-free HTML to text, <meta> description content included."""
+    return "".join(t for _, t in _pieces(raw))
 
-    Deliberately keeps <meta> description content: a legitimate quote often
-    comes from a meta tag that never renders as visible text. Delta hit exactly
-    this case -- a quote that looked fabricated was real, and lived in the page's
-    meta description.
+
+def quoted(text: str) -> str:
+    """A quotation, folded. One written in Markdown may raise a figure with <sup>."""
+    return _tied(strip_markup(text) if re.search(r"(?i)</su[pb]>", text) else text)
+
+
+def reading(parts: list[tuple[str, str]], *without: str) -> str:
+    """The page, folded: as set, or without some kinds of piece. Without the marks it
+    is also without the [12] that papers set in plain text."""
+    kept: list[str] = []
+    gap = False                                # a piece was left out here: what stands on its two sides is not one word
+    for kind, text in parts:
+        if kind in without:
+            gap = True
+        else:
+            kept.append(" " + text if gap and text[0].isalnum() and kept[-1][-1:].isalnum() else text)
+            gap = False
+    text = "".join(kept)
+    return _tied(_IN_TEXT.sub("", text) if "mark" in without else text)
+
+
+_SET_FLAT, _LEFT_OUT = re.compile(r"(?<=\d)[\^_](?=[-+]?\w)"), re.compile(r"(?<=\d)[\^_][-+]?\w+")
+
+
+def _around(page: str, cut: re.Pattern, i: int, j: int, margin: int = 60) -> str:
+    """The page's own words where page-without-the-cuts holds [i:j]."""
+    gone, a, b = 0, i, j
+    for m in cut.finditer(page):
+        if m.start() - gone > j:
+            break
+        gone += len(m.group())
+        a, b = (i + gone if m.start() - (gone - len(m.group())) <= i else a), j + gone
+    return _plain(page[max(0, a - margin):b + margin]).strip()
+
+
+# What is said of a quotation that is not simply there. The first two verify it, the next three
+# abstain, the last two accuse.
+_SAID = {
+    "notes": "found once the page's note marks are left out, as the quotation leaves them out",
+    "marks": "found once what looks like a note mark is left out, as the quotation leaves it out; "
+             "the page does not say that it is one",
+    "unclear": "the page sets a figure against these words and the quotation leaves it out; it may be "
+               "a note mark, or part of the number or the name, and the page does not say which",
+    "joined": "the letters are on the page in this order, but not the spaces: "
+              "where one word ends and the next begins, the page does not say",
+    "tied": "the words are on the page, but a hyphen, a dash, a slash or a sign (5%, $5, -5) ties them "
+            "to what stands beside them, and the quotation leaves that out",
+    "figure": "the words are on the page, but a number is not the same there: a raised figure "
+              "(a power, written here with ^) was set flat or left out",
+    "inside": "the words are on the page only inside a longer word or number: "
+              "the quotation begins or stops in the middle of it",
+}
+
+
+def find_quote(quote: str, raw: str) -> tuple[str | None, str, str | None]:
+    """How a folded quotation stands to a page: (how, the page as set, the page's words).
+
+    "as set"    it is there, in whole words
+    "notes"     it is there once the marks that the page says are notes are left out
+    "marks"     the same, once what only looks like a note mark is left out too
+    "unclear"   only by leaving out a figure that may be a mark or part of a number or a name
+    "joined"    only by parting a word or a number where a tag stands in it, or by leaving
+                the spaces out of account: a menu copied as "HomePricesContact"
+    "tied"      only by cutting a compound, a range or a unit at its hyphen or slash, or a number
+                from its sign
+    "figure"    the words are there and a number is not: the page's 10^6 set as 106, or as 10
+    "inside"    it begins or stops inside a longer word or number of the page
+    None        it is not there
     """
-    # Parse each <meta> tag independently of attribute ORDER. The previous
-    # pattern required name= before content=, so a page writing them the other
-    # way round (python.org, among others) lost its meta text entirely and every
-    # quote sourced from it read as fabricated.
-    metas = []
-    for tag in re.findall(r"<meta\b[^>]*>", raw, re.IGNORECASE):
-        key = re.search(r'(?:name|property)\s*=\s*["\']?([\w:.-]+)', tag, re.IGNORECASE)
-        val = re.search(r'content\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', tag, re.IGNORECASE)
-        if key and val and key.group(1).lower() in (
-                "description", "og:description", "og:title", "twitter:description"):
-            metas.append(next(g for g in val.groups() if g is not None))
-    body = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", raw)
-    # Inline tags are removed WITHOUT a separator; block tags become whitespace.
-    #
-    # Replacing every tag with a space was the single largest source of false
-    # positives in the v0.2 benchmark: "made out of <em>components</em>." became
-    # "made out of components ." which no longer matches the sentence a human
-    # reads on the page. Any quoted sentence containing a link, emphasis or code
-    # span failed. Diagnosed by an independent adjudicator, not by us -- we had
-    # wrongly blamed JavaScript rendering.
-    body = re.sub(r"(?is)</?(?:a|em|strong|b|i|u|span|code|sup|sub|small|mark|abbr|cite|q|"
-                  r"time|label|var|kbd|samp|dfn|s|del|ins|font|tt|big|wbr|bdi|bdo|ruby|rt|rp)"
-                  r"(?:\s[^>]*)?>", "", body)
-    body = re.sub(r"(?s)<[^>]+>", " ", body)
-    return " ".join(metas) + " " + body
+    parts = _pieces(raw)
+    tied = reading(parts)
+    page = _plain(tied)
+    if not re.search(r"\w", quote):            # no word in it: nothing to find, and "" is in every page
+        return None, page, None
+    texts: list[str] = []
+    for apart in (0, 1, 2):
+        if apart == 1 and not any(squash(quote) in squash(text) for text in texts):
+            break                              # its letters are not there in this order, whatever the spaces
+        if apart:
+            parts = _pieces(raw, apart)
+        kinds = {k for k, _ in parts}
+        for how, without in (("as set", ()), ("notes", ("note",)), ("marks", ("note", "mark")),
+                             ("unclear", ("note", "mark", "unclear"))):
+            if not without or without[-1] in kinds or how == "marks" and _IN_TEXT.search(page):
+                text = reading(parts, *without) if apart or without else tied
+                if _whole(text, quote) >= 0:
+                    return "joined" if apart == 2 else how, page, None
+                if not apart:
+                    texts.append(text)
+    else:
+        # On a page a space between two figures counts: "3 1/2" is not "31/2".
+        fixed = [re.sub(r"(?<=\d) (?=\d)", "\0", text) for text in (quote, *texts)]
+        if any(in_plain(fixed[0], text) == "as set" for text in fixed[1:]):
+            return "joined", page, None
+    if any(_whole(text, quote, ties=False) >= 0 for text in texts):
+        return "tied", page, None
+    for text in texts:
+        for cut, want in ((_SET_FLAT, _SET_FLAT.sub("", quote)), (_LEFT_OUT, quote)):
+            i = _whole(cut.sub("", text), want)
+            if i >= 0:
+                return "figure", page, _around(text, cut, i, i + len(want))
+    if any(_by_a_figure(text, quote) for text in texts):
+        return "unclear", page, None
+    for text in texts:
+        for i in _places(text, quote):
+            return "inside", page, _plain(text[max(0, i - 60):i + len(quote) + 60]).strip()
+    return None, page, None
 
 
 def best_window(haystack: str, needle: str) -> str | None:
@@ -385,6 +825,8 @@ def decode_text(body: bytes, charset: str | None) -> str:
         m = _META_CHARSET.search(body[:4096])
         charset = m.group(1).decode("ascii", "replace") if m else None
     if charset:
+        if charset.strip().lower() in ("iso-8859-1", "iso8859-1", "latin-1", "latin1", "ascii", "us-ascii"):
+            charset = "cp1252"                 # as every browser reads it: the curly quotes are there
         try:
             return body.decode(charset, "replace")
         except LookupError:
@@ -956,17 +1398,37 @@ def pdf_text(data: bytes) -> str:
 
 
 def squash(text: str) -> str:
-    """Normalised text with ALL whitespace removed. For PDF matching only:
-    extraction splits words ("gen erative") and drops inter-word spaces
-    depending on how the writer positioned glyphs, so spacing there carries
-    no information. The characters and their order still must match."""
-    return re.sub(r"\s+", "", text)
+    """Normalised text with ALL whitespace removed. For PDFs first of all: extraction splits
+    words ("gen erative", "300,0 00") and drops inter-word spaces depending on how the writer
+    positioned glyphs, so spacing there carries no information. The characters and their
+    order still must match."""
+    return re.sub(r"\s+", "", _plain(text))
+
+
+def in_plain(quote: str, page: str) -> str | None:
+    """How a folded quotation stands in text that carries no markup: "as set", in whole
+    words, though the spaces may stand elsewhere; "inside" a longer word or number; or None."""
+    if not re.search(r"\w", quote):
+        return None
+    if _whole(page, quote) >= 0:
+        return "as set"
+    text, want = squash(page), squash(quote)
+    if len(want) < 20 or want not in text:
+        return "inside" if _plain(quote) in _plain(page) else None
+    # Where in `text` a space was taken out: character k of it is character k + (how many of
+    # these are at or before k) of the page.
+    gone = array.array("I", (m.start() - n for n, m in enumerate(re.finditer(r"\s", page))))
+    for at in _places(text, want):
+        last = at + len(want) - 1
+        if not _cut(page, at + bisect.bisect_right(gone, at), last + bisect.bisect_right(gone, last) + 1):
+            return "as set"
+    return "inside"
 
 
 # ---------------------------------------------------------------- readability
 
 APP_SHELL = re.compile(
-    r'<div[^>]+id=["\'](?:root|__next|app|__nuxt)["\']|data-reactroot|__NEXT_DATA__|ng-version=',
+    r'<div[^<>]+id=["\'](?:root|__next|app|__nuxt)["\']|data-reactroot|__NEXT_DATA__|ng-version=',
     re.IGNORECASE)
 
 # Challenge phrases a human would SEE on an interstitial.
@@ -996,7 +1458,13 @@ def readability(raw: str, text: str) -> str | None:
     # required, so an ordinary short page (little text, little script) is
     # still read and can still be accused.
     if len(raw) > 4000 and len(text) < 1500:
-        script = sum(len(s) for s in re.findall(r"(?is)<script\b.*?</script>", raw))
+        script, at = 0, 0
+        for m in re.finditer(r"(?i)<script\b", raw):
+            if m.start() >= at:
+                end = _UNSHOWN["script"].search(raw, m.end())
+                if not end:
+                    break
+                script, at = script + end.end() - m.start(), end.end()
         if script / len(raw) >= 0.5 or len(text) / len(raw) < 0.01:
             return (f"page is mostly script ({len(text)} chars of text in {len(raw) // 1024} KB); "
                     "content appears to be rendered by JavaScript")
@@ -1040,14 +1508,15 @@ def check_citation(c: Citation) -> Citation:
         c.unreadable = f.unreadable or "server returned an empty body"
         return c
 
-    quote = normalize(c.quote)
+    quote = quoted(c.quote)
 
     if f.is_pdf:
         if c.declared_meta:   # PDF /Title and /CreationDate; latin-1 keeps every byte
             apply_metadata(c, f.body.decode("latin-1"))
         text = pdf_text(f.body)
-        page = normalize(text)
-        if quote in page or (len(squash(quote)) >= 20 and squash(quote) in squash(page)):
+        page = _tied(text)
+        how = in_plain(quote, page)
+        if how == "as set":
             c.verbatim = True
             c.fetch_note = "; ".join(filter(None, [c.fetch_note, "quote found in extracted PDF text"]))
             return c
@@ -1055,15 +1524,18 @@ def check_citation(c: Citation) -> Citation:
         # "we could not see it", which is exactly what UNVERIFIABLE says.
         if pdf_encryption(f.body) == "unsupported":
             c.unreadable = "PDF is encrypted with a cipher the standard library cannot undo; no text extracted"
+        elif how == "inside":
+            c.unreadable = ("the words are in the PDF's text, but inside a longer word or number, or with a note mark "
+                            "set flat against them: text taken from a PDF does not say which")
         else:
             c.unreadable = (f"PDF text extraction attempted ({len(page)} chars recovered); quote not found, "
                             "but extraction is lossy so this is not evidence against the citation")
         return c
 
     raw = f.text
-    page = normalize(strip_markup(raw))
+    how, page, words = find_quote(quote, raw)
     reason = None
-    if quote not in page:
+    if how is None:
         # Absent — but before accusing, ask whether we could read the page at all.
         reason = readability(raw, page)
         if reason and not f.via_browser and ("bot" in reason or "stub" in reason):
@@ -1075,10 +1547,10 @@ def check_citation(c: Citation) -> Citation:
                 b = None
             if b and not (b.err or b.refused or b.unreadable) and b.body and not b.is_pdf:
                 braw = b.text
-                bpage = normalize(strip_markup(braw))
-                breason = None if quote in bpage else readability(braw, bpage)
+                bhow, bpage, bwords = find_quote(quote, braw)
+                breason = None if bhow else readability(braw, bpage)
                 if not breason:
-                    raw, page, reason = braw, bpage, None
+                    raw, page, reason, how, words = braw, bpage, None, bhow, bwords
                     c.http_status = b.status
                     c.fetch_note = "challenge page to dissent's user agent; real page to a browser user agent"
 
@@ -1088,15 +1560,20 @@ def check_citation(c: Citation) -> Citation:
     if c.declared_meta and not reason:
         apply_metadata(c, raw)
 
-    if quote in page:
+    if how in ("as set", "notes", "marks"):
         c.verbatim = True
+        c.text_note = _SAID.get(how)
+        return c
+    if how in ("unclear", "joined", "tied"):
+        c.unreadable = _SAID[how]
         return c
     if reason:
         c.unreadable = reason
         return c
 
     c.verbatim = False
-    c.near_miss = best_window(page, quote)
+    c.text_note = _SAID.get(how)
+    c.near_miss = words or best_window(page, quote)
     return c
 
 
@@ -1189,9 +1666,10 @@ def sample_snapshots(snaps: list[tuple[str, str]], k: int = WAYBACK_SAMPLE) -> l
     return [snaps[i] for i in idx]
 
 
-def _quote_in(f: Fetched, quote: str) -> bool:
-    page = normalize(pdf_text(f.body) if f.is_pdf else strip_markup(f.text))
-    return quote in page or (len(squash(quote)) >= 20 and squash(quote) in squash(page))
+def _quote_in(f: Fetched, quote: str) -> str | None:
+    """How an archived copy holds the quotation (see find_quote), or None if it does not."""
+    how = in_plain(quote, _tied(pdf_text(f.body))) if f.is_pdf else find_quote(quote, f.text)[0]
+    return None if how in ("figure", "inside") else how
 
 
 def _page_key(url: str) -> str:
@@ -1242,7 +1720,7 @@ def check_archive(c: Citation) -> Citation:
     if not snaps:
         c.archive_note = "no archived copy exists"
         return c
-    quote, read, unreadable, elsewhere = normalize(c.quote), 0, 0, 0
+    quote, read, unreadable, elsewhere = quoted(c.quote), 0, 0, 0
     for ts, orig in sample_snapshots(snaps):
         snap = f"https://web.archive.org/web/{ts}id_/{orig}"
         try:
@@ -1258,11 +1736,14 @@ def check_archive(c: Citation) -> Citation:
             elsewhere += 1                     # replay redirected to a different page
             continue
         read += 1
-        if _quote_in(f, quote):
+        how = _quote_in(f, quote)
+        if how:
             c.archived = {"snapshot": snap, "timestamp": ts, "snapshots_known": len(snaps)}
             live = (f"live page HTTP {c.http_status}" if c.resolved is False
                     else "live page no longer contains it")
             c.archive_note = f"quote found in archived copy of {ts[:4]}-{ts[4:6]}-{ts[6:8]}; {live}"
+            if how in ("unclear", "joined", "tied"):
+                c.archive_note += f" (in doubt: {_SAID[how]})"
             # Merged variants are disclosed, never silent: an http capture, or the
             # www./bare twin, is a different origin from the one cited.
             cu, ou = urllib.parse.urlsplit(url), urllib.parse.urlsplit(orig)
@@ -1329,7 +1810,31 @@ def _attr(tag: str, name: str) -> str | None:
 
 
 def _text(fragment: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", fragment))).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^<>]+>", " ", fragment))).strip()
+
+
+def _tags(raw: str, name: str) -> Iterator[str]:
+    """Each whole tag of one kind, front to back."""
+    start, at = re.compile(rf"(?i)<{name}\b"), 0
+    while m := start.search(raw, at):
+        end = _tag_end(raw, m.end())
+        if end < 0:
+            return
+        yield raw[m.start():end + 1]
+        at = end + 1
+
+
+def _elements(raw: str, name: str) -> Iterator[tuple[str, str]]:
+    """(tag, what it holds) for each element of one kind, front to back. The first that is
+    never closed ends the search: a scan from every one of them is how a page stalls us."""
+    start, stop, at = re.compile(rf"(?i)<{name}\b"), re.compile(rf"(?i)</{name}\b"), 0
+    while m := start.search(raw, at):
+        end = _tag_end(raw, m.end())
+        shut = stop.search(raw, end + 1) if end >= 0 else None
+        if not shut:
+            return
+        yield raw[m.start():end + 1], raw[end + 1:shut.start()]
+        at = shut.end()
 
 
 def original_url(url: str) -> str:
@@ -1383,7 +1888,7 @@ def page_metadata(raw_html: str, url: str | None = None) -> dict:
         for m in re.finditer(r"<xmp:CreateDate>([^<]+)</xmp:CreateDate>", raw[:2_000_000]):
             add("dates", "pdf:xmp-created", m.group(1))
     else:
-        for tag in re.findall(r"<meta\b[^>]*>", raw, re.IGNORECASE):
+        for tag in _tags(raw, "meta"):
             key = _attr(tag, "property") or _attr(tag, "name") or _attr(tag, "itemprop")
             val = _attr(tag, "content")
             if not key or not val:
@@ -1399,19 +1904,21 @@ def page_metadata(raw_html: str, url: str | None = None) -> dict:
                 add("site_names", key, val.lstrip("@"))
             elif key in _AUTHOR_META and not re.match(r"(?i)https?://", val):
                 add("authors", key, val)
-        m = re.search(r"(?is)<title[^>]*>(.*?)</title>", raw)
-        if m and _text(m.group(1)):
-            meta["titles"].insert(0, ["title", _text(m.group(1))])
-        m = re.search(r"(?is)<h1\b[^>]*>(.*?)</h1>", raw)
-        if m and len(_text(m.group(1))) <= 300:
-            add("titles", "h1", _text(m.group(1)))
-        for block in re.findall(r"(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>", raw):
+        title = _text(next(_elements(raw, "title"), ("", ""))[1])
+        if title:
+            meta["titles"].insert(0, ["title", title])
+        h1 = _text(next(_elements(raw, "h1"), ("", ""))[1])
+        if len(h1) <= 300:
+            add("titles", "h1", h1)
+        for tag, block in _elements(raw, "script"):
+            if "application/ld+json" not in tag.lower():
+                continue
             try:
                 data = json.loads(block.strip(), strict=False)
-            except ValueError:
+            except (ValueError, RecursionError):      # not JSON, or nested until the parser gives up
                 continue
             _walk_jsonld(data, add, 0)
-        for tag in re.findall(r"(?i)<time\b[^>]*>", raw)[:20]:
+        for tag in itertools.islice(_tags(raw, "time"), 20):
             dt = _attr(tag, "datetime")
             if dt:
                 add("dates", "time", dt)
@@ -2016,8 +2523,10 @@ def report(cites: list[Citation], problems: list[str], use_color: bool) -> int:
         elif c.archive_note:
             print(f"  archive: {c.archive_note}")
         if c.verbatim is False and not c.archived:
-            print("  !! quoted text does NOT appear on the page")
+            print(f"  !! {c.text_note}" if c.text_note else "  !! quoted text does NOT appear on the page")
             print(f"  page  : {c.near_miss}" if c.near_miss else "  page  : no similar passage found")
+        elif c.text_note:
+            print(f"  note  : {c.text_note}")
         if c.support:
             for judge, vote in c.support.items():
                 print(f"  judge : {judge:<22} {vote}")
@@ -2052,6 +2561,8 @@ def citation_json(c: Citation) -> dict:
             d.pop(k, None)
     if c.archived is None and c.archive_note is None:
         d.pop("archived"); d.pop("archive_note")
+    if c.text_note is None:
+        d.pop("text_note")
     return d
 
 

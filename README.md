@@ -60,7 +60,9 @@ as they did in v0.7.
 ## Layer 3 — cross-family judges
 
 Add judges. Repeat the flag for more. Use *different model families* — a model checking its
-own family's output shares its blind spots.
+own family's output shares its blind spots. A family is the lab that trained the model, not the
+company that sells it: Cognition's SWE-1.7, for one, was trained from Moonshot's Kimi K2.7 Code, so
+beside Kimi it is no second family. (An earlier version of this page paired those two here.)
 
 ```bash
 # local OpenAI-compatible endpoint
@@ -68,7 +70,7 @@ python3 dissent.py doc.md --judge local:Qwen3.5-9B
 
 # any CLI, {prompt} is substituted
 python3 dissent.py doc.md \
-  --judge 'devin --model swe-1-7 -p {prompt}' \
+  --judge 'codex exec {prompt}' \
   --judge 'kimi -p {prompt}'
 ```
 
@@ -297,6 +299,89 @@ distinct archive digests, which approximates distinct content. Up to four snapsh
 so a quote that lived on a page only briefly can be missed, and when it is, the accusation
 stands.
 
+## What a page says, read more carefully (v0.10)
+
+**Every version up to v0.9 could pass a quotation that the page does not contain, in two ways.**
+
+- **A changed number.** `10<sup>6</sup>`, or 10⁶, was read as `106`. So a quotation saying "106 cells"
+  was `VERBATIM` on a page that says a million cells.
+- **A word or a number cut short.** "effective in most patients" was `VERBATIM` on a page that says
+  "ineffective in most patients", "a dose of 10" on one that says 102, and "5 mg" on one that says
+  5 mg/kg.
+
+The judges of layer 3 never see the page, so nothing later caught either. If you gate on dissent,
+upgrade: no earlier version is free of them.
+
+The same reading also accused honest quotations, and could be stalled. What v0.10 does instead:
+
+**1. Figures keep their size.** 10⁶, `10<sup>6</sup>`, 10^6 and 10^{6} are one figure, and 106 is
+another. 3½ is 3 1/2, never 31/2.
+
+**2. A quotation is found in whole words and whole numbers.** A number is whole with its point or
+comma, its thousands, its fraction and its power: "a rate of 3" is not on a page that says 3.5.
+
+In both cases, where the words are on the page and the quotation changes or cuts them, the verdict is
+`NOT_VERBATIM`, and the report says so, with the page's own words:
+
+```
+  !! the words are on the page only inside a longer word or number: the quotation begins or stops in the middle of it
+  page  : ...after a year the drug was ineffective in most patients over sixty...
+```
+
+**3. Honest quotations are not accused for typography.**
+- A note mark left out in the middle of a sentence. `VERBATIM`, with a line that says the quotation
+  leaves it out, and whether the page itself calls it a note or it only looks like one.
+- A non-breaking hyphen, which language models often write; a true minus sign; primes; a dash with
+  or without spaces.
+- A page with soft hyphens, zero-width characters or direction marks inside its words.
+- A page whose tags hold a `>` inside an attribute. Wikipedia's do, and template source used to
+  spill into the middle of the sentence.
+
+**4. Where it cannot tell, it abstains.** The verdict is `UNVERIFIABLE`, with the reason: neither an
+accusation nor a pass. As before, it does not make the run exit 1, so a gate that must not let one
+through has to read the verdicts and not the exit status alone.
+- A raised figure that may be a note or part of what is said: `2019<sup>3</sup>`,
+  `χ<sup>2</sup>`, `US<sup>2</sup>`. Or a figure set flat against a word: "35 countries1".
+- A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
+  on "cost-effective", "$10" on "$10–$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of 5%",
+  "5 degrees" on "−5 degrees".
+- Words that differ only in where their spaces stand: a menu copied as "HomePricesContact", or
+  `<em>un</em>able` quoted as "able".
+
+A page can no longer stall the check. Its time used to grow with the square of the page's length: an
+eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
+taken minutes. It now grows with the length. An ordinary page takes four to five times as long as in
+v0.9, and most take under a tenth of a second; 15 MB takes nine seconds.
+
+No verdict was added or renamed. The JSON has one new field, `text_note`, and only on a citation
+where there is something to say: other output is v0.9's, key for key.
+
+*The held-out measurement is written here before the release.*
+
+### What it still does not see
+
+- **PDFs come as flat text.** 10⁶ is 106 there, and a note mark is a figure set against a word, so a
+  quotation that stops right before one is `UNVERIFIABLE`. dissent never accuses on a PDF. Where the
+  extracted text has a stray space inside a word or beside a hyphen, as some PDFs do throughout, a cut
+  word or compound can still pass.
+- **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a
+  quotation may still begin or stop inside a word.
+- **A mark that only looks like a note is taken for one** after a word of four letters or more:
+  "height²" quoted as "height" passes, with the line that says a mark was left out.
+- **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said`
+  quoted as "Donald said" passes.
+- **A sentence with a formula** (MathML, or TeX that a script draws) cannot be compared, and can be
+  accused.
+- **A figure raised by a style sheet alone,** without `<sup>`, is read flat. A note mark becomes part
+  of the text, and a power raised that way is still 106.
+- **Another way of writing a number,** beyond those in point 1, is another number: "10,000" is accused
+  on a page that says 10 000, and "0.5" on one that says .5. So is "cost effective" for
+  "cost-effective".
+- **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
+  words more often than that can be accused.
+- **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote
+  whole sentences.
+
 ## Scope: what this tool is actually for
 
 **`dissent` verifies *quoted* citations. Most real citations are not quoted.**
@@ -328,8 +413,9 @@ verification without it.
 
 ## Honest limitations
 
-- **L2 is string matching.** A page that renders its text via JavaScript will read as empty and
-  produce false `NOT_VERBATIM`. Check the near-miss output before trusting a failure.
+- **L2 is string matching.** A page that renders its text via JavaScript cannot be read. dissent
+  abstains where it can tell; where it cannot, the verdict is a false `NOT_VERBATIM`. Look at the
+  page's words in the report before trusting a failure, and see *What it still does not see* above.
 - **Small local models are weak L3 judges.** In testing, a 4-bit quantized 9B returned
   `UNCLEAR` on judgments a larger model handled. `UNCLEAR` is deliberately not counted as a
   vote — the tool would rather report nothing than guess. Use real cross-family judges for L3.

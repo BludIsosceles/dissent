@@ -203,7 +203,7 @@ def json_unchanged_without_wayback():
     c = cite(resolved=True, verbatim=False)
     keys = set(D.citation_json(c))
     assert "archived" not in keys and "archive_note" not in keys, keys
-    v08 = {f.name for f in dataclasses.fields(D.Citation)} - {"archived", "archive_note",
+    v08 = {f.name for f in dataclasses.fields(D.Citation)} - {"archived", "archive_note", "text_note",
            "declared_meta", "page_meta", "meta_issues", "meta_unchecked"} | {"verdict"}
     assert keys == v08, keys ^ v08
 
