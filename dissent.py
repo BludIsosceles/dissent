@@ -370,7 +370,7 @@ def _tied(text: str) -> str:
     # "cost‑effective" never matched "cost-effective" before v0.10.
     text = _HYPHENS.sub("-", _TIE.sub(lambda m: "\u2060" if m[1] else "\u00ad", text))      # neither is left in a text by now: they mark the ties
     if "^" in text:
-        text = re.sub(r"((?:[^\W\d_]|[)\]])\d*)\^(?=\d*[-+](?!\w))", r"\1", text)      # SO4^2- is a charge, not a power
+        text = re.sub(r"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(?=\d?[-+](?!\w))", r"\1", text)      # SO4^2- is a charge, not a power; but x^10^2- is none
     text = re.sub(r"\s+", " ", text)
     text = re.sub(r"(?<=\d)(?: ?[o\u00b0]|\^[o0]| 0) ?(?=[CF](?!\w))", "\u00b0", text)      # 37 <sup>o</sup>C, 37⁰C and 37 ºC are 37°C
     text = re.sub(r"(?<=\d)(?<![^\W\d_]\d)\^?o(?=[NSEOW]?(?![^\W_]))", "\u00b0", text)      # 1º de mayo is 1° de mayo; 37º 12′, 12ºN; not h2o
