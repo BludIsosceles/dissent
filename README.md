@@ -404,6 +404,10 @@ where there is something to say: other output is v0.9's, key for key.
   holds a number of one to three digits and stands right against the text (`15<a href="#fn1">1</a>`). Raised any
   other way (`vertical-align: top`, `position: relative`, a class of another name) it is read flat: a note mark
   becomes part of the text, and a power is still 106.
+  So does a plain link after a sign that a figure can belong to (`C#<a href="#fn1">1</a>`, `»so«<a href="#fn1">1</a>`):
+  "C#" is accused there, and passes where the link stands in a `<sup>`.
+- **A letter's tenth power after a number and a space** is taken for a number times ten: on a page that says
+  3 x¹⁰, "3 x^10" is accused. So is "3 x^100" on 3 x¹⁰⁰. "3x^10" and "3 x^12" pass on theirs.
 - **A fraction set as one line over another** without MathML, by its style or with `<sup>` and `<sub>`, is
   read in a row. (n+1)/2 is "n+1/2" there.
 - **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
