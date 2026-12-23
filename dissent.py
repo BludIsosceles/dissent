@@ -36,6 +36,7 @@ import concurrent.futures as futures
 import dataclasses
 import hashlib
 import html
+import html.entities
 import itertools
 import json
 import re
@@ -50,7 +51,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from typing import Iterable, Iterator
+from typing import Callable, Iterable, Iterator
 
 __version__ = "0.10.0"
 
@@ -227,9 +228,11 @@ class Citation:
 
 # Raised and lowered characters. NFKC turns "10⁶" into "106": the page says a million and
 # the comparison read a hundred and six, so a quotation saying "106" passed (v0.1 to v0.9).
-_SUPER = "\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b\u207f"
+_SUPER = "\u2070\u2071\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b\u207f\u02e3"
 _LOWER = "\u2080-\u2089\u208a\u208b"
-_FRACTIONS = "\u00bc-\u00be\u2150-\u215e\u2189"
+_FRACTIONS = "\u00bc-\u00be\u2150-\u215f\u2189"
+_RINGED = "\u2460-\u2473\u2488-\u249b\u24ea\u3251-\u325f\u32b1-\u32bf"               # ①, a note's or an item's: "5①" is not 51
+_ODD = re.compile(f"[{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}]")
 # Characters a reader cannot see: soft hyphens, zero-width and direction marks, variation
 # selectors, tags. A quotation leaves them out because nobody knows they are there. And ®,
 # which a quotation may keep or drop.
@@ -237,25 +240,85 @@ _UNSEEN = re.compile("[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-
                      "\U000e0000-\U000e01ef\u00ae]")
 # An icon font's own characters, or a symbol font's: something stands there, and a program
 # cannot say what. A space, so that what stands on either side is not run together.
-_GLYPH = re.compile("[\ue000-\uf8ff]")
+_GLYPH = re.compile("[\ue000-\uf8ff\U000f0000-\U0010fffd]")
 _HYPHENS = re.compile("[\u2010-\u2015\u2212]")
+# 2^(n+1) is not 2^n + 1. So _HIGH stands before each sign of a raised sum, in place of the brackets. It
+# is a character that Unicode keeps for a program's own use, and no page can name it by its number.
+_HIGH, _SIGNS = "\ufdd0", r"-+\u00b1\u2213=<>\u2264\u2265\u2248\u2260~\u00b7/*"
+_TERMS = re.compile(rf"(?<=[\w)])({_HIGH}*)(?: ?([{_SIGNS}\u2010-\u2013\u2212\u00d7]) ?| [xX] )(?=[\w(])")
+_SEAM = re.compile(r"(?:[^\W\d_]|\))(?:\v[-+/\u2010-\u2013\u2212]|[-+/\u2010-\u2013\u2212]\v)|\d\v[-+/\u2010-\u2013\u2212]\d*[^\W\d_]")      # n and +1, or n+ and 1, or 1 and -n; not 2+ and 1,a
+_ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 10, x, 2e or (1 + r); not Trp53, Dnmt3a, Lep or nations
 # A hyphen between two words, a dash between two figures and a minus sign tie what stands on
 # their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
-_TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])\s*[-\u2010-\u2015\u2212]+\s*(?=[{_MONEY}]?\.?\d)|(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
-                  rf"(?<![\w)\]^\-\u2010-\u2015\u2212])[-\u2010\u2012\u2013\u2212](?=[{_MONEY}]?\.?\d)")
+_TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+|[\u2010-\u2015\u2212])[^\S\v]*(?=[-\u2010\u2012\u2013\u2212]?[{_MONEY}]?\.?\d)|"
+                  rf"(?<=[\d%\u00b0{_MONEY}])(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5…10, but not "5 ~10"
+                  rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
+                  rf"((?<![\w)\]^\-])[-\u2010\u2012\u2013]|(?<![\w)\]^\u2212])\u2212)(?=[{_MONEY}]?\.?\d)")
+_ELIDED = re.compile(r"(?i)(?<![^\W_])(?:[^\W\d_]|qu)['\u2019]$")                 # L'Express, O'Brien, qu'Anne: one word with what follows
 _TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
-# So does a sign that no space parts from it: 5%, $5, <5, 20°C, C++, 5 mg/kg, R&D. In a folded
-# text U+2010 is a tie of _TIE's.
-_TIED_BEFORE = re.compile(rf"(?:[\u2010\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265{_MONEY}]|\w[/&_\u00b7\u22c5])$")
-_TIED_AFTER = re.compile(rf"[\u2010\u00b0+#%\u2030{_MONEY}]|[/&_\u00b7\u22c5]\w")
+# So does a sign that no space parts from it: $5, <5, 20°C, C++, 5 mg/kg, R&D (and see _sign); and an
+# apostrophe: "the company" is not all of "the company's". In a folded text U+2010 is a tie of _TIE's,
+# and U+2011 the minus sign of a number, which ties nothing to what stands before it: "a low of −5".
+_TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265{_MONEY}{_HIGH}]|\w[/&_\u00b7]|{_HIGH}.)$")
+_TIED_AFTER = re.compile(rf"[\u2010\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7]\w|\"[^\W\d_]")
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
-# character. A source writing "meritocracy" quoted as 'meritocracy' is a typographic
-# difference, not a dishonest citation, and treating it as one produced false positives
-# against perfectly good sources.
-_QUOTES = str.maketrans(dict.fromkeys(
-    "'`\u00b4\u02b9\u02bb\u02bc\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2032\u2033\u2035\u2036", '"'))
+# character, and so are « and » with the spaces that French sets inside them. A source writing
+# "meritocracy" quoted as 'meritocracy' is a typographic difference, not a dishonest citation,
+# and treating it as one produced false positives against perfectly good sources. The same goes
+# for one sign that has two characters: ∆ and Δ, ∼ and ~, ⋅ and ·, ≧ and ≥, ∘ and °.
+_ALIKE = str.maketrans({c: sign for sign, others in {
+    '"': "`\u00b4\u02b9\u02bb\u02bc\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2032\u2033\u2035\u2036\u275b\u275c\u275d\u275e\u301d\u301e\u301f",
+    "\u0394": "\u2206", "\u03a3": "\u2211", "\u03a0": "\u220f", "~": "\u223c\u02dc\u301c", "\u00b7": "\u22c5\u2219", ":": "\u2236", "/": "\u2215\u141f", "*": "\u2217", "%": "\u066a",
+    "\u2265": "\u2267\u2a7e", "\u2264": "\u2266\u2a7d", "\u00b0": "\u2218\u25e6\u02da", "-": "\u2043"}.items() for c in others})
+
+
+# A number that prose raises to a power: 10, 2 and the 10 of 1.5x10, but not $10, nor the 2 of 1/2.
+_TEN = r"(?:(?<![\w.,^$\u00a3\u20ac\u00a5])(?<!\^[-\u2010-\u2015\u2212])(?:10|(?<!\d[/:\u2044])2)|(?<=[xX])10)"
+_PILE = re.compile(r"[^\w\s\x00-\u02ff]{31,}")
+
+
+def _compat(text: str, form: str = "NFKC") -> str:
+    """unicodedata.normalize, in time that grows with the text: some Pythons (3.12.12) sort the
+    marks piled on one letter in time that grows with their square. Thirty of a pile are kept,
+    as in Unicode's stream-safe text."""
+    def thinned(m: re.Match) -> str:
+        kept, high = [], 0
+        for c in m.group():
+            high = high + 1 if unicodedata.combining(c) else 0
+            if high <= 30:
+                kept.append(c)
+        return "".join(kept)
+    return unicodedata.normalize(form, _PILE.sub(thinned, text))
+
+
+def _sum(before: str, power: str) -> str:
+    """What is raised after `before`. A sum, n + 1 or 5-6 or 2/3, has its signs marked. It is none
+    where nothing stands right before it; nor is the 1/2 of 3 1/2; nor, after a word, a gene's
+    ob/ob, or 3-5, which may be notes."""
+    letters, power = re.findall(r"[^\W\d_]+", power), power.translate(_ALIKE).replace("\u2044", "/")
+    word = not _ALONE.search(before) and (max(map(len, letters)) > 1 if letters else not before[-1:].isdigit() and "/" not in power)
+    if word or not before[-1:].strip() or re.fullmatch(r"\d+/\d+", power) and before[-1:].isdigit() and not _BASE.search(before):
+        return power
+    high = _TERMS.sub(lambda m: _HIGH + m[1] + (m[2] or "\u00d7"), power)
+    return re.sub(r"^\(([^()]*)\)$", r"\1", high) if _HIGH in high else power
+
+
+def _raised_sum(before: str, power: str) -> str:
+    """The same as 2^{n+1}, or "" if it is no sum. After no word and no bracket, where nobody
+    would type it so, its signs are marked at once."""
+    high = _sum(before, power)
+    return "" if _HIGH not in high else "^{" + power + "}" if re.search(r"[\w)\]|\u2016\u2225]$", before) else high
+
+
+_POWER = re.compile(r"(?<=[\w)\]|\u2016\u2225])\^(?:\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+)\}|\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+)\))")
+
+
+def _powers(text: str) -> str:
+    """10^{6} and 10^(-6) are 10^6, but "note ^(see p. 3)" stays. A sum has its signs marked,
+    once for each pair of brackets: 2^(2^(n+1)) is not 2^(2^n+1)."""
+    return _POWER.sub(lambda m: "^" + _sum(text[max(0, m.start() - 24):m.start()], _powers(m[1] or m[2])), text)
 
 
 def normalize(text: str) -> str:
@@ -265,7 +328,7 @@ def normalize(text: str) -> str:
 
 def _plain(text: str) -> str:
     """Without the ties that _tied marks: every hyphen, dash and minus sign is one character."""
-    return text.replace("\u2010", "-")
+    return text.replace("\u2010", "-").replace("\u2011", "-")
 
 
 def _tied(text: str) -> str:
@@ -279,25 +342,47 @@ def _tied(text: str) -> str:
     for -- and we do not flatten a power into another number: 10⁶ and 10^6 are
     the same figure, and 106 is not.
     """
-    text = _GLYPH.sub(" ", _UNSEEN.sub("", html.unescape(text))).translate(_QUOTES)
-    text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
-    text = re.sub(rf"(?<=\d)(?=[{_SUPER}])", "^", text)
-    text = re.sub(rf"(?<=\d)(?=[{_LOWER}])", "_", text)
-    text = unicodedata.normalize("NFKC", text).replace("'", '"')
-    text = re.sub("(?<=\\d)\\+(?=\\d+\u2044\\d)", " ", text).replace("\u2044", "/")      # "3+1⁄2": how some pages build 3½
-    text = re.sub(r"\^\{([^{}]{1,12})\}", r"^\1", text)                         # 10^{6}
-    text = re.sub(r"(?<!\d)\^", "", text)                                      # km^2 is km2: only a number has a power to lose
+    text = _GLYPH.sub(" ", _UNSEEN.sub("", html.unescape(text))).translate(_ALIKE)
+    if _ODD.search(text):                                                      # most pages have none, and each pattern reads all of one
+        text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
+        text = re.sub(rf"({_TEN})\s+(?=[{_SUPER}]+(?![/\u2044]|[^\W\d_]))", r"\1", text)      # 10 ⁶, not 10 ¹⁴C
+        text = re.sub(rf"[{_SUPER}]{{1,9}}[/\u2044][{_SUPER}]|[{_SUPER}]{{3,}}", lambda m: _raised_sum(      # x²/³, 2ⁿ⁺¹
+            text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0])) or m[0], text)
+        text = re.sub(rf"(?<=\d)(?=[{_SUPER}]+[/\u2044][{_SUPER}])", " ", text)      # 3¹/² is 3 1/2 as well
+        text = re.sub(rf"(?<=[\d\u2080-\u2089])(?=[{_SUPER}{_RINGED}])", "^", text)
+        text = re.sub(rf"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079])(?=[{_LOWER}])", "_", text)
+        text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
+        text = re.sub(rf"(?<=[\u2080-\u2089])(?=\.?[\d{_FRACTIONS}])", " ", text)      # log₁₀5
+    text = _compat(text).replace("'", '"')
+    if "**" in text:                                                           # 10**6
+        text = re.sub(r"(?<=\d)\*\*(?=[-+\u2212\u2013]?\d)", "^", text)
+    if "\u0301" in text:                                                       # Луна́: Russian marks the stress for its learners alone
+        text = re.sub("(?<=[\u0400-\u04ff])\u0301", "", text)
+    if "\u2044" in text:                                                       # "3+1⁄2": how some pages build 3½
+        text = re.sub("(?<=\\d)\\+(?=\\d+\u2044\\d)", " ", text).replace("\u2044", "/")
+    # 1.5 x 10^6 is 1.5×10^6; but "5 x1" is no product, nor "10x 31", nor "3 x^10".
+    text = re.sub(r"(?<=\d)(?:\s+[\u00d7xX*]\s+|\*|\s*[\u00d7xX*]\s*(?=10))(?=\d)", "\u00d7", text)
+    if "^" in text:
+        text = _powers(text)
+        text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
+        text = re.sub(r"(?<!\d)\^|\^(?=[-+\u2212\u2013]?[^\W\d_]{2})", "", text)      # km^2 is km2, 10^pH is 10pH: only a number has a power to lose
     # NFKC turns the non-breaking hyphen that models write into U+2010, not "-", so
     # "cost‑effective" never matched "cost-effective" before v0.10.
-    text = _HYPHENS.sub("-", _TIE.sub("\u00ad", text))                         # no soft hyphen is left by now but these
-    text = re.sub(r"(?<=\d)\s*[\u00d7xX*]\s*(?=\d)", "\u00d7", text)           # 1.5 x 10^6 is 1.5×10^6
-    text = re.sub(r"((?:[^\W\d_]|[)\]])\d*)\^(?=\d*[-+](?!\w))", r"\1", text)      # SO4^2- is a charge, not a power
+    text = _HYPHENS.sub("-", _TIE.sub(lambda m: "\u2060" if m[1] else "\u00ad", text))      # neither is left in a text by now: they mark the ties
+    if "^" in text:
+        text = re.sub(r"((?:[^\W\d_]|[)\]])\d*)\^(?=\d*[-+](?!\w))", r"\1", text)      # SO4^2- is a charge, not a power
     text = re.sub(r"\s+", " ", text)
-    # Collapse " ." -> "." so residual markup artefacts cannot break a match.
-    text = re.sub(r"\s+([,.;:!?%\u00b0\)\]])", r"\1", text)
-    text = re.sub(r"([\(\[])\s+", r"\1", text)
-    text = re.sub(r" ?([-\u00ad])[- ]*", r"\1", text)                           # word — word, word—word, word -- word
-    return text.strip().lower().replace("\u00d7", "x").replace("\u00ad", "\u2010")      # 4πx10^-7
+    text = re.sub(r"(?<=\d)(?: ?[o\u00b0]|\^[o0]| 0) ?(?=[CF](?!\w))", "\u00b0", text)      # 37 <sup>o</sup>C, 37⁰C and 37 ºC are 37°C
+    text = re.sub(r"(?<=\d)(?<![^\W\d_]\d)\^?o(?=[NSEOW]?(?![^\W_]))", "\u00b0", text)      # 1º de mayo is 1° de mayo; 37º 12′, 12ºN; not h2o
+    text = re.sub(r"(?<![^\W_])([nN])\u00b0", r"\1o", text)                      # n° 5 is n<sup>o</sup> 5
+    # Collapse " ." -> "." so residual markup artefacts cannot break a match; 5 % is 5% (but Turkish
+    # writes "in all %5"); p < .05 is p <.05 (but "5 .5" is not 5.5).
+    text = re.sub(r" ([,;:!?\)\]]|\.(?!\d))|(?<=\d) (?=[%\u2030\u00b0])|(?<=[<>=~\u00b1\u2248\u2264\u2265]) (?=\.\d)", r"\1", text)
+    text = re.sub(r"([\(\[]) ", r"\1", text)
+    text = re.sub(r"(?<![\w.,;:!?)\]])[\u00ab\u2039] | [\u00bb\u203a](?![\w(\[])|[\u00ab\u00bb\u2039\u203a]", '"', text)      # « oui », »ja«
+    text = re.sub('"{2,}', '"', text)                                          # 5'' and ``so''
+    text = re.sub(r" ?([-\u2060])[- ]*", r"\1", text)                     # word — word, word—word, word -- word
+    return text.strip().lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011"})      # 4πx10^-7
 
 
 # Tags removed WITHOUT a separator; every other tag becomes whitespace.
@@ -309,47 +394,71 @@ def _tied(text: str) -> str:
 # span failed. Diagnosed by an independent adjudicator, not by us -- we had
 # wrongly blamed JavaScript rendering.
 _INLINE = frozenset("a em strong b i u span code sup sub small mark abbr cite q time label var kbd samp dfn s del "
-                    "ins font tt big wbr bdi bdo ruby rt rp link meta".split())
+                    "ins font tt big wbr bdi bdo ruby rt rp link meta nobr strike acronym data output".split())
+_OFFICE = frozenset("o w st1 st2".split())                                     # Word's own: <st1:metricconverter>5 km</st1:metricconverter><sup>2</sup>
 _BLOCK = frozenset("p div ul ol li dl dt dd table caption tr td th h1 h2 h3 h4 h5 h6 blockquote pre figure hr form "
                    "section article aside nav header footer main body html".split())
-_UNSHOWN = {t: re.compile(rf"(?i)</{t}\b[^<>]*>") for t in ("script", "style", "noscript")}      # not text
+_UNSHOWN = {t: re.compile(rf"(?i)</{t}\b[^<>]*>") for t in ("script", "style", "noscript", "title")}      # no part of the text; the title is kept apart
 _TEXT_META = {"description", "og:description", "og:title", "twitter:description"}
 _TAG = re.compile(r"<(/?)([a-zA-Z][^\s/>]*)|<[/!?]")
 _TAG_END = re.compile(r"""=\s*"[^"]*"|=\s*'[^']*'|>""")       # a ">" inside a quoted attribute ends nothing
 _ATTR = re.compile(r"""(?<![\w:-])([a-zA-Z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
-_LINK_ENDS = re.compile(r"(?i)\s*</a\b")
-_RAISED = re.compile(rf"[{_SUPER}]+|[\u2120\u2122]")                            # raised by the character itself
+_LINK_ENDS = re.compile(r"(?i)(?:\s*</(?:span|small|font|b|i|em|strong)\s*>)*\s*</a\b")
+_AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a]")      # what a note is set right against
+_LINKED = re.compile(r"[^\S\v]*(\d{1,3})[^\S\v]*")                                  # a link of a number alone
+_RAISED = re.compile(rf"([{_RINGED}])|[{_SUPER}\u207d\u207e]+(?:[/\u2044\u141f][{_SUPER}]+)?|[\u2120\u2122]")      # raised by the character itself; ⁽¹⁾, x²/³
+_BARS = "|\u2016\u221a\u230a\u2308"                                                # what else a power may begin with: 2^|S|, 2^√n
+_SLASH = re.compile("[\u2044\u141f]")                                          # 1⁄2, and the raised one that models write
+_LONE_MINUS = re.compile(r"\^[-\u2212\u2013]$")                               # s<sup>-</sup>, and its 1 may follow
+_SPACES = re.compile(r"[^\S\v]{2,}|[^\S\v ]")                                  # to be one space: a page's source breaks its lines, and indents them
 # How a page says that a raised piece is a note: class="reference", id="cite_ref-3",
 # role="doc-noteref", id="fnref2".
-_NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftnref|ednref|citation|"
+_NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftn|ednref|citation|"
                    r"(?:^|[\s_-])(?:cite|note|ref|fn|xref)(?=[\s\d_:-]|$)")
 # How a mark looks when the page does not say. A mark whatever stands before it:
 # [citation needed], a trademark sign. A mark, or mathematics after a lone letter: (3),
-# (a), *, 1,*. A mark, or part of a number, a unit or a name: 3 and 3,5 and 12a; a and
-# a,b and iv.
-_SIGN = re.compile(r"\[.*|[\u00ae\u00a9]|(?i:tm|sm)", re.S)
+# (a, b), 3), *, 1,*. A mark, or part of a number, a unit or a name: 3 and 3,5 and 12a and
+# 3/; a and a,b and iv. A list of them has commas; only two numbers have a dash between
+# them, for n-1 is a power.
+_SIGN = re.compile(r"\[.*|[()\]\u00ae\u00a9]|(?i:tm|sm|m[cd])", re.S)            # MC, MD: ™ and ® in Québec
 _STARS = "*\u2020\u2021\u00a7\u00b6\u2016\u203b#\u204e\u2217\u2709"
-_STAR = re.compile(rf"\((?:\d{{1,3}}|[a-zA-Z])\)|[\d\s,]*[{_STARS}][\d\s,{_STARS}]*")
-_NUMBERS = re.compile(r"\d{1,3}(?:[\s,;\u2013-]+\d{1,3})*[a-z]?[,.;]?")
-_LETTERS = re.compile(r"(?:[a-zA-Z]|[ivxl]{2,6})(?:[\s,;]+(?:[a-zA-Z]|[ivxl]{2,6}))*")
+_LIST = (r"(?:\d{1,3}[a-z]?|[a-zA-Z]|[ivxl]{2,6})"
+         r"(?:(?:[\s,;]+|(?<=\d)\s?[\u2013\u2212-]\s?)\d{1,3}[a-z]?|[\s,;]+(?:[a-zA-Z]|[ivxl]{2,6}))*")
+_STAR = re.compile(rf"(?:\(?{_LIST}\)[\s,;]*)+|"
+                   rf"(?:[a-z][\s,;]+)*[\d\s,;]*[{_STARS}][\d\s,;{_STARS}]*(?:[\s,;]+[a-z])*\)?")
+_NUMBERS = re.compile(rf"[,;]?\s?{_LIST}[,.;/]?")
+_LETTERS = re.compile(rf"[,;]?\s?(?=[a-zA-Z]){_LIST}[,.;/]?")
 _BETWEEN = re.compile(r"\s*[,;\u2013\u2014-]\s*")                                # the comma of "nations.3, 4 The"
-_IN_TEXT = re.compile(r"\s?\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]")      # "food security [1, 2]."
+_BRACKET = r"\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]"
+_IN_TEXT = re.compile(rf"(?<!\b[^\W\d_])\s?{_BRACKET}")                         # "food security [1, 2]."
+_INDEX = re.compile(rf"(?<=[^\W\d_]){_BRACKET}")                               # x[1]: an index, or vitamin C[1] and a note
 # What a raised number belongs to when it is no mark. A base that prose raises to a power
-# (but "$10" is a price); a length, or any unit after a number, "/" or "per"; and, by
-# what follows, an isotope's symbol.
-_BASE = re.compile(r"(?i)(?:(?<![\w.,$\u00a3\u20ac\u00a5])|(?<=\dx)|(?<=\d x))(?:10|2)$")
+# (but "$10" is a price, and what follows 5–10 or 1/2 may be a note's); a length, or any unit
+# after a number, "/" or "per"; and, by what follows, an isotope's symbol.
+_BASE = re.compile(r"(?i)(?:\^[-+\u2212\u2013]?\d{1,3}\s?[-\u2010-\u2015\u2212]\s?|(?<=\dx)|(?<=\d x)(?=1)|"
+                   r"(?<![\w.,^$\u00a3\u20ac\u00a5])(?<![\w^][-\u2010-\u2015\u2212~\u223c\u301c])(?<!\d\s[-\u2010-\u2015\u2212~\u223c\u301c]\s))"
+                   r"(?:10|(?<!\d[/:\u2044])2)$")
 _UNIT = re.compile(r"(?:(?<![^\W\d_])[kcdmn\u00b5\u03bc]m|(?:\d\s|/\s?|\bper\s|[\u00b7\u22c5]\s?)(?:m|ft|in|yd|mi|s|K))$")
-_ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]|E[rsu]|F[elmr]?|G[ade]|H[efgos]?|I[nr]?|Kr?|"
+_ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]?|E[rsu]|F[elmr]?|G[ade]|H[efgos]?|I[nr]?|Kr?|"
                       r"L[airuv]|M[cdgnot]|N[abdehiop]?|O[gs]?|P[abdmortu]?|R[abefghnu]|S[bcegimnr]?|T[abcehilms]|"
                       r"U|V|W|Xe|Yb?|Z[nr])(?![a-z])")
-_ORDINAL = frozenset("st nd rd th er re e o a os as".split())
+_SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|yard|mile|volt|amp(?:ere)?|"
+                      r"alpha|beta|gamma|delta|epsilon|theta|kappa|lambda|sigma|omega|sinh|cosh|tanh)(?:e?s)?$")
+_RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
+_FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
+_A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
+_CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
 _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                # the word that ends here: company's is one
 
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6.
-_NUMBER = re.compile(r"\d{1,3}[ \0]\d{1,3}/\d{1,3}(?![\d/])|\d{1,3}(?: \d{3})+(?!\d)|"
-                     r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*(?:[\^_][-+]?\w+)*")
+_NUMBER = re.compile(r"(?:(?<!\w)\d{1,3}(?:[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?![\d/])|(?: \d{3})+(?!\d)(?:[.,]\d+)?)|"
+                     r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:[\^_][-+]?\w+(?:[./]\d+)*)*")
+_JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f])|\u00b0(?=\w)|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; 5 °C
+                    r"(?<=\b\w)#|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))")      # C#, but not a heading's own link; the company's
+_SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
+_SIGNED = re.compile(rf"[-\u2011][{_MONEY}]?\.?\d")                       # -5, or what is left of 5 – 10
 _POINT = re.compile(r"(?<![\d.])\.(?=\d)")                                      # .5
 _FIGURES = r"\d{1,3}(?:[,\u2010]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
 
@@ -364,15 +473,24 @@ def _inside(text: str, at: int) -> bool:
     before, after = text[max(0, at - 40):at], text[at:at + 40]
     if not before or not after:
         return False
-    return bool(_spaced(before[-1]) and _spaced(after[0])                               # in|effective
+    letter = next((c for c in reversed(before) if not unicodedata.combining(c)), " ")      # with any marks on it
+    return bool(_spaced(letter) and (_spaced(after[0]) or unicodedata.combining(after[0]))      # in|effective, x|\u0304
                 or before[-1].isalpha() and re.match(r'"t(?!\w)', after)                # can|'t
                 or any(m.start() < len(before) < m.end() for m in _NUMBER.finditer(before + after)))      # 3|.5
 
 
+def _sign(c: str) -> bool:
+    """A sign that a number beside it may have: 5%, %5 in Turkish, ≲5, √2, ▲5, 5→10. But 2019|2020 are two, and ©2019 is a year."""
+    return c in ("%", "\u2030", "\u2031") or unicodedata.category(c or " ")[0] == "S" and c not in "|\u00a9"
+
+
 def _cut(text: str, i: int, j: int, ties: bool = True) -> bool:
     """Does text[i:j] begin or stop inside a word or a number, or at a tie?"""
-    return bool(_inside(text, i) or _inside(text, j)
-                or ties and (_TIED_BEFORE.search(text[max(0, i - 2):i]) or _TIED_AFTER.match(text[j:j + 2])))
+    return bool(_inside(text, i) or _inside(text, j) or i and _POINT.match(text, i - 1) or ties and (
+        _TIED_BEFORE.search(text[max(0, i - 2):i]) or _TIED_AFTER.match(text[j:j + 2])
+        or _sign(text[max(0, i - 1):i]) and re.match(r"\.?\d", text[i:i + 2]) or _sign(text[j:j + 1]) and text[j - 1].isdigit()
+        or any(_JOINT.match(text, k) for k in (i - 1, i, j - 1, j))
+        or any(_SQUARED.match(text, k) and _UNIT.search(text[max(0, k - 9):k]) for k in (j - 1, j))))
 
 
 def _places(text: str, quote: str) -> Iterator[int]:
@@ -389,21 +507,142 @@ def _places(text: str, quote: str) -> Iterator[int]:
 def _whole(text: str, quote: str, ties: bool = True) -> int:
     """Where the quotation stands in the text as whole words and numbers, or -1. A page that
     says "ineffective" does not say "effective", and one that says 102 does not say 10: up
-    to v0.9 a quotation that began or stopped inside a word was found all the same."""
-    return next((i for i in _places(text, quote) if not (
-        _cut(text, i, i + len(quote), ties) or i and _POINT.match(text, i - 1))), -1)
+    to v0.9 a quotation that began or stopped inside a word was found all the same. Nor does
+    one that says 5-10 say -10, or one that says "growth - 5%" say -5%."""
+    signed = ties and _SIGNED.match(quote)
+    return next((i for i in _places(text, quote) if not (_cut(text, i, i + len(quote), ties) or signed and text[i] != "\u2011" and (
+        re.match(r"[\d%]", text[max(0, i - 1):i]) or text[i] == "-" != quote[0]))), -1)
+
+
+def _parted(text: str) -> str:
+    """With 5 100 as two numbers, where it may be one with its thousands parted. Not without
+    the space: on a page "3 1/2" is not "31/2"."""
+    return re.sub(r"(?<=\d) (?=\d)", "\0", text)
 
 
 def _by_a_figure(text: str, quote: str) -> bool:
     """Is it there in whole words but for a figure set flat against its first or last word?
-    "in 35 countries1, all" and "1Based on a survey" are a note's; CXCL10 is a name."""
-    head, tail = re.match(r"[^\W\d_]{3}", quote), re.search(r"[^\W\d_]{4}$", quote)
+    "in 35 countries1, all" and "1Based on a survey" are a note's; CXCL10 is a name. And what
+    (1 + x)4 or (UN)1 is, nobody can say."""
+    head, tail = re.match(r"[^\W\d_]{3}", quote), re.search(r"(?:[^\W\d_]{4}|[)\]])$", quote)
     for i in _places(text, quote):
         j = i + len(quote)
         before = head and re.search(rf"{_FIGURES}$", text[max(0, i - 24):i])
         after = tail and re.match(_FIGURES, text[j:j + 24])
         if (before or after) and not _cut(text, i - len(before.group()) if before else i, j + len(after.group()) if after else j):
             return True
+    return False
+
+
+# MathML, <math><msup><mn>10</mn><mn>6</mn></msup></math> (or Word's <m:oMath>), and the copy that
+# KaTeX or MathJax draws of a formula: nested spans, in which 10^6 is 106.
+_MATH = re.compile(r"(?i)<(/?)(?:\w+:)?o?math\b|<(?:(span)\b[^<>]*\bclass=[\"']?(?:katex-html|mjx-math)[\"'\s>]|(nobr)\b[^<>]*>(?=<span[^<>]*\bclass=[\"']?math[\"'\s>]))")
+_BEFORE_COPY = re.compile(r"(?i)</(?:\w+:)?math\s*>\s*(?:</span\s*>\s*)*$")     # KaTeX sets the MathML before what it draws,
+_AFTER_COPY = re.compile(r"(?i)</(?:nobr|span)\s*>\s*(?:<span[^<>]*>\s*)*<(?:\w+:)?math\b")      # and MathJax after it
+_STACKED = re.compile(r"\b(?:vlist|m(?:su[bp]|frac|sqrt|root|over|under|table|enclose|multiscripts))")      # what they draw above or below the line
+_PART = re.compile(r"<(/?)(?:\w+:)?(\w+)\b[^<>]*?(/?)>([^<]*)")
+_SCRIPTS = {"msup": " ^", "msub": " _", "msubsup": " _^"}                      # what each thing in it is: the base, and what is raised or lowered
+_SIMPLE = frozenset("mrow mstyle mpadded semantics mi mn mo mtext mspace msup msub msubsup".split())
+_CLOSE = re.compile(r"[()\[\]{}|/.'\u2016\u2032-\u2034\u2062-\u2064\u2223\u2225]*")      # no space stands about these
+_WORDY = re.compile(r"(?!(?:(?:arc)?(?:sin|cos|tan)h?|log|ln|exp|lim|max|min|sqrt)\b)[^\W\d_]{2,}[.,;:]?")      # no part of a formula as it is typed
+_FORMULA_SIGN = "\ufffc"                                                       # in place of a formula that cannot be read: no quotation has it
+
+
+def _formulas(raw: str, tight: bool = False) -> str:
+    """The page with each of its formulas as text, and without the copies drawn of them; `tight`,
+    with no spaces about the signs in them, n=5."""
+    if not any(word in raw for word in ("math", "Math", "MATH", "katex")):
+        return raw
+    out: list[str] = []
+    at, start, body, endless = 0, -1, 0, 0
+    for m in _MATH.finditer(raw):
+        if m.start() < at:
+            continue
+        if drawn := m[2] or m[3]:
+            depth = 0 if endless > 9 else 1
+            for tag in re.compile(rf"(?i)<(/?){drawn}\b").finditer(raw, m.end()) if depth else ():
+                depth += -1 if tag[1] else 1
+                if not depth:
+                    beside = _BEFORE_COPY.search(raw[max(0, m.start() - 60):m.start()]) or _AFTER_COPY.match(raw[tag.start():tag.start() + 200])
+                    drew = "" if beside else _FORMULA_SIGN if _STACKED.search(raw, m.start(), tag.start()) else raw[m.start():tag.start()]
+                    out += raw[at:m.start()], drew                             # one with no MathML beside it, and all on the line, is text
+                    at = tag.start()
+                    break
+            endless += depth > 0
+        elif not m[1]:
+            start, body = m.start(), _tag_end(raw, m.end()) + 1
+            if not body:
+                break
+        elif start >= at:
+            box = "div" if re.search(r"(?i)\bdisplay\s*=\s*[\"']?block", raw[start:body]) else "span"
+            out += raw[at:start], f"<{box}>{_formula(raw[body:m.start()], tight)}</{box}"      # and the rest of </math>, a ">"
+            at, start = m.end(), -1
+    return "".join(out) + raw[at:]
+
+
+def _formula(mathml: str, tight: bool = False) -> str:
+    """A formula as a person types it: 10^6, v0, E = mc^2. One that holds more than powers and
+    indices, a fraction or a root, is a single sign that no quotation has."""
+    mathml = re.sub(r"(?is)<!--.*?(?:-->|\Z)|<(?:\w+:)?annotation.*", "", mathml)
+    out: list[str] = []
+    still: list[list] = []                     # each element still open: its name, how many it has held, which script it is, where that begins
+    for shut, name, empty, text in _PART.findall("<mrow>" + mathml):
+        name, text = name.lower(), html.unescape(text)
+        sign, before = text.strip(" \t\r\n\f"), out[-1][-1] if out else ""
+        if shut:
+            opened, _, script, begins = still.pop() if still else ("", 0, " ", 0)
+            if opened != name:
+                return _FORMULA_SIGN
+            if name != "mo" and out[begins:] == [" , "]:                       # 10{,}000
+                out[-1] = ","
+            if script != " ":
+                said = "".join(out[begins:]).replace(" ", "")
+                del out[begins:]
+                said = _script(out[-1] if out else "", said, script == "_")
+                out += [said] if said else []
+        elif name not in _SIMPLE or len(still) > 99:
+            return _FORMULA_SIGN
+        else:
+            script = " "
+            if still and still[-1][0] in _SCRIPTS:
+                script = _SCRIPTS[still[-1][0]][still[-1][1]:][:1] or " "
+                still[-1][1] += 1
+            if not empty:
+                still.append([name, 0, script, len(out)])
+            if name == "mspace":
+                text = " "
+            elif name == "mo" and not tight and sign != "\u2061" and not _CLOSE.fullmatch(sign):
+                text = sign if sign in "+-\u2212\u00b1\u2213" and before in " ([{" else f" {sign} "      # n = -5
+            elif name != "mtext":
+                text = sign
+        if sign and still and still[-1][0] in _SCRIPTS:                          # neither the base nor what is raised
+            return _FORMULA_SIGN
+        if text and not (shut and not sign):
+            out.append(text)
+    return html.escape(re.sub(r"\u2061(?![(\[{|])", " ", "".join(out)), quote=False)      # sin x, but sin(x): between them stands a sign that nobody sees
+
+
+def _over_a_formula(text: str, quote: str) -> bool:
+    """Is it there but for a formula that cannot be read? "a value of x/2 was found", where the
+    page sets a fraction: the words before it and after it are the page's, and between them the
+    quotation has something short, with no word in it but a function's name."""
+    parts, quote = _plain(text).split(_FORMULA_SIGN), _plain(quote)
+    for first, left in enumerate(parts[:2000]):
+        at = next(k for k in range(min(len(quote), len(left)), -1, -1) if left.endswith(quote[:k]))
+        gaps = ""
+        for right in parts[first + 1:] if not _inside(left, len(left) - at) else ():
+            begins = quote.find(right, at + 1, at + 80 + len(right))           # all that stands between two formulas,
+            if begins < 0:                                                     # or the last words of the quotation
+                begins = next((k for k in range(at + 1, min(len(quote), at + 80) + 1) if right.startswith(quote[k:])), -1)
+            if begins < 0:
+                break
+            gaps += " " + quote[at:begins]
+            at = begins + len(right)
+            if at >= len(quote):
+                said = len(re.findall(r"\w", quote)) - len(re.findall(r"\w", gaps))
+                if said > 7 and not _inside(right, len(quote) - begins) and not any(_WORDY.fullmatch(word) for word in gaps.split()):
+                    return True
+                break
     return False
 
 
@@ -415,47 +654,103 @@ def _attrs(tag: str) -> dict[str, str]:
     return found
 
 
-def _raised(left: str, flat: str) -> str:
+def _named_note(a: dict[str, str]) -> bool:
+    """Does an element's class, id or role say that it is a note?"""
+    return any(_NOTE.search(a.get(k, "")) for k in ("class", "id", "role"))
+
+
+def _by_style(attrs: str) -> str:
+    """Is a <span> raised or lowered by its own style or class? "sup", "sub" or ""."""
+    if not re.search("(?i)su[pb]", attrs):
+        return ""
+    a = _attrs(attrs)
+    said = (re.search(r"(?i)\bvertical-align\s*:\s*(sup|sub)", a.get("style", "")) or
+            re.search(r"(?i)(?<![\w-])(sup|sub(?=script))(?:erscript|script)?(?![\w-])", a.get("class", "")))
+    return said.group(1).lower() if said else ""
+
+
+def _raised(left: str, flat: str, beside: str = "") -> str:
     """What is a raised piece when the page does not say? Judged by its look and by what
-    stands before it.
+    stands before it: `left`, and `beside`, the kind of the piece it stands right against.
 
     mark      a note mark, a trademark sign, a verse number: the sentence is whole without it
     part      a power, a unit, a charge, an ordinal: leaving it out changes what is said
     unclear   χ², US², 2019³: it may be either
     lead      a number with no word before it: a mark, unless what follows is an element (²¹⁰Po)
+    first     the same where a sentence begins: a verse number, or an isotope's
 
     Only what looks like a mark is one. Anything unknown is part of the text.
     """
-    word, last = _WORD.search(left).group(), left[-1:]
+    left = _nearest(left)
+    word, last, number = _WORD.search(left).group(), left[-1:], re.match(r"\d*", flat).group()
+    if beside not in ("", "note", "mark"):
+        word = word[:1]                                                        # the "eff" of T_eff⁴ is no word that a note follows
+    square = _power(left, number) or number in ("2", "3", "4") and (
+        _SPELLED.search(word) or _RATE.search(left) or last == "." and _UNIT.search(left[:-1]))
     if len(flat) > 60:
         return "part"
     if _SIGN.fullmatch(flat):
         return "mark"
     if _STAR.fullmatch(flat):
-        return "unclear" if len(word) == 1 else "mark"                         # f⁽³⁾, ψ*
+        power = square or _BASE.search(left) and flat[0] not in _STARS or number and last.isdigit() and flat[-1] != ")"
+        return "unclear" if len(word) == 1 or word == "log" or power else "mark"      # f⁽³⁾, ψ*, log* n, 10⁶*, 10⁽⁶⁾, (5 km²⁾
     if _LETTERS.fullmatch(flat):
-        if last.isdigit() or not flat.islower():
-            return "unclear"
+        # Notes run a, b, c, and a power is an n, a k, an x: (1 + r)ⁿ, logᵏ n, ᵗBu. But GDPᵖ is a provisional one.
+        ended = last in _CLOSING and not left[-2:-1].isspace()                 # not "ᵗBuOH", where it opens
+        power = re.search(r"\b[i-z]\b", flat) and len(word) < 4 and not word.isupper() and not ended
+        if last.isdigit() or not flat.islower() or (flat[0] in "abcd" if len(word) == 1 else power):
+            return "unclear"                                                   # 2ⁿ, 5 m/sᵃ
         return "part" if len(word) == 1 or re.fullmatch("[IVXLCDM]+", word) else "mark"      # Nᵒ, XIXᵉ
     if _NUMBERS.fullmatch(flat):
-        if last.isdigit():
-            return "part" if flat.isdecimal() and _BASE.search(left) else "unclear"
-        if flat in ("2", "3", "4") and _UNIT.search(left):
+        if _power(left, flat):
             return "part"
+        if last.isdigit() or square or _LONE_MINUS.search(left):               # 2019³, 5 meters², lb/in.², s⁻¹ in two pieces
+            return "unclear"
         if word:
-            return "mark" if len(word) > 3 else "unclear"
-        if flat in ("2", "3") and unicodedata.category(last or " ") in ("Pe", "Sm"):
+            return "unclear" if len(word) < 4 else "mark"
+        if flat in ("2", "3") and unicodedata.category(last or " ") in ("Pe", "Sm") or _FORMULA.search(left):
             return "unclear"                                                   # (1 + x)²
-        return "mark" if re.search(r"[.!?\"'\u2019\u201d]\s*$", left) else "lead"
+        return "first" if left.rstrip()[-1:] in _CLOSING else "lead"
     return "part"
 
 
-def _written(left: str, flat: str, level: str) -> str:
-    """A raised figure after a number is written with ^ and a lowered one with _, so that
-    two numbers stay two. Anything else is written flat: km2, CO2, 20th."""
-    if left[-1:].isdigit() and flat.lower() not in _ORDINAL and re.match(r"[-+\u2212\u2013]?\w", flat):
+def _nearest(left: str) -> str:
+    """What stands before a raised piece. 10 <sup>6</sup> is a power for all its space; but a new
+    block, whose place _pieces marks with a vertical tab, is another matter."""
+    near = left.rstrip(" ")
+    return near if re.search(rf"{_TEN}$", near) else left
+
+
+def _power(left: str, flat: str) -> bool:
+    """Is a raised number, by what stands before it, a power (10, 2) or a unit's (km, 5 m)?"""
+    return flat.isdecimal() and bool(_BASE.search(left) or flat in ("2", "3", "4") and _UNIT.search(left))
+
+
+def _written(left: str, flat: str, level: str, kind: str = "") -> str:
+    """A raised figure after a number is written with ^ and a lowered one with _, so that two
+    numbers stay two. So is a letter alone, 2^n, but not an ordinal's (1a, 1o, 2e), and after
+    another number than 10 or 2 not an hour's or a gene's (5h 20m, H-2b). Anything else is
+    written flat: km2, CO2, 20th, 1ère, 8am, SOD1G93A, B12a; and 3<sup>1/2</sup> as 3 1/2. A
+    raised sum, if it is no note mark, has its brackets: 2^{n+1}."""
+    if re.fullmatch(r"\d+/\d+", flat) and re.search(r"[\d ]$", left) and not _BASE.search(left):
+        return " " + flat if left[-1:].isdigit() else flat
+    left = _nearest(left) if level == "sup" else left
+    if kind in ("part", "unclear") and (high := _raised_sum(left, flat)):
+        return high
+    index, others = (r"\d*", "aeo") if _BASE.search(left) else ("", "abcdefghmos")
+    letter = re.match(rf"[-+\u2212\u2013]?([^\W\d_]){index}(?!\w)", flat) if level == "sup" else None
+    if left[-1:].isdigit() and (letter and letter.group(1).lower() not in others or re.match(rf"[-+\u2212\u2013]?[\d{_BARS}]", flat)):
         return ("^" if level == "sup" else "_") + flat
     return flat
+
+
+def _script(before: str, said: str, lowered: bool) -> str:
+    """What is raised or lowered inside a formula, or inside another raised piece, as it is typed: ^6, ^{n+1}, _0."""
+    if lowered:
+        return "_" + said if said and before[-1:].isdigit() else said
+    if not re.match(rf"[-+\u2212]?[\w(\[{_BARS}]", said):                        # f' or 90 degrees
+        return said
+    return "^" + said if re.fullmatch(r"\w+", said) else "^{" + said + "}"
 
 
 def _tag_end(raw: str, at: int) -> int:
@@ -483,54 +778,109 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
     metas: list[str] = []
     flow: list[str] = []                       # ordinary text read and not yet in `out`
     high: list[str] = []                       # the raised or lowered piece being read
+    inner: list[tuple[str, int]] = []          # what is open in that, and where it begins: 10<sup>10<sup>100</sup></sup>
+    spans: list[str] = []                      # of each open <span>: is it raised by its style?
     left, at = "", 0                           # the last characters in `out`; where the scan is
-    level, depth, note, wrapped = "", 0, False, False
+    level, depth, note, linked, wrapped, bare = "", 0, False, False, False, False
     link = False                               # inside a link to a place on a page, and nothing in it yet
+    anchor: tuple[int, bool] | None = None     # where the open link to a place on a page begins in `flow`; is it named a note
+    lead: tuple[int, bool, str] | None = None  # one that has closed and holds a number: a figure right after it settles it
+    tagged = 0                                 # do tags stand between here and the last text? 1, tags that open; 2, others too. A comment and a <wbr> part no word
     endless: set[str] = set()                  # kinds of element that are opened and never closed
+    row = (0, 0, "", "", "")                   # raised pieces side by side: from where to where in `out`; what stands before; height; text
 
     def add(text: str) -> None:
-        nonlocal link
-        if level:
+        nonlocal link, bare, tagged, lead
+        text = _UNSEEN.sub("", html.unescape(text))                            # 10&#8288;<sup>6</sup>
+        if text and lead:
+            if text[0].isdigit() and not level:                                # <a href="#fn1">1</a>5 people
+                mark_link(*lead)
+            lead = None
+        if level and text:
             high.append(text)
+            bare = bare or not link and any(map(str.isalnum, text))
         elif text:
-            text = html.unescape(text)
-            before, first = flow[-1][-1:] if flow else "", text[:1]
-            if not (_TYING & {before, first}) and (apart == 2 or apart and flow and first.isupper()      # not Anglo-|American, H2|O
-                                                   and not (text[1:2].isupper() and before.isupper())):      # not UN|ABLE
+            before, first = flow[-1][-1] if flow else "", text[0]
+            if tagged and not (_TYING & {before, first}) and (apart == 2 or apart and flow and first.isupper()      # not Anglo-|American, H2|O
+                                                   and not (before.isupper() and not text[1:2].islower())      # not UN|ABLE, NAT|O
+                                                   and not _ELIDED.search("".join(flow[-2:]))):      # nor L'|Express
                 flow.append(" ")
-            flow.append(text)
+            flow.append(_HIGH + text if tagged == 1 and before.isdigit() else text)      # 3<small>1/2</small>
+            tagged = 0
             link = link and text.isspace()
 
-    def put(kind: str, text: str, seen: str | None = None) -> None:
+    def put(kind: str, text: str, piece: bool = False) -> None:
         nonlocal left
         if text:
+            was, figure = out[-1] if out else ("", "")
+            if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and text.lstrip(".")[:1].isnumeric():
+                left += " "                                                    # <sup>a</sup>10<sup>6</sup>: that 10 is a base
+                if figure[-1].isdecimal():
+                    out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15; two spaces, for 10^ 6 is a power
             out.append((kind, text))
-            left = (left + (seen or text)[-24:])[-24:]
+            if kind not in ("note", "mark"):
+                shown = unicodedata.normalize("NFKC", text[-24:])
+                plain = _powers(shown)                                         # 10^{2}, but no sum: the 2 of 2^{1/2} is no base
+                left = (left + "^" * piece + (shown if _HIGH in plain else plain).rstrip("}"))[-24:]      # (1 + r)^2: nor is that 2
+
+    def mark_link(start: int, named: bool, number: str) -> None:
+        nonlocal level, linked, bare, note
+        del flow[start:]
+        level, linked, bare, note = "sup", True, False, named
+        high.append(number)
+        close()
 
     def settle() -> None:
+        nonlocal anchor, lead
+        anchor = lead = None
         text, k = "".join(flow), 0
         flow.clear()
+        text = _SPACES.sub(" ", re.sub(rf"{_HIGH}(\d[\d{_HIGH}]{{0,9}}[/\u2044]\d)", r" \1", text).replace(_HIGH, ""))      # a fraction in a tag of its own is no part of the number
         for m in _RAISED.finditer(text):
             put("", text[k:m.start()])
-            put(_raised(left, unicodedata.normalize("NFKC", m.group())), m.group())
+            flat = _SLASH.sub("/", unicodedata.normalize("NFKC", m.group()))
+            kind = _raised(left, flat, out[-1][0] if out else "")
+            put("unclear" if kind == "part" and m[1] else kind, _written(left, flat, "sup", kind), True)      # 10② is no power
             k = m.end()
         put("", text[k:])
 
     def close() -> None:
-        nonlocal level, depth
-        settle()
-        body, up = html.unescape("".join(high)), level
+        nonlocal level, depth, left, row
+        body, up = re.sub(rf"(?<=\d)(?=[{_SUPER}])", "^", "".join(high)), level      # 10<sup>10¹⁰⁰</sup>
         high.clear()
+        inner.clear()
         level, depth = "", 0
-        flat = unicodedata.normalize("NFKC", body).strip()
+        flat = re.sub(r"^([-+\u2212\u2013]) ", r"\1", _SPACES.sub(" ", _SLASH.sub("/", _compat(body))).strip())      # 10<sup>- 6</sup>
+        # Pieces side by side are one where they make one number, 10<sup>-</sup><sup>6</sup>, or
+        # one mark, <sup>2</sup><sup>/</sup>. But 10<sup>6</sup><sup>2</sup> may be a power and a note.
+        begins, ends, before, height, so_far = row
+        goes_on, alone = False, note or linked or _ODD.search(body)
+        if (flat and ends == len(out) and height == up and not alone and len(so_far) < 60
+                and not any(text.strip() or "\v" in text for text in flow)):
+            whole = so_far + flat
+            power = so_far in "-\u2212\u2013" and flat[0].isalnum() and re.search(r"(?<![\d^])\d+$", _nearest(before))      # not NO3-
+            number = re.fullmatch(r"[-\u2212\u2013]?\d+(?:[./] | [./])\d+", f"{so_far} {flat}")
+            mark = not flat[0].isalpha() and {out[begins][0], _raised(before, whole)} <= {"mark", "lead", "first"}
+            sums = re.search(r"\d", whole) and _SEAM.search(f"{so_far}\v{flat}")      # 2<i><sup>n</sup></i><sup>+1</sup>
+            if power or not flow and (number or mark or sums):
+                flow.clear()
+                del out[begins:]
+                flat, left = whole, before
+            else:
+                goes_on = not flow and before[-1:] != "."      # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; not ft.<sup>2</sup><sup>7</sup>
+        settle()
         if up == "unseen":
             return
         if flat:
-            kind = "low" if up == "sub" else "note" if note else _raised(left, flat)
-            text = _written(left, flat, up)
-            if body[0].isspace() and kind in ("note", "mark", "lead"):
-                put("", " ")
-            put(kind, text, flat)
+            kind = ("low" if up == "sub" else "unclear" if linked and not note and (bare or _power(left, flat)) else
+                    "note" if note or linked else _raised(left, flat, out[-1][0] if out else ""))
+            text = flat if goes_on else _written(left, flat, up, kind)
+            if body[0].isspace() and (kind in ("note", "mark", "lead", "first") or re.match(r"[^\W\d_]{2}", flat)):
+                put("", " ")                                                   # 10<sup> pm</sup>
+            if not goes_on:
+                begins, before, so_far = len(out), left, ""
+            put(kind, text, True)
+            row = (begins, 0 if alone else len(out), before, up, so_far + flat)
         if body[-1:].isspace():
             flow.append(" ")
 
@@ -550,30 +900,62 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
             add(raw[m.start():])
             break
         opens, tag, attrs, at = not m.group(1), (m.group(2) or "").lower(), raw[m.end():end], end + 1
+        if tag not in ("", "wbr"):
+            tagged = 1 if opens and (tagged < 2 or tag == "small" or "frac" in attrs) else 2
+        up = tag if tag in ("sup", "sub") else ""
+        if tag == "span":
+            if opens:
+                spans.append(_by_style(attrs))
+            up = spans[-1] if spans else ""
+            if not opens:
+                del spans[-1:]
         if tag in _UNSHOWN:
             closing = _UNSHOWN[tag].search(raw, at) if opens and tag not in endless else None
             if closing:
+                if tag == "title":
+                    metas.append(_as_text(raw[at:closing.start()]))      # The <i>E. coli</i> genome
                 at = closing.end()
             elif opens:
                 endless.add(tag)               # what follows it is read as text
-        elif tag in ("sup", "sub"):
+        elif up:
             if opens:
                 depth += 1
                 if not level:
                     a = _attrs(attrs)          # "As of 2020[update]": the page hides that mark itself
-                    level = "unseen" if re.search(r"display\s*:\s*none", a.get("style", "")) else tag
-                    note = any(_NOTE.search(a.get(k, "")) for k in ("class", "id", "role"))
-                    wrapped = link
+                    level = "unseen" if re.search(r"display\s*:\s*none", a.get("style", "")) else up
+                    note = _named_note(a)
+                    linked, wrapped, bare = False, link, False
+                elif len(inner) < 9:
+                    inner.append((up, len(high)))
             elif level:
                 depth -= 1
+                if 0 < depth == len(inner):
+                    name, begins = inner.pop()
+                    said, high[begins:] = "".join(high[begins:]), []
+                    if high and re.search(r"[\w)]$", high[-1]) and said[:1] != "[":      # [1] is a note
+                        said = _script(high[-1], said, name == "sub")
+                    high += [said] if said else []
                 if depth <= 0:
                     # A link that holds the raised piece and nothing else makes it a note.
                     # Not one that holds more: <a href="/Electronvolt#Mass">GeV/c<sup>2</sup></a>.
-                    note = note or wrapped and bool(_LINK_ENDS.match(raw, at))
+                    linked = linked or wrapped and bool(_LINK_ENDS.match(raw, at))
                     close()
         elif tag == "a":
-            link = opens and "#" in _attrs(attrs).get("href", "")
-            note = note or link
+            a = _attrs(attrs) if opens else {}
+            link = "#" in a.get("href", "")
+            linked = linked or link
+            if opens:
+                anchor = (len(flow), _named_note(a) or bool(_NOTE.search(a["href"].partition("#")[2]))) if link else None
+            elif anchor and not level:
+                start, named = anchor
+                number = _LINKED.fullmatch("".join(flow[start:]).replace(_HIGH, ""))
+                anchor = None
+                if number and (_AGAINST.match((flow[start - 1] if start else left)[-1:]) or not start and out and out[-1][0] or
+                               out and out[-1][0] in ("note", "mark") and start == 1 and _BETWEEN.fullmatch(flow[0])):
+                    # 15<a href="#fn1">1</a> people: right against a word or a number, a note that a style sheet raises
+                    mark_link(start, named, number[1])
+                elif number:
+                    lead = (start, named, number[1])
         elif tag == "meta":
             # Text a page carries in <meta>: a legitimate quote often comes from a tag
             # that never renders as visible text. Delta hit exactly this case -- a quote
@@ -582,57 +964,147 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
             a = _attrs(attrs)
             if "content" in a and _TEXT_META & {a.get("name", "").lower(), a.get("property", "").lower()}:
                 metas.append(a["content"])
-        elif tag not in _INLINE:
+        elif tag and tag not in _INLINE and tag.partition(":")[0] not in _OFFICE:      # <![if !supportFootnotes]> has none
             if level and tag in _BLOCK:        # never closed: the piece ends with its paragraph
                 close()
-            add(" ")
+            add("\v")
     if level:
         close()
     settle()
     # What stands beside a piece settles three more. Raised, slash, lowered is a fraction; a
-    # number set right against a chemical symbol may be an isotope's; and the comma between
-    # two marks belongs to them, raised (PubMed Central) or not.
-    prior = ""
+    # number set right against a chemical symbol may be an isotope's; and 10 <sup>6</sup> is a
+    # power, for all its space, but 31 <sup>14</sup>C is not.
     for i, (kind, text) in enumerate(out):
         after = out[i + 1:i + 3] or [("", " ")]
-        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or after[0][0] in ("note", "mark", "lead")):
+        if kind in ("", "note"):
+            continue
+        if re.match(rf"\u2044|/[{_LOWER}]", after[0][1]) or after[0][1].strip() == "/" and after[1:] and after[1][0] == "low":
+            out[i] = ("part", text.replace("^", " "))
+        elif text[0] == "^" and out[i - 1][1][-1].isspace():
+            if not after[0][0] and (_ELEMENT.match(after[0][1]) or re.match(r"\d|[^\W_]['\u2019]?[^\W_]", after[0][1])):      # 10 ¹of them, 10 ᵗBuOH, but 10 ⁶m
+                out[i] = ("unclear", text.strip("^{}"))
+            else:
+                out[i - 1] = (out[i - 1][0], out[i - 1][1].rstrip())
+        elif kind in ("lead", "first"):
+            isotope = _ELEMENT.match(after[0][1]) and not (kind == "first" and _A_WORD_TOO.match(after[0][1]))
+            out[i] = ("unclear" if isotope else "mark", text)
+    # And the comma between two marks belongs to them, raised (PubMed Central) or not. One
+    # raised after a power may stand between it and a mark: 10<sup>6</sup><sup>,</sup><sup>7</sup>.
+    prior = ""
+    for i, (kind, text) in enumerate(out):
+        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or out[i + 1:] and out[i + 1][0] in ("note", "mark")):
             out[i] = (prior, text)
-        elif kind in ("mark", "unclear", "part", "lead"):
-            if after[0][1][0] == "\u2044" or after[0][1].strip() == "/" and after[1:] and after[1][0] == "low":
-                out[i] = ("part", text.replace("^", " "))
-            elif kind == "lead":
-                out[i] = ("unclear" if _ELEMENT.match(after[0][1]) else "mark", text)
-        if not text.isspace():
+        elif kind and prior in ("part", "unclear") and re.fullmatch(r"\s*[.,;/\u2013-]\s*", text):
+            out[i] = ("unclear", text)
+        if text and not text.isspace():
             prior = out[i][0]
     return [("", " ".join(metas) + " ")] + out
 
 
 def strip_markup(raw: str) -> str:
     """Crude but dependency-free HTML to text, <meta> description content included."""
-    return "".join(t for _, t in _pieces(raw))
+    return _shown(_as_text(raw))
+
+
+def _as_text(raw: str) -> str:
+    return "".join(t for _, t in _pieces(_formulas(raw))).replace("\v", " ")
 
 
 def quoted(text: str) -> str:
     """A quotation, folded. One written in Markdown may raise a figure with <sup>."""
-    return _tied(strip_markup(text) if re.search(r"(?i)</su[pb]>", text) else text)
+    return _tied(_SPACES.sub(" ", _as_text(text) if re.search(r"(?i)</su[pb]>", text) else text))
 
 
-def reading(parts: list[tuple[str, str]], *without: str) -> str:
+# What Markdown, HTML and TeX add to a quotation's words: `print`, [the UN](https://un.org "UN"),
+# <em>E. coli</em>, $3 \times 10^6$ and \(CO_2\), x_{max}, *E. coli*, **very**, _very_, and the
+# backslash of \$5. A pair holds 200 characters at most, so that no long quotation can stall this.
+def _tex(m: re.Match) -> str:
+    """A formula as TeX shows it. But "$5-$10" is money."""
+    text = m[1] or m[2]
+    if m.string[m.end():m.end() + 1].isdigit() and not re.search(r"[\\^_]", text):
+        return m[0]
+    text = re.sub(r"\^\{?\\circ\}?|\\degree", "\u00b0", text)
+    # HTML took its names from TeX: \times, \leq, \mu. The space after \mu in "\mu g" is not shown.
+    text = re.sub(r"\\([^\W\d_]+)( (?=[^\W\d_]))?", lambda k: html.entities.html5.get(k[1] + ";", k[0]), text)
+    text = re.sub(r"\\(?:(?:math|text|operator)\w*|ce) ?\{([^{}]*)\}", r"\1", text)      # \mathrm{CO}_2
+    return re.sub(r"(?<=[^\W\d_])_(\w)", r"\1", re.sub(r"\\[,;: ]|~", " ", text).replace("{,}", ","))
+
+
+_MARKDOWN = [(re.compile(p), r) for p, r in (
+    (r"`([^`]{1,200})`", r"\1"),
+    (r"\[((?:[^\[\]]|\[[^\[\]]{1,60}\]){1,200})\]\((?:[^()\s]|\([^()\s]{0,99}\)){1,500}(?: \"[^\"]{0,200}\")?\)", r"\1"),
+    (r"(?i)</?(?:a|abbr|b|cite|code|em|i|mark|small|span|strong|u)(?!\w)[^<>]{0,300}>", ""),
+    (r"(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,200}?)(?<!\s)\$|\\\((.{1,200}?)\\\)", _tex),
+    (r"(?<=[^\W\d_])_\{(\w+)\}", r"\1"),
+    (r"(?<![\w*\\])(\*{1,3})(?=[^\s*])(.{1,200}?)(?<=[^\s*\\])\1(?![\w*])", r"\2"),
+    (r"(?<![\w\\])(_{1,3})(?=[^\s_])(.{1,200}?)(?<=[^\s_\\])\1(?!\w)", r"\2"),
+    (r"\\([!-/:-@\[-`{-~])", r"\1"))]
+
+
+def unmarked(text: str) -> str:
+    """A quotation as it is shown, without the signs that Markdown, HTML and TeX add."""
+    text = _UNSEEN.sub("", text)
+    for pattern, words in _MARKDOWN:
+        text = pattern.sub(words, text)
+    return text
+
+
+def _has(quote: str, before: str, piece: str, after: str = "") -> bool:
+    """Has the quotation this piece, with the dozen characters that stand before it on the
+    page, and the word that follows? Or does it begin among them, or stop there? The page is
+    folded first and cut then: a cut may part what is folded together, 5 × 10. The t of ᵗBuOH
+    is in "tBuOH" and not in "to", nor is the 2 of US² in "2 in US said"."""
+    quote, words = _plain(quote).replace(_HIGH, ""), normalize(before + piece).replace(_HIGH, "")[-12 - len(piece):]
+    longer = str.isdigit if words[-1:].isdigit() else str.isalpha              # not the "sa" of "said", nor the 201 of 2019
+    then = re.match(r"\w*", normalize(after[:12])).group()[:6]
+
+    def goes_on(rest: str) -> bool:
+        return rest.lstrip().startswith(then) if then and rest else not longer(rest[:1])
+    return any(goes_on(quote[i + len(words):]) for i in _places(quote, words)) or any(
+        quote.startswith(words[k:]) and goes_on(quote[len(words) - k:]) for k in range(len(words)))
+
+
+def reading(parts: list[tuple[str, str]], *without: str, quote: str = "") -> str:
     """The page, folded: as set, or without some kinds of piece. Without the marks it
-    is also without the [12] that papers set in plain text."""
+    is also without the [12] that papers set in plain text. An unclear piece that the
+    quotation has too is kept: "R2 rose in 2019" is on a page with R² and 2019³."""
     kept: list[str] = []
+    asked: dict[tuple[str, str, str], bool] = {}      # has the quotation this piece, with what stands about it?
     gap = False                                # a piece was left out here: what stands on its two sides is not one word
-    for kind, text in parts:
-        if kind in without:
+    for i, (kind, text) in enumerate(parts):
+        out = kind in without
+        if out and kind == "unclear":
+            this = "".join(k[-40:] for k in kept[-5:])[-40:], text, next((t for k, t in parts[i + 1:i + 4] if k not in without), "")[:12]
+            if this not in asked:
+                asked[this] = _has(quote, *this)
+            out = not asked[this]
+        if out:
             gap = True
         else:
-            kept.append(" " + text if gap and text[0].isalnum() and kept[-1][-1:].isalnum() else text)
+            kept.append(" " + text if gap and text[:1].isalnum() and kept[-1][-1:].isalnum() else text)
             gap = False
     text = "".join(kept)
-    return _tied(_IN_TEXT.sub("", text) if "mark" in without else text)
+    if "mark" in without:
+        text = _IN_TEXT.sub("", text)
+    return _tied(_INDEX.sub("", text) if "unclear" in without else text)
 
 
-_SET_FLAT, _LEFT_OUT = re.compile(r"(?<=\d)[\^_](?=[-+]?\w)"), re.compile(r"(?<=\d)[\^_][-+]?\w+")
+_HALF, _HOUR = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?!\w))")
+_SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+]?\w)|\^ (?=\.?\d))|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+]?\w+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
+
+
+def _sums_aside(quote: str) -> re.Pattern:
+    """The quotation, whichever of its signs are raised with what stands about them: 2^(n+1) or 2^n + 1."""
+    parts = re.split(rf"( ?{_HIGH}*[{_SIGNS}x] ?)", quote)
+    return re.compile("".join(rf" ?{_HIGH}*{re.escape(part.strip()[-1])} ?" if _HIGH in part else
+                              rf"(?:{re.escape(part)}|{_HIGH}+{re.escape(part.strip())})" if k % 2 else re.escape(part)
+                              for k, part in enumerate(parts)))
+
+
+def _shown(text: str) -> str:
+    """A text of this program's for a reader: 2^(n+1)."""
+    text = re.sub(rf"\^([-+\u2212]?[\w()]+(?:{_HIGH}{{2,}}.[\w()]+)+)", r"^(\1)", text)      # 2^(2^(n+1)): the inner ones first
+    return re.sub(rf"\^([-+\u2212]?[\w()^]+(?:{_HIGH}+.[\w()^]+)+)", r"^(\1)", text).replace(_HIGH, "")
 
 
 def _around(page: str, cut: re.Pattern, i: int, j: int, margin: int = 60) -> str:
@@ -646,20 +1118,25 @@ def _around(page: str, cut: re.Pattern, i: int, j: int, margin: int = 60) -> str
     return _plain(page[max(0, a - margin):b + margin]).strip()
 
 
-# What is said of a quotation that is not simply there. The first two verify it, the next three
+# What is said of a quotation that is not simply there. The first two verify it, the next five
 # abstain, the last two accuse.
+_FOUND, _DOUBTS = ("as set", "notes", "marks"), ("unclear", "raised", "joined", "tied", "formula")
 _SAID = {
     "notes": "found once the page's note marks are left out, as the quotation leaves them out",
     "marks": "found once what looks like a note mark is left out, as the quotation leaves it out; "
              "the page does not say that it is one",
     "unclear": "the page sets a figure against these words and the quotation leaves it out; it may be "
                "a note mark, or part of the number or the name, and the page does not say which",
+    "raised": "the page raises a fraction or a letter after a number, and does not say whether it is a part of "
+              "that number (2 1/2, 10h) or its power; or what is raised in a sum is not told the same way (2^(n+1) and 2^n + 1)",
     "joined": "the letters are on the page in this order, but not the spaces: "
               "where one word ends and the next begins, the page does not say",
-    "tied": "the words are on the page, but a hyphen, a dash, a slash or a sign (5%, $5, -5) ties them "
-            "to what stands beside them, and the quotation leaves that out",
+    "tied": "the words are on the page, but a hyphen, a dash, a slash, a comma, an apostrophe or a sign "
+            "(5%, $5, -5) stands right beside them, and the quotation leaves it out or reads it another way",
+    "formula": "the words are on the page, but where the quotation has a part of its own the page has a formula "
+               "that holds more than powers and indices, and this program cannot read it",
     "figure": "the words are on the page, but a number is not the same there: a raised figure "
-              "(a power, written here with ^) was set flat or left out",
+              "(a power, written here with ^) was changed, set flat or left out",
     "inside": "the words are on the page only inside a longer word or number: "
               "the quotation begins or stops in the middle of it",
 }
@@ -672,52 +1149,105 @@ def find_quote(quote: str, raw: str) -> tuple[str | None, str, str | None]:
     "notes"     it is there once the marks that the page says are notes are left out
     "marks"     the same, once what only looks like a note mark is left out too
     "unclear"   only by leaving out a figure that may be a mark or part of a number or a name
+    "raised"    only by reading a raised fraction, or an h, as a part of the number before it or as its power;
+                or 2^(n+1) as 2^n + 1
     "joined"    only by parting a word or a number where a tag stands in it, or by leaving
                 the spaces out of account: a menu copied as "HomePricesContact"
     "tied"      only by cutting a compound, a range or a unit at its hyphen or slash, or a number
                 from its sign
-    "figure"    the words are there and a number is not: the page's 10^6 set as 106, or as 10
+    "formula"   only by passing over a formula that cannot be read: a fraction, a root
+    "figure"    the words are there and a number is not: the page's 10^6 set as 106, 10 or 10^7
     "inside"    it begins or stops inside a longer word or number of the page
     None        it is not there
     """
+    found = _find_on(quote, spaced := _formulas(raw))
+    if found[0] not in _FOUND and (tight := _formulas(raw, tight=True)) != spaced:      # a formula's n = 5, typed n=5
+        how, _, words = _find_on(quote, tight)
+        if how in _FOUND or not found[0]:
+            return how, found[1], words
+    return found
+
+
+def _find_on(quote: str, raw: str) -> tuple[str | None, str, str | None]:
+    """find_quote on a page whose formulas are text."""
     parts = _pieces(raw)
-    tied = reading(parts)
-    page = _plain(tied)
+    told, text = reading(parts[:1]), reading(parts[1:])
+    page = _plain(f"{told} {text}")
     if not re.search(r"\w", quote):            # no word in it: nothing to find, and "" is in every page
         return None, page, None
+    how, words = _find(quote, text, parts[1:], lambda apart: _pieces(raw, apart)[1:])
+    # A page's own title and description come after its text: the program that makes them often
+    # sets a power flat, "1 x 106 cells", and it is they that a search engine shows.
+    if how not in (*_FOUND, "figure"):
+        there, its_words = _find(quote, told, parts[:1], lambda apart: parts[:1])
+        if there == "as set" or how is None:
+            how, words = there, its_words
+    return how, page, words
+
+
+def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[int], list[tuple[str, str]]]) -> tuple[str | None, str | None]:
+    """find_quote for one part of the page, folded and in pieces; `again` reads it with its words parted at the tags."""
+    page = _plain(tied)
     texts: list[str] = []
     for apart in (0, 1, 2):
         if apart == 1 and not any(squash(quote) in squash(text) for text in texts):
             break                              # its letters are not there in this order, whatever the spaces
+        if apart == 2:                         # nothing from here on verifies it; so what stands right beside it, first
+            if any(_by_a_figure(text, quote) for text in texts):
+                return "unclear", None
+            if any(_whole(text, quote, ties=False) >= 0 for text in texts):
+                return "tied", None      # <a>Newton</a>'s: no tag parts that word, but an apostrophe ties it
         if apart:
-            parts = _pieces(raw, apart)
+            parts = again(apart)
         kinds = {k for k, _ in parts}
         for how, without in (("as set", ()), ("notes", ("note",)), ("marks", ("note", "mark")),
                              ("unclear", ("note", "mark", "unclear"))):
-            if not without or without[-1] in kinds or how == "marks" and _IN_TEXT.search(page):
-                text = reading(parts, *without) if apart or without else tied
+            if (not without or without[-1] in kinds or how == "marks" and _IN_TEXT.search(page)
+                    or how == "unclear" and _INDEX.search(page)):
+                text = reading(parts, *without, quote=quote) if apart or without else tied
                 if _whole(text, quote) >= 0:
-                    return "joined" if apart == 2 else how, page, None
+                    return "joined" if apart == 2 else how, None
                 if not apart:
                     texts.append(text)
     else:
-        # On a page a space between two figures counts: "3 1/2" is not "31/2".
-        fixed = [re.sub(r"(?<=\d) (?=\d)", "\0", text) for text in (quote, *texts)]
-        if any(in_plain(fixed[0], text) == "as set" for text in fixed[1:]):
-            return "joined", page, None
-    if any(_whole(text, quote, ties=False) >= 0 for text in texts):
-        return "tied", page, None
+        if any(in_plain(_parted(quote), _parted(text)) == "as set" for text in texts):
+            return "joined", None
+    # -10--5 at a keyboard may be the page's -10–−5 or its -10–5: two ties are also read as one. And 2<sup>1/2</sup>
+    # is 2 1/2 on a page of recipes and the root of 2 on another; 10<sup>h</sup> is an hour, or a power.
+    for how, fold in (("tied", _parted), ("raised", lambda text: _HOUR.sub("", _HALF.sub(" ", text.replace(_HIGH + "/", "/"))))):
+        if any(_whole(fold(read), fold(quote), ties=False) >= 0 for text in texts for read in {text, text.replace("\u2010\u2011", "\u2010")}):
+            return how, None
+    if any(_HIGH in text for text in (quote, *texts)):
+        either = _sums_aside(_plain(quote))
+        for text in map(_plain, texts):
+            if any(_HIGH in quote + m[0] and not _cut(text, *m.span(), ties=False) for m in either.finditer(text)):
+                return "raised", None
+    if any(_over_a_formula(text, quote) for text in texts):
+        return "formula", None
     for text in texts:
-        for cut, want in ((_SET_FLAT, _SET_FLAT.sub("", quote)), (_LEFT_OUT, quote)):
+        for cut in (_SET_FLAT, _LEFT_OUT):
+            want = cut.sub("", quote)
             i = _whole(cut.sub("", text), want)
             if i >= 0:
-                return "figure", page, _around(text, cut, i, i + len(want))
-    if any(_by_a_figure(text, quote) for text in texts):
-        return "unclear", page, None
+                return "figure", _around(text, cut, i, i + len(want))
     for text in texts:
         for i in _places(text, quote):
-            return "inside", page, _plain(text[max(0, i - 60):i + len(quote) + 60]).strip()
-    return None, page, None
+            return "inside", _plain(text[max(0, i - 60):i + len(quote) + 60]).strip()
+    return None, None
+
+
+_OWN = re.compile(r"(?<=[^\W\d_])\^(\(\w+\))")                                  # x^(i): to group one letter nobody needs a bracket
+
+
+def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
+    """find_quote for a quotation as it was written. The page may hold its signs too, so it is
+    looked for as it stands first; and where it is not there, as Markdown shows it, and then with
+    the brackets of a power, x^(i), as the page's own."""
+    found, shown = find_quote(quoted(text), raw), unmarked(text)
+    for other in (shown, _OWN.sub(r"\1", shown)):
+        if found[0] is None and other != text:
+            found = find_quote(quoted(other), raw)
+    return found
 
 
 def best_window(haystack: str, needle: str) -> str | None:
@@ -1425,6 +1955,11 @@ def in_plain(quote: str, page: str) -> str | None:
     return "inside"
 
 
+def plain_written(text: str, page: str) -> str | None:
+    """in_plain for a quotation as it was written, or else as Markdown shows it."""
+    return in_plain(quoted(text), page) or in_plain(quoted(unmarked(text)), page)
+
+
 # ---------------------------------------------------------------- readability
 
 APP_SHELL = re.compile(
@@ -1508,14 +2043,12 @@ def check_citation(c: Citation) -> Citation:
         c.unreadable = f.unreadable or "server returned an empty body"
         return c
 
-    quote = quoted(c.quote)
-
     if f.is_pdf:
         if c.declared_meta:   # PDF /Title and /CreationDate; latin-1 keeps every byte
             apply_metadata(c, f.body.decode("latin-1"))
         text = pdf_text(f.body)
         page = _tied(text)
-        how = in_plain(quote, page)
+        how = plain_written(c.quote, page)
         if how == "as set":
             c.verbatim = True
             c.fetch_note = "; ".join(filter(None, [c.fetch_note, "quote found in extracted PDF text"]))
@@ -1533,7 +2066,7 @@ def check_citation(c: Citation) -> Citation:
         return c
 
     raw = f.text
-    how, page, words = find_quote(quote, raw)
+    how, page, words = find_written(c.quote, raw)
     reason = None
     if how is None:
         # Absent — but before accusing, ask whether we could read the page at all.
@@ -1547,7 +2080,7 @@ def check_citation(c: Citation) -> Citation:
                 b = None
             if b and not (b.err or b.refused or b.unreadable) and b.body and not b.is_pdf:
                 braw = b.text
-                bhow, bpage, bwords = find_quote(quote, braw)
+                bhow, bpage, bwords = find_written(c.quote, braw)
                 breason = None if bhow else readability(braw, bpage)
                 if not breason:
                     raw, page, reason, how, words = braw, bpage, None, bhow, bwords
@@ -1560,11 +2093,11 @@ def check_citation(c: Citation) -> Citation:
     if c.declared_meta and not reason:
         apply_metadata(c, raw)
 
-    if how in ("as set", "notes", "marks"):
+    if how in _FOUND:
         c.verbatim = True
         c.text_note = _SAID.get(how)
         return c
-    if how in ("unclear", "joined", "tied"):
+    if how in _DOUBTS:
         c.unreadable = _SAID[how]
         return c
     if reason:
@@ -1573,7 +2106,8 @@ def check_citation(c: Citation) -> Citation:
 
     c.verbatim = False
     c.text_note = _SAID.get(how)
-    c.near_miss = words or best_window(page, quote)
+    seen = words or best_window(page, normalize(c.quote))
+    c.near_miss = seen and _shown(seen).replace(_FORMULA_SIGN, "[formula]")
     return c
 
 
@@ -1666,9 +2200,9 @@ def sample_snapshots(snaps: list[tuple[str, str]], k: int = WAYBACK_SAMPLE) -> l
     return [snaps[i] for i in idx]
 
 
-def _quote_in(f: Fetched, quote: str) -> str | None:
+def _quote_in(f: Fetched, text: str) -> str | None:
     """How an archived copy holds the quotation (see find_quote), or None if it does not."""
-    how = in_plain(quote, _tied(pdf_text(f.body))) if f.is_pdf else find_quote(quote, f.text)[0]
+    how = plain_written(text, _tied(pdf_text(f.body))) if f.is_pdf else find_written(text, f.text)[0]
     return None if how in ("figure", "inside") else how
 
 
@@ -1720,7 +2254,7 @@ def check_archive(c: Citation) -> Citation:
     if not snaps:
         c.archive_note = "no archived copy exists"
         return c
-    quote, read, unreadable, elsewhere = quoted(c.quote), 0, 0, 0
+    read, unreadable, elsewhere = 0, 0, 0
     for ts, orig in sample_snapshots(snaps):
         snap = f"https://web.archive.org/web/{ts}id_/{orig}"
         try:
@@ -1736,13 +2270,13 @@ def check_archive(c: Citation) -> Citation:
             elsewhere += 1                     # replay redirected to a different page
             continue
         read += 1
-        how = _quote_in(f, quote)
+        how = _quote_in(f, c.quote)
         if how:
             c.archived = {"snapshot": snap, "timestamp": ts, "snapshots_known": len(snaps)}
             live = (f"live page HTTP {c.http_status}" if c.resolved is False
                     else "live page no longer contains it")
             c.archive_note = f"quote found in archived copy of {ts[:4]}-{ts[4:6]}-{ts[6:8]}; {live}"
-            if how in ("unclear", "joined", "tied"):
+            if how in _DOUBTS:
                 c.archive_note += f" (in doubt: {_SAID[how]})"
             # Merged variants are disclosed, never silent: an http capture, or the
             # www./bare twin, is a different origin from the one cited.
@@ -1988,7 +2522,7 @@ _STOP = set("a an the of in on for to and or with via by from at as is are be it
 
 
 def _fold(s: str) -> str:
-    s = unicodedata.normalize("NFKD", html.unescape(s or ""))
+    s = _compat(html.unescape(s or ""), "NFKD")
     return "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
 
 
