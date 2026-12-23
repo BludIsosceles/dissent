@@ -318,13 +318,13 @@ The same reading also accused honest quotations, and could be stalled. What v0.1
 
 **1. Figures keep their size.** 10⁶, `10<sup>6</sup>`, 10^6, 10^{6} and 10**6 are one figure, and 106
 is another. 3½ is 3 1/2, never 31/2. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and
-`10<sup>10<sup>100</sup></sup>` is 10^(10^100), never 10^10100. A mark before a number is no figure of
-it: `<sup>1</sup>5 people` are five. A space or a character nobody can see, between a
+`2<sup>n log n</sup>` is 2^(n log n), never 2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never
+10^10100. A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. A space or a character nobody can see, between a
 figure and what is raised beside it, changes nothing. Nor does the page's title or description, which a
 program often makes and a search engine shows: where it says "106 cells" and the text says 10⁶, the text
 decides. Words that only the title or the description has are still found there. A formula of letters,
 numbers and signs with their powers and indices is read from its MathML, as a person types it, with
-spaces about its signs or without: 10^6, v0, E = mc^2, p<0.05. The copy that KaTeX or MathJax draws of it
+spaces about its signs or without: 10^6, v0, E = mc^2, p<0.05, n log n. The copy that KaTeX or MathJax draws of it
 for the eye is not read.
 
 **2. A quotation is found in whole words and whole numbers.** A number is whole with its point or
@@ -347,7 +347,8 @@ In both cases, where the words are on the page and the quotation changes or cuts
   raised 0: `37<sup>o</sup>C` is 37 °C, and n° 5 is nº 5. Russian with or without its stress marks.
 - The signs that Markdown, HTML and TeX add to a quotation, where the page does not have them:
   `*E. coli*`, `**very**`, `` `print` ``, `[the UN](https://un.org)`, `<em>E. coli</em>`, `\$5`,
-  `$3 \times 10^6$`, `\(CO_2\)`.
+  `$3 \times 10^6$`, `CO$_2$`, `$^{14}$C`, `$R^2_{adj}$`, `\(CO_2\)`. A tag goes only with its partner:
+  `<b>` alone is a word, as a page on HTML has it.
 - A page with soft hyphens, zero-width characters or direction marks inside its words.
 - A page whose tags hold a `>` inside an attribute. Wikipedia's do, and template source used to
   spill into the middle of the sentence.
@@ -360,14 +361,15 @@ through has to read the verdicts and not the exit status alone.
   against a word or a bracket: "35 countries1", "(1 + x)4".
 - A fraction or a letter raised after a number and quoted on the line: `2<sup>1/2</sup>` as "2 1/2",
   which is right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h".
-- A sum or a fraction that is raised, told without its brackets or with brackets that the page does not
-  have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "x2/3" on `x<sup>2/3</sup>`.
+- A sum, a product or a fraction that is raised, told without its brackets or with brackets that the page
+  does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
+  `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
   on "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of
   5%", "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5.
-  Or a word cut from its 's: "the company" on "the company's critics". Or
-  a dash quoted as a minus sign: "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on
-  "May 5,2019".
+  So do the letters before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
+  Or a word cut from its 's: "the company" on "the company's critics". Or a dash quoted as a minus sign:
+  "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on "May 5,2019".
 - Words that differ only in where their spaces stand: a menu copied as "HomePricesContact", or
   `<em>un</em>able` quoted as "able".
 - A formula that holds more than powers and indices: a fraction, a root, an accent. "a value of x/2 was
@@ -392,20 +394,26 @@ where there is something to say: other output is v0.9's, key for key.
 - **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a
   quotation may still begin or stop inside a word.
 - **A mark that only looks like a note is taken for one** after a word of four letters or more:
-  "height²" quoted as "height" passes, with the line that says a mark was left out.
+  "height²" quoted as "height" passes, with the line that says a mark was left out. And a raised sign that is
+  no letter, no figure and none of the usual signs of a note (an arrow, a picture after each archived link) is
+  text: a quotation that leaves it out is accused.
 - **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said`
   quoted as "Donald said" passes.
 - **A formula that a script draws from TeX** once the page is open is read as the TeX in the page's source,
   and a quotation that holds it can be accused. What stands beside it is compared as usual. So can a
-  quotation whose own TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`), where the page
-  has no formula there, and `CO_2` typed without its `$` signs.
+  quotation whose own TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where
+  the page has no formula there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$`
+  signs; and a formula typed between two of them on each side (`$$n = 5$$`).
+- **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds
+  the formula is accused, and one that leaves a gap there passes.
 - **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own
   `style` says `vertical-align: super` or whose class is `sup` or `superscript`, and a link to a place on a page that
   holds a number of one to three digits and stands right against the text (`15<a href="#fn1">1</a>`). Raised any
   other way (`vertical-align: top`, `position: relative`, a class of another name) it is read flat: a note mark
   becomes part of the text, and a power is still 106.
-  So does a plain link after a sign that a figure can belong to (`C#<a href="#fn1">1</a>`, `»so«<a href="#fn1">1</a>`):
-  "C#" is accused there, and passes where the link stands in a `<sup>`.
+  So is a plain link after a sign that a figure can belong to (`C#<a href="#fn1">1</a>`, `»so«<a href="#fn1">1</a>`):
+  "C#" is accused there, and passes where the link stands in a `<sup>`. A figure lowered by a class that is only
+  `sub` is read flat too: log₁₀5 is log105 there.
 - **A letter's tenth power after a number and a space** is taken for a number times ten: on a page that says
   3 x¹⁰, "3 x^10" is accused. So is "3 x^100" on 3 x¹⁰⁰. "3x^10" and "3 x^12" pass on theirs.
 - **A fraction set as one line over another** without MathML, by its style or with `<sup>` and `<sub>`, is
@@ -415,9 +423,13 @@ where there is something to say: other output is v0.9's, key for key.
 - **Another way of writing a number,** beyond those in point 1, is another number: "10,000" is accused
   on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "p<0.05" on p < 0.05 outside a formula, "5 ug" on
   5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So is "cost effective" for "cost-effective".
-- **After a letter, raised and lowered are one:** x², x₂ and x2, as km² is km2. So "log^2 n" passes on a
-  page that says log₂ n. And an index of several parts is read in a row, `x<sub>n+1</sub>` as xn+1:
-  `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused.
+- **A word raised after a number,** or letters with no space between them, are read on the line:
+  10<sup>pH</sup> is 10pH, and 2<sup>nk</sup> is 2nk.
+- **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
+  "x^(2y)" on x²y.
+- **After a letter or a bracket, raised and lowered are one:** x², x₂ and x2, as km² is km2; and x⁻¹ is x-1,
+  as s⁻¹ is s-1. So "log^2 n" passes on a page that says log₂ n. And an index of several parts is read in a row,
+  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused.
 - **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a
   stop or a comma that belongs to the writer's own sentence ("effective in most patients." on a page that
   goes on with a comma) are accused, as they always were.
@@ -427,7 +439,7 @@ where there is something to say: other output is v0.9's, key for key.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
   words more often than that can be accused.
 - **Letter case is not compared, nor the kind of quotation mark.** "10 mW" passes on a page that says
-  10 MW, and 5′, or 5, on one that says 5″.
+  10 MW, and 5′, or 5, on one that says 5″. Nor are the two signs of a sum, ∑ and Σ, or of a product.
 - **Text that the page strikes out or hides** (`<del>`, a style sheet) is read as text.
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote
   whole sentences.
