@@ -262,6 +262,7 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
 _POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
+_A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
 _TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+|[\u2010-\u2015\u2212])[^\S\v]*(?=[-\u2010\u2012\u2013\u2212]?[{_MONEY}]?\.?\d)|"
                   rf"(?:(?<=[\d%\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
                   rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
@@ -437,7 +438,7 @@ def _stretch(text: str) -> str:
         text = re.sub(rf"(?<=\d)[{_UP}]+", lambda m: _written(text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
         text = re.sub(rf"(?<=[\d\u2080-\u2089])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\d|[a-z](?!-)))", "^", text)      # not CD4⁺T
         text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: _after_a_point(text[max(0, m.start() - 24):m.start()], _compat(m[1]), text[m.end(1):m.end(1) + 3])
-                      if _AFTER.search(text[max(0, m.start() - 2):m.start()]) else "^", text)
+                      if _AFTER.search(text[max(0, m.start() - 4):m.start()]) else "^", text)
         text = re.sub(r"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079])(?=[\u2080-\u2089])", "_", text)
         text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
         text = re.sub(rf"(?<=[\u2080-\u2089])(?=\.?[\d{_FRACTIONS}])", " ", text)      # log₁₀5
@@ -454,7 +455,7 @@ def _stretch(text: str) -> str:
         text = _powers(text)
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
-        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d ?[{_MONEY}](?! ?\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
+        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d ?[{_MONEY}](?! ?\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
         text = re.sub(r"(?<=\d)\^(?=[-+\u2212\u2013])", lambda m: "^" * (not _named(text[max(0, m.start() - 24):m.start()], text[m.end():m.end() + 24])), text)
     # NFKC turns the non-breaking hyphen that models write into U+2010, not "-", so
     # "cost‑effective" never matched "cost-effective" before v0.10.
@@ -503,8 +504,8 @@ _BARS = "|\u2016\u221a\u221e\u230a\u2308"                                       
 _A_POWER = re.compile(rf"[-+\u2212\u2013\u00b1\u2213]?(?:[{_POINTS}]?\d|[{_BARS}]|[^\W\d_]+\()")      # 6, -6, ±1, .5, |S|, O(n)
 _A_FIGURE = re.compile(r"\.?\d")
 _LESS = re.compile(r"[-+\u2212\u2013\u00b1\u2213][^\W\d_]{2}")                               # 10^-pH, 2^-ΔΔCt; and FLT3-ITD, which is a name
-_AFTER = re.compile(rf"[\d\u2080-\u2089]\^?[{_POINTS}],*$")                                        # "rose to 3." and a raised 2 that is no part of it
-_BRACKETED = re.compile(rf"(\^(?:\([^()]*|\{{[^{{}}]*))[)}}]+([{_POINTS}]?)$")              # 2^(n+1) or 2^(n+1). and then a raised 7; not (SO4) and 2-
+_AFTER = re.compile(rf"[\d\u2080-\u2089]\^?{_A_POINT},*$")                                         # "rose to 3." and a raised 2 that is no part of it
+_BRACKETED = re.compile(rf"(\^(?:\([^()]*|\{{[^{{}}]*))[)}}]+((?:{_A_POINT})?)$")            # 2^(n+1) or 2^(n+1). and then a raised 7; not (SO4) and 2-
 _CENTS = re.compile(rf"(?:[{_MONEY}] ?[\d.,]*\d\|[.,]\d+|(?<![\d.,])\d\d?\|:\d\d)$")       # $5|.99, 10|:30: a plain note has not the point before it raised
 _SLASH = re.compile("[\u2044\u141f]")                                          # 1⁄2, and the raised one that models write
 _LONE_MINUS = re.compile(f"\\^{_LONE}$")                                         # s<sup>-</sup>, and its 1 may follow
@@ -576,7 +577,7 @@ def _inside(text: str, at: int) -> bool:
     if not before or not after or _TIMES.match(text, at):
         return False
     letter = next((c for c in reversed(before) if not unicodedata.combining(c)), " ")      # with any marks on it
-    return bool(_spaced(letter) and (_spaced(after[0]) or unicodedata.combining(after[0]))      # in|effective, x|\u0304
+    return bool((_spaced(letter) or letter == "\u05d0") and (_spaced(after[0]) or unicodedata.combining(after[0]))      # in|effective, x|\u0304, and \u2135|0, folded to a Hebrew letter
                 or before[-1].isalpha() and re.match(r'"t(?!\w)', after)                # can|'t
                 or any(m.start() < len(before) < m.end() for m in _NUMBER.finditer(before + after)))      # 3|.5
 
@@ -965,6 +966,8 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
             was, figure = out[-1] if out else ("", "")
             if figure == _LONE and not kind and re.match(r"\d|[a-z](?![\w-])", text):
                 out[-1] = (was, "^-")                                          # 10<sup>-</sup>6 is no 10-6
+            elif figure == _LONE and kind in ("part", "unclear"):
+                out[-1] = (was, "-")                                           # 5 L<sup>-</sup><sup>1</sup> of it: nobody said "1 of it"
             if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and text.lstrip(".")[:1].isnumeric() and not re.match(f"[{_LOWER}]", text):
                 left += " "                                                    # <sup>a</sup>10<sup>6</sup>: that 10 is a base
                 if re.search(rf"\d[{_POINTS}]?$", figure):
@@ -1147,7 +1150,7 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
                 out[i - 1] = (out[i - 1][0], out[i - 1][1].rstrip())
         elif kind in ("lead", "first"):
             isotope = _ELEMENT.match(after[0][1]) and not (kind == "first" and _A_WORD_TOO.match(after[0][1]))
-            if re.fullmatch(r"\^\d+", text) and not (i > 1 and out[i - 1][1] in _POINTS and out[i - 2][0] not in ("", "low")):      # 2.3.<sup>13</sup>C, not <sup>92</sup>,<sup>94</sup>Nb
+            if re.fullmatch(r"\^\d+", text) and not (i > 1 and out[i - 1][1].strip() in set(_POINTS) and out[i - 2][0] not in ("", "low")):      # 2.3.<sup>13</sup>C, not <sup>92</sup>,<sup>94</sup>Nb
                 text = _after_a_point(out[i - 1][1][-24:], text[1:], after[0][1]) + text[1:]
             out[i] = ("unclear" if isotope else "mark", text)
     # And the comma between two marks belongs to them, raised (PubMed Central) or not, and any raised
@@ -1168,17 +1171,17 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
 def _beside(parts: list[tuple[str, str]], far: int) -> list[tuple[str, str]]:
     """The pieces, with a figure that is raised after a point set on the line where no number of the line stands before that
     point: "CO2.1" on CO<sub>2</sub>.<sup>1</sup>, "km2.3" on km<sup>2</sup>.<sup>3</sup>, "people.1,2" on people.<sup>1</sup>,<sup>2</sup>. But
-    3.<sup>2</sup> is no 3.2 and 10<sup>6</sup>.<sup>4</sup> no 10^6.4. From `far` 1 on a lowered character before the point is set down too, CO₂.<sup>1</sup>;
+    3.<sup>2</sup> is no 3.2, ¹⁄₂.<sup>7</sup> no 1/2.7 and 10<sup>6</sup>.<sup>4</sup> no 10^6.4. From `far` 1 on a lowered character before the point is set down too, CO₂.<sup>1</sup>;
     and 2 has a letter's power, though "R2.3" on R<sup>2</sup>.<sup>3</sup> might be R^2.3."""
     out, clear = list(parts), False
     for i, (kind, text) in enumerate(parts):
         if not kind or text in _POINTS:
             continue
         before, beside = parts[i - 1][1], parts[i - 2][0]
-        if not (before in _POINTS and beside):                                  # else it is of a list, or after an index or a power
-            index = re.search(rf"[\u2080-\u2089]+[{_POINTS}]$", before)
+        if not (before.strip() in set(_POINTS) and beside):                     # else it is of a list, or after an index or a power
+            index = re.search(rf"(?<![/\u2044\u215f\u2080-\u2089])[\u2080-\u2089]+{_A_POINT}$", before)
             named = re.search(r"[^\W\d_]{2}$", before) or _UNIT.search(before) or beside == "low" and before.isalpha()      # H<sub>2</sub>O<sup>1</sup>,<sup>2</sup>
-            clear = bool(index) or text[0] not in "^_" and not re.search(rf"\d[{_POINTS}]?$", before) and (
+            clear = bool(index) or text[0] not in "^_" and not re.search(rf"(?:\d(?:{_A_POINT})?|[/\u2044\u215f])$", before) and (
                 far > 1 or bool(named) or kind == "mark" or kind == "low" and (before[-1:].isalpha() or before[-1:] in ")]"))
             if far and index:
                 out[i - 1] = ("", before[:index.start()] + _compat(index[0]))
@@ -1277,7 +1280,7 @@ def _has(quote: str, before: str, piece: str, *after: str) -> bool:
 
 def _run_in(before: str, after: str) -> bool:
     """Is it one word or number, and none of the page's, once a mark between the two is left out: in 2019|5 men, in 2019.|5 men?"""
-    return after[:1].isalnum() and (before[-1:].isalnum() or after[0].isdigit() and bool(re.search(rf"\d[{_POINTS}]$", before)))
+    return after[:1].isalnum() and (before[-1:].isalnum() or after[0].isdigit() and bool(re.search(rf"\d{_A_POINT}$", before)))
 
 
 def reading(parts: list[tuple[str, str]], *without: str, quote: str = "", asked: dict[tuple[str, ...], bool] | None = None) -> str:
@@ -1293,7 +1296,7 @@ def reading(parts: list[tuple[str, str]], *without: str, quote: str = "", asked:
     for i, (kind, text) in enumerate(parts):
         out = kind in without
         left = "".join(k[-9:] for k in kept[-9:]) if gap else ""
-        if kind and re.match(r"[-\u2212]?\w" if kind in ("unclear", "part") else r"\d", text) and re.search(rf"\d[{_POINTS}]?$", left):
+        if kind and re.match(r"[-\u2212]?\w" if kind in ("unclear", "part") else r"\d", text) and re.search(rf"\d(?:{_A_POINT})?$", left):
             text = "^" + text                                                  # of 5<sup>1</sup>–<sup>2</sup> the 2 alone makes no 52, nor 5.2 of 5.<sup>1</sup>,<sup>2</sup>
         if out and (kind == "unclear" or _plain(text.lower() if text.isascii() and " " not in text else normalize(text)).strip("^") in said) and not (gap and not re.search(rf"[\w{_STARS}]", text)):      # nor the comma of [4],[5] without the [4]
             ahead = [(k, t[:40]) for k, t in parts[i + 1:i + 12] if t.strip()] + [("", "")]

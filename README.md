@@ -321,13 +321,14 @@ The same reading also accused honest quotations, and could be stalled. What v0.1
 is another. 3½ is 3 1/2, never 31/2. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and
 `2<sup>n log n</sup>` is 2^(n log n), never 2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never
 10^10100. A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. Nor is one
-after it, with a point, a comma or a colon between them: `rose to 3.<sup>2</sup>` is 3, or 3.², and never 3.2. A space or a character nobody can see, between a
-figure and what is raised beside it, changes nothing. Nor does the page's title or description, which a
-program often makes and a search engine shows: where it says "106 cells" and the text says 10⁶, the text
-decides. Words that only the title or the description has are still found there. A formula of letters,
-numbers and signs with their powers and indices is read from its MathML, as a person types it, with
-spaces about its signs or without: 10^6, v0, E = mc^2, p<0.05, n log n. The copy that KaTeX or MathJax draws of it
-for the eye is not read.
+after it, with a point, a comma or a colon between them, and a space before that sign or none:
+`rose to 3.<sup>2</sup>` is 3, or 3.², and never 3.2, and `en 1850 :<sup>3</sup>` is no 1850:3. A space or a
+character nobody can see, between a figure and what is raised beside it, changes nothing. Nor does the
+page's title or description, which a program often makes and a search engine shows: where it says "106
+cells" and the text says 10⁶, the text decides. Words that only the title or the description has are still
+found there. A formula of letters, numbers and signs with their powers and indices is read from its MathML,
+as a person types it, with spaces about its signs or without: 10^6, v0, E = mc^2, p<0.05, n log n. The copy
+that KaTeX or MathJax draws of it for the eye is not read.
 
 **2. A quotation is found in whole words and whole numbers.** A number is whole with its point or
 comma, its thousands, its fraction and its power: "a rate of 3" is not on a page that says 3.5.
@@ -457,6 +458,8 @@ report shows beside an accusation, are now the same in each run.
   have as an ordinal's, an hour's or a note's: 10<sup>a</sup> is 10a (a, e and o after any number), and
   3<sup>m</sup> is 3m (a to h, m, o and s after a number that is not 2 or 10). And so is a power whose sign is
   not raised with it, 10-<sup>6</sup>, or is a plus with a tag of its own, 10<sup>+</sup><sup>6</sup>.
+- **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
+  "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
 - **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
   "x^(2y)" on x²y.
 - **A charge that the page's source sets before the index beside it,** `SO<sup>2−</sup><sub>4</sub>`, as Wikipedia's
@@ -475,9 +478,9 @@ report shows beside an accusation, are now the same in each run.
   "1 250 patients" passes on a footnote that begins `<sup>1</sup> 250 patients`.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
   words more often than that can be accused.
-- **Letter case is not compared, nor the kind of quotation mark.** "10 mW" passes on a page that says
-  10 MW, and 5′, or 5, on one that says 5″. Nor are a dash and a double one, or the two signs of a sum, ∑ and Σ, or
-  of a product.
+- **Letter case is not compared, nor the kind of quotation mark,** nor how many stand side by side. "10 mW" passes on
+  a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double one, or
+  the two signs of a sum, ∑ and Σ, or of a product.
 - **Text that the page strikes out or hides** (`<del>`, a style sheet) is read as text.
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote
   whole sentences.

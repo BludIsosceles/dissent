@@ -279,6 +279,13 @@ rows("nor may a space move into a number or out of one", "NOT_VERBATIM",
      ("a town of 10 000 people by the sea", "a town of 10000 people by the sea"),
      ("they went on and on, and he ran 3", "they went on andon, and he ran 3 1/2 hours"))
 
+# ℵ is a sign of mathematics that folds to a Hebrew letter; Hebrew writes its small words and a number in one, ב2019
+ALEPH = [f"of all natural numbers, denoted {page} and called aleph" for page in ("ℵ<sub>0</sub>", "ℵ₀", "ℵ0", "<math><msub><mi>ℵ</mi><mn>0</mn></msub></math>", "<i>ℵ</i><sub>0</sub>")]
+rows("ℵ without its index", "NOT_VERBATIM", *[(q, page) for page in ALEPH for q in ("numbers, denoted ℵ", "0 and called aleph")], note=INSIDE)
+rows("with it", "VERBATIM", *[(q, page) for page in ALEPH for q in ("denoted ℵ0 and", "denoted ℵ₀ and", "natural numbers, denoted")])
+rows("a Hebrew word and a number in one", "VERBATIM", *[(q, "זה היה ב2019 של") for q in ("היה ב", "2019 של", "ב2019")])
+
+
 # ---------------------------------------------------------------- the same figure, written another way
 rows("same figure", "VERBATIM",
      ("about 10^6 cells in all", "about 10<sup>6</sup> cells in all"),
@@ -418,6 +425,18 @@ for number in ("3", "2019", "1,000", "3.5", "$5", "10"):
         rows("a note's figure after a number and its sign is no part of it", "NOT_VERBATIM", (f"rose to {number}{sign}4 Then", page), (f"rose to {number}{sign}4", page), note=NUMBER)
         rows("the number without it", "VERBATIM", (f"rose to {number}{sign} Then it", page), (f"rose to {number}{sign}", page), (f"rose to {number}", page), note=NOTES if "href" in made or "class" in made else MARKS)
         rows("as it is set", "VERBATIM", *[(f"rose to {number}{sign}{typed} Then it", page) for typed in ("⁴", "^4", "$^{4}$", "<sup>4</sup>")])
+# and a page may set a space before that sign, as French ones do, or end a power or a fraction with one: en 1850 :<sup>3</sup>
+for told, shown in (("3", "3"), ("1850", "1850"), ("10^6", "10<sup>6</sup>"), ("10^6", "10<sup>6 </sup>"), ("10^6", "10⁶"), ("2^10^6", "2<sup><i>10 </i><sup>6</sup> </sup>"), ("2^(n+1)", "2<sup>n+1</sup>"), ("1/2", "½"), ("1/2", "¹⁄₂"), ("1/2", "<sup>1</sup>⁄<sub>2</sub>"),
+                    ("1/2", "<sup>1</sup>/<sub>2 </sub>"), ("1/8", "⅟₈"), ("1/8", "⅟<sub>8</sub>"), ("1/80", "⅟₈₀"), ("3 1/2", "3¹⁄₂"), ("3/4", "3/4")):
+    for gap in ("", " ", "&nbsp;", *("\u2009", "\n   ", "<b> </b>") * (told == "3")):
+        for sign, mark in ((",", note(4)), (":", "<sup>4</sup>"), (".", "⁴")):
+            page = f"so it rose to {shown}{gap}{sign}{mark} Then it fell"
+            rows("a space before the sign makes them no one number", "NOT_VERBATIM", (f"rose to {told}{sign}4 Then", page), (f"rose to {told}{sign}4", page), note=NUMBER)
+            rows("the number without the note", "VERBATIM", (f"rose to {told}{sign} Then it", page), (f"rose to {told} {sign} Then it", page), note=NOTES if "href" in mark else MARKS)
+            rows("as it is set", "VERBATIM", (f"rose to {told}{sign}⁴ Then it", page), (f"rose to {told} {sign}^4 Then it", page))
+for sign, told in ((".", None), (",", NUMBER), (":", NUMBER)): rows("nor a fraction typed as the page's text runs", "NOT_VERBATIM", *[(f"rose to {typed}{sign}4 Then", f"so it rose to {typed}{gap}{sign}{note(4)} Then it fell") for typed in ("¹/₂", "¹⁄₂", "1/₂", "⅟₈") for gap in ("", " ")], note=told)
+rows("where no sign stands between them, a space is a space", "VERBATIM", ("rose to 3 4 Then", "so it rose to 3 <sup>4</sup> Then it"), ("rose to 3 ;4 Then", "so it rose to 3 ;<sup>4</sup> Then it"), ("rose to 3 : 4 Then", "so it rose to 3 : 4 Then it"), ("rose to 3 :4 Then", "so it rose to 3 :4 Then it"))
+rows("a word's or an index's own figure is copied with it", "VERBATIM", ("rich in men,4 Then", f"so rich in men ,{note(4)} Then it"), ("rich in CO2,4 Then", "so rich in CO₂ ,<sup>4</sup> Then it"), ("rich in CO2,4 Then", f"so rich in CO<sub>2</sub> ,{note(4)} Then it"), ("of 7/T10.4 Then", "it is of 7/T₁₀.<sup>4</sup> Then it"))
 rows("nor are several", "NOT_VERBATIM", *[(f"rose to 3.{told} Then", f"so it rose to 3.{high} Then it") for told, high in (
     ("45", note(45)), ("4,5", '<sup><a href="#n4">4</a>,<a href="#n5">5</a></sup>'), ("45", note(4) + note(5)), ("4,5", note(4) + "<sup>,</sup>" + note(5)), ("4–6", "<sup>4–6</sup>"), ("45", "⁴⁵"), ("123", "<sup>123</sup>"), ("123", "¹²³"))], note=NUMBER)
 rows("nor where its sign is raised as well", "NOT_VERBATIM", *[(f"rose to 5{sign}4 and", f"it rose to 5{high.format(sign)} and then") for sign in ".,:·" for high in (
@@ -430,7 +449,8 @@ rows("and none of them stays without the other", "NOT_VERBATIM", *[(f"in 2019{si
 POWERS = [(f"{base}^({power}{{}}", f"{base}<sup>{open}{power}{shut}</sup>" if open != "^" else f"{base}^({power})") for base, power in (("2", "n+1"), ("x", "2/3"), ("e", "-kt+1"), ("10", "k-2"), ("2", "2^n+1")) for open, shut in (("", ""), ("(", ")"), ("^", ""))]
 for typed, page in POWERS:
     for mark in (note(7), "<sup>7</sup>", "⁷"):
-        rows("a note's figure after a power in brackets is no part of it", "NOT_VERBATIM", (f"is {typed.format('.7)')} Then", f"so it is {page}.{mark} Then of it"), (f"is {typed.format('7)')} Then", f"so it is {page}{mark} Then of it"), note=NUMBER)
+        rows("a note's figure after a power in brackets is no part of it", "NOT_VERBATIM", (f"is {typed.format('.7)')} Then", f"so it is {page}.{mark} Then of it"), (f"is {typed.format('7)')} Then", f"so it is {page}{mark} Then of it"),
+             *[(f"is {typed.format(')')}{sign}7 Then", f"so it is {page}{gap}{sign}{mark} Then of it") for gap, sign in (("", "."), (" ", ","), ("&nbsp;", ":"))], note=NUMBER)
         rows("as it is set", "VERBATIM", *[(f"is {typed.format(')')}{sign}{seven} Then", f"so it is {page}{sign}{mark} Then of it") for sign in ("", ".", ",") for seven in ("⁷", "^7")])
         rows("and without it", "VERBATIM", *[(f"is {typed.format(')')}{sign} Then", f"so it is {page}{sign}{mark} Then of it") for sign in (".", ",")], note=NOTES if "href" in mark else MARKS)
 for typed, page in (("2^(2^(n+1))", "2^(2^(n+1))"), ("2^{n+1}", "2^{n+1}"), ("2^(n+1)", "2^{n+1}"), ("2^{n+1}", "2<sup>n+1</sup>"), ("x^{2/3}", "x^{2/3}")):
@@ -475,18 +495,20 @@ rows("nor is a note that the page calls one, with its point", "NOT_VERBATIM", *o
 # 2.3.<sup>13</sup>C NMR: what is raised right before an element is its own, whatever stands before it
 UPS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"); isotopes = lambda pairs: [(q, "we say " + page.format(*[up]) + " here") for q, page, n in pairs for up in (f"<sup>{n}</sup>", n.translate(UPS))]
 rows("an isotope right after a number's point, comma or colon", "VERBATIM", *isotopes((q, page, n) for page, n, qs in (("2.3.{}C NMR spectra were taken", "13", ("13C NMR spectra", "¹³C NMR spectra", "2.3. 13C NMR spectra", "2.3.¹³C NMR spectra", "say 2.3. ¹³C NMR")), ("in 2019,{}C dates were", "14", ("14C dates", "2019, 14C dates")),
-    ("of 0.7,{}Sr was", "87", ("87Sr was",)), ("of 1.5:{}Cs was", "137", ("137Cs was",)), ("of 5·{}NH<sub>3</sub> was", "15", ("15NH3 was", "¹⁵NH₃ was"))) for q in qs))
+    ("of 0.7,{}Sr was", "87", ("87Sr was",)), ("of 1.5:{}Cs was", "137", ("137Cs was",)), ("of 0.7 ,{}Sr was", "87", ("87Sr was", "0.7, 87Sr was", "0.7 , 87Sr was")), ("de 1,5 :{}Cs était", "137", ("137Cs était", "1,5 : ¹³⁷Cs était", "1,5 :¹³⁷Cs était")), ("of 5·{}NH<sub>3</sub> was", "15", ("15NH3 was", "¹⁵NH₃ was"))) for q in qs))
 rows("whatever is raised before it", "VERBATIM", *[(q, f"we saw 10<sup>6</sup> of them and 2.3.{up}C NMR here") for q in ("13C NMR here", "¹³C NMR here") for up in ("<sup>13</sup>", "¹³")])
 rows("after a word's stop it is typed as on the page", "VERBATIM", *[(f"{at}{q}{e}", f"we say {at}{p}{e} here") for at in ("they said.", "at the end:", "(2)", "[2]", "it is") for e, n in (("C dates agree", "13"), ("H exchange", "2"))
      for up, low, high in ((n, f"<sup>{n}</sup>", n.translate(UPS)),) for q in (up, low, high, f"^{up}") for p in (low, high)])
 rows("nor is it run on there", "UNVERIFIABLE", *isotopes((q, page, n) for page, n in (("as a white solid.{}H NMR (400 MHz) data", "1"), ("(82% yield).{}H NMR (400 MHz) data", "1")) for q in ("1H NMR (400 MHz)", "¹H NMR (400 MHz)")), note=TIED)
 rows("a lowered figure before the point is one too", "VERBATIM", *[(q, f"we say in CDCl{low}.{high}C NMR (100 MHz) here") for low in ("<sub>3</sub>", "₃") for high in ("<sup>13</sup>", "¹³") for q in ("13C NMR (100", "¹³C NMR (100", "CDCl₃.¹³C NMR", "CDCl<sub>3</sub>.<sup>13</sup>C NMR")])
 rows("told flat after an index", "VERBATIM", *[(q, f"we say in {page}.<sup>13</sup>C NMR of it") for q, page in (("in CDCl3.13C NMR", "CDCl<sub>3</sub>"), ("in CDCl3.13C NMR", "CDCl₃"))])
-rows("run into the number as on the page", "UNVERIFIABLE", *isotopes((("say 2.3.13C NMR spectra were taken", "2.3.{}C NMR spectra were taken", "13"),)), note=JOINED)
+rows("run into the number as on the page", "UNVERIFIABLE", *isotopes((("say 2.3.13C NMR spectra were taken", "2.3.{}C NMR spectra were taken", "13"), ("de 2,3 :137Cs mesuré en 2019", "de 2,3 :{}Cs mesuré en 2019", "137"))), note=JOINED)
 rows("without its figure", "UNVERIFIABLE", *isotopes((("C NMR spectra", "2.3.{}C NMR spectra", "13"),)), note=DOUBT)
 rows("no isotope: a word, a name's first letter", "NOT_VERBATIM", *isotopes((("rose to 3.13In all", "it rose to 3.{}In all of it", "13"), ("rose to 3.13C. elegans", "it rose to 3.{}C. elegans worms", "13"), ("rose to 3.13Then", "it rose to 3.{}Then it fell", "13"))), ("rose to 3.4,5US officials say", "it rose to 3.<sup>4,5</sup>US officials say so"), note=NUMBER)
 rows("typed in raised characters, a note is one still", "VERBATIM", *isotopes((("rose to 3.¹³Cats ate", "it rose to 3.{}Cats ate of it", "13"), ("rose to 3.¹³C. elegans", "it rose to 3.{}C. elegans worms", "13"), ("costs $5.⁹⁹CAD", "it costs $5.{}CAD", "99"))))
 rows("nor what stands after a price or an hour", "UNVERIFIABLE", *isotopes((("costs $5.99CAD here", "it costs $5.{}CAD", "99"), ("open at 9:30PM here", "it is open at 9:{}PM", "30"))), note=RAISED)
+rows("nor where a space stands before its point or colon", "UNVERIFIABLE", *isotopes((("coûte $5,99 ici", "il coûte $5 ,{} ici", "99"), ("ouvre à 10:30 ici", "il ouvre à 10 :{} ici", "30"), ("ouvre à 10 :30 ici", "il ouvre à 10&nbsp;:{} ici", "30"))), note=RAISED)
+rows("a list of isotopes with a space before its comma", "VERBATIM", *[(f"a ratio of {typed}Nb decays", f"it is a ratio of {high}Nb decays there") for high in ("<sup>92</sup> ,<sup>94</sup>", "<sup>92 </sup>,<sup>94</sup>", f"{note(92)} ,{note(94)}") for typed in ("92,94", "⁹²,⁹⁴", "92 ,94")])
 rows("a footnote's own number with its point", "NOT_VERBATIM", *[(f"1{sign}25 patients were", f"</p><p>{mark}25 patients were in it") for sign in ".:," for mark in (f"<sup>1{sign}</sup>", f'<sup><a href="#a">1{sign}</a></sup>')], )
 rows("nor where the point is on the line", "NOT_VERBATIM", ("1.25 patients were", "</p><p><sup>1</sup>.25 patients were in it"), note=NUMBER)
 rows("and what it is a note of", "VERBATIM", *[(q, "</p><p><sup>1.</sup>25 patients were in it") for q in ("25 patients were", "1. 25 patients were", "1. 25 patients were in it")])
@@ -518,10 +540,10 @@ rows("a letter after a stop is no figure", "VERBATIM", ("rose to 5.a Then", f"it
 AROUND = [(NOTES, mark) for mark in (noted("[1]"), noted("[1]") + noted("[2]"), linked(1))] + [(MARKS, mark) for mark in ("[1]", " [1]", "[1][2]", "[1, 2]", raised("[1]"), '[<a href="#n1">1</a>]')]
 around = lambda *pairs, mark: [(f"it is {q} of us", f"so it is {page.format(mark)} of us then") for q, page in pairs]
 for told, mark in AROUND:
-    rows("a mark left out: no one number", "NOT_VERBATIM", *around(("20195 men", "2019{}5 men"), ("2019.5 men", "2019.{}5 men"), ("5,5 men", "5,{}5 men"), ("5:30 men", "5:{}30 men"), ("5·5 men", "5·{}5 men"), ("10^6.5 men", "10<sup>6</sup>.{}5 men"), ("3.55 men", "3.5{}5 men"), mark=mark))
+    rows("a mark left out: no one number", "NOT_VERBATIM", *around(("20195 men", "2019{}5 men"), ("2019.5 men", "2019.{}5 men"), ("2019 .5 men", "2019 .{}5 men"), ("2019,5 men", "2019&nbsp;,{}5 men"), ("5,5 men", "5,{}5 men"), ("5:30 men", "5:{}30 men"), ("5·5 men", "5·{}5 men"), ("10^6.5 men", "10<sup>6</sup>.{}5 men"), ("3.55 men", "3.5{}5 men"), mark=mark))
     rows("nor one word", "NOT_VERBATIM", *around(("menand women", "men{}and women"), ("CD4T cells", "CD4{}T cells"), ("2019In all", "2019{}In all"), ("men5 women", "men{}5 women"), mark=mark))
-    rows("they are two", "VERBATIM", *around(("2019 5 men", "2019{}5 men"), ("2019. 5 men", "2019.{}5 men"), ("5, 5 men", "5,{}5 men"), ("men and women", "men{}and women"), ("2019 In all", "2019{}In all"), mark=mark), note=told)
-    rows("but not where a sign or a letter after a stop shows that", "VERBATIM", *around(("2010–2015 men", "2010{}–2015 men"), ("5% men", "5{}% men"), ("2019.And then", "2019.{}And then"), ("5%5 men", "5%{}5 men"), ("men.5 women", "men.{}5 women"), ("(all)5 men", "(all){}5 men"), ("“all”5 men", "“all”{}5 men"), ("(all)and then", "(all){}and then"), mark=mark), note=told)
+    rows("they are two", "VERBATIM", *around(("2019 5 men", "2019{}5 men"), ("2019. 5 men", "2019.{}5 men"), ("2019 , 5 men", "2019 ,{}5 men"), ("5, 5 men", "5,{}5 men"), ("men and women", "men{}and women"), ("2019 In all", "2019{}In all"), mark=mark), note=told)
+    rows("but not where a sign or a letter after a stop shows that", "VERBATIM", *around(("2010–2015 men", "2010{}–2015 men"), ("5% men", "5{}% men"), ("2019.And then", "2019.{}And then"), ("5%5 men", "5%{}5 men"), ("men.5 women", "men.{}5 women"), ("men ,5 women", "men ,{}5 women"), ("(all)5 men", "(all){}5 men"), ("“all”5 men", "“all”{}5 men"), ("(all)and then", "(all){}and then"), mark=mark), note=told)
     rows("nor where a lowered or a raised figure stands there", "VERBATIM", *around(("CO2 men", "CO{}<sub>2</sub> men"), ("5 km2 men", "5 km{}² men"), mark=mark), note=told)
 for ways, told in (((noted, linked), None), ((raised, typeset), NUMBER)): rows("a plain mark before a raised figure: no one number", "NOT_VERBATIM", *[(f"rose to {b}2 Then", f"it rose to {b}[1]{way('2')} Then it") for b in ("5", "5.", "2019", "3.5") for way in ways], note=told)
 for mark, told in (("[1]", NUMBER), (linked(1) + "–", None)): rows("nor a letter that makes a power", "NOT_VERBATIM", *[(f"rose to {b}{n} Then", f"it rose to {b}{mark}<sup>{n}</sup> Then it") for b in ("10", "2") for n in "nx"], note=told)
@@ -529,7 +551,7 @@ rows("nor any power", "NOT_VERBATIM", *[(f"rose to {b}{n} Then", f"it rose to {b
 for mark, told in (("[1]", MARKS), (noted("[1]"), NOTES)): rows("which is there as it is set", "VERBATIM", *[(f"rose to {b}^{typed} Then", f"it rose to {b}{mark}<sup>{n}</sup> Then it") for b in ("10", "2") for typed, n in (("-6", "−6"), ("{−n}", "−n"), ("{n+1}", "n+1"), ("n", "n"))], note=told)
 for mark, told in (("[1]", MARKS), (linked(1) + "–", NOTES), (noted(1) + "–", NOTES)): rows("but a letter that is a mark", "VERBATIM", *[("rose to 5a Then", f"it rose to 5{mark}{way('a')} Then it") for way in (noted, linked)], note=told)
 rows("raised it is there", "VERBATIM", *[(f"rose to {b}{typed} Then", f"it rose to {b}[1]{way('2')} Then it") for b in ("5", "2019") for typed in ("²", "^2") for way in (noted, linked)], note=MARKS)
-for b in ("5", "5.", "5,", "2019", "$5", "10<sup>6</sup>"):                          # of two marks the second alone, right against the number
+for b in ("5", "5.", "5,", "5 ,", "2019", "$5", "10<sup>6</sup>"):                          # of two marks the second alone, right against the number
     for way, between in [(way, between) for way in (raised, linked) for between in (",", "–", " ", "<sup>,</sup>")]:
         for *marks, n in ("12", "123", "13", "*2", ("[1]", "2"), "a2"):
             for then in (" Then it", ""):
@@ -1489,6 +1511,12 @@ RAISED_ALONE = [(b, e, f"{b}{m}{e}") for b, e in (("10", "6"), ("5", "6"), ("2",
 rows("a minus raised alone before a figure or a letter", "NOT_VERBATIM", *[(f"a dose of {b}{m}{e} in it", f"a dose of {p} in it") for b, e, p in RAISED_ALONE for m in "-–−"], note=NUMBER)
 rows("is a power's", "VERBATIM", *[(f"a dose of {q.format(b, e)} in it", f"a dose of {p} in it") for b, e, p in RAISED_ALONE for q in ("{}^-{}", "{}^{{-{}}}", "${}^{{-{}}}$", "{}⁻{}", "{}<sup>-{}</sup>")])
 rows("but a name's is its own", "VERBATIM", *[(f"the {q} of it", f"the {p} of it") for p, q in (("CD4⁻T cells", "CD4-T cells"), ("CD4<sup>−</sup>T cells", "CD4-T cells"), ("CD4⁻ cells", "CD4- cells"), ("NO<sub>3</sub><sup>−</sup>N", "NO3-N"), ("O<sub>2</sub><sup>−</sup>is", "O2-is"), ("NO<sub>3</sub><sup>−</sup><sup>12</sup>", "NO3-12"), ("CD4<sup>−</sup><sub>6</sub>", "CD4-6"), ("a <b>2⁻n-fold</b> rise", "a 2⁻n-fold rise"))])
+IN_TWO = [(u, e, f"{u}{m}<sup>{e}</sup>") for u in ("5 μmol L", "5 cm", "a rate of 5 s", "the factor e", "the ion Cl") for m in ("<sup>−</sup>", "<sup>-</sup>", "⁻", "<sup><i>–</i></sup>") for e in ("1", "12", "2.5", "x", "kt", "1,2")]
+rows("a minus and what is raised after it, each in a tag of its own", "VERBATIM", *[(f"{u}{q} of it in all", f"so {p} of it in all") for u, e, p in IN_TWO for q in (f"-{e}", f"−{e}")])
+rows("and a quotation begins between the two", "UNVERIFIABLE", *[(f"{e} of it in all", f"so {p} of it in all") for u, e, p in IN_TWO], note=TIED)
+rows("but a note's mark stands apart", "VERBATIM", *[(f"{e} of it in all", f"so the ion Cl<sup>−</sup>{m} of it in all") for e, m in (("6", '<sup><a href="#n6">6</a></sup>'), ("6", '<sup class="reference">6</sup>'), ("a", "<sup>a</sup>"), ("* some", "<sup>*</sup> some"))])
+rows("and a gene's two alleles are a pair of signs", "VERBATIM", *[(q, f"so all p53<sup>−</sup>{m} mice of it") for m in ("<sup>/</sup><sup>−</sup>", "<sup>/−</sup>") for q in ("so all p53-/- mice", "so all p53⁻/⁻ mice", "mice of it")])
+
 # ---------------------------------------------------------------- a PDF: no markup, and spaces that say nothing
 def in_pdf(quote, text):
     D.pdf_text = lambda body: text
