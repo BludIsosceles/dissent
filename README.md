@@ -451,7 +451,8 @@ report shows beside an accusation, are now the same in each run.
   beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as
   well be a note. And so is "cost effective" for "cost-effective".
 - **A word raised after a number,** or letters with no space between them, are read on the line:
-  10<sup>pH</sup> is 10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k. So is a fraction of letters after a word:
+  10<sup>pH</sup> is 10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k, and 10<sup>n2</sup>k is
+  10n2k. So is a fraction of letters after a word:
   size<sup>qV/kT</sup> is sizeqV/kT, as a gene and its alleles are. And so is a letter that a number may
   have as an ordinal's, an hour's or a note's: 10<sup>a</sup> is 10a (a, e and o after any number), and
   3<sup>m</sup> is 3m (a to h, m, o and s after a number that is not 2 or 10). And so is a power whose sign is
