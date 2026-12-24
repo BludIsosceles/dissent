@@ -488,7 +488,7 @@ report shows beside an accusation, are now the same in each run.
 - **Letter case is not compared, nor the kind of quotation mark,** nor how many stand side by side. "10 mW" passes on
   a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double one, or
   the two signs of a sum, ∑ and Σ, or of a product.
-- **Text that the page strikes out or hides** (`<del>`, a style sheet) is read as text.
+- **Text that the page strikes out or hides** (`<del>`, a style sheet, a `<template>`) is read as text.
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote
   whole sentences.
 
