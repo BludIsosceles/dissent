@@ -515,7 +515,7 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6.
-_NUMBER = re.compile(r"(?:(?<!\w)\d{1,3}(?:[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?![\d/])|(?: \d{3})+(?!\d)(?:[.,]\d+)?)|"
+_NUMBER = re.compile(r"(?:(?<!\w)\d{1,3}(?:[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?: \d{3})+(?!\d)(?:[.,]\d+)?)|"
                      r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:[\^_][-+]?\w+(?:[./]\d+)*)*")
 _JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f])|\u00b0(?=\w)|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; 5 °C
                     r"(?<=\b\w)#|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))")      # C#, but not a heading's own link; the company's
