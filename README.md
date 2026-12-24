@@ -438,8 +438,9 @@ report shows beside an accusation, are now the same in each run.
   `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
 - **Another way of writing a number,** beyond those in point 1, is another number: "10,000" is accused
   on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "p<0.05" on p < 0.05 outside a formula, "5 ug" on
-  5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents with their point and no currency's sign
-  beside them: "5,99 zł" is accused on `5,<sup>99</sup> zł`, where 99 may as well be a note. And so is "cost effective" for "cost-effective".
+  5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
+  beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as
+  well be a note. And so is "cost effective" for "cost-effective".
 - **A word raised after a number,** or letters with no space between them, are read on the line:
   10<sup>pH</sup> is 10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k. So is a fraction of letters after a word:
   size<sup>qV/kT</sup> is sizeqV/kT, as a gene and its alleles are. And so is a letter that a number may

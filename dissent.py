@@ -436,7 +436,7 @@ def _stretch(text: str) -> str:
         text = re.sub(rf"(?<=\d)(?!\u207a)(?=[{_SUPER}]+[/\u2044][{_SUPER}])", " ", text)      # 3¹/² is 3 1/2 as well; Brca1⁺/⁻ has no space
         text = re.sub(rf"(?<=\d)[{_UP}]+", lambda m: _written(text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
         text = re.sub(rf"(?<=[\d\u2080-\u2089])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\d|[a-z](?!-)))", "^", text)      # not CD4⁺T
-        text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: "^" * (not _CENTS.search(f"{text[max(0, m.start() - 24):m.start()]}|{_compat(m[1])}")), text)      # 3.² is no 3.2
+        text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: _after_a_point(text[max(0, m.start() - 24):m.start()], _compat(m[1]), text[m.end(1):m.end(1) + 3]), text)
         text = re.sub(r"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079])(?=[\u2080-\u2089])", "_", text)
         text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
         text = re.sub(rf"(?<=[\u2080-\u2089])(?=\.?[\d{_FRACTIONS}])", " ", text)      # log₁₀5
@@ -544,6 +544,7 @@ _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|ya
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
+_ISOTOPE = re.compile(rf"(?!{_A_WORD_TOO.pattern}){_ELEMENT.pattern}")
 _CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
 _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                # the word that ends here: company's is one
 
@@ -859,6 +860,11 @@ def _power(left: str, flat: str) -> bool:
     return flat.isdecimal() and bool(_BASE.search(left) and not re.search(r"[)\]]\d+$", left) or flat in ("2", "3", "4") and _UNIT.search(left))
 
 
+def _after_a_point(before: str, figure: str, after: str) -> str:
+    """What to write between a number's point and a raised figure. 3.² is no 3.2; and the 13 of 2.3.¹³C is no part of 2.3."""
+    return " " if _ISOTOPE.match(after) and not _PRICE.search(f"{before}^{figure}") else "^"
+
+
 def _written(left: str, flat: str, level: str, kind: str = "") -> str:
     """A raised figure after a number is written with ^ and a lowered one with _, so that two
     numbers stay two. So is a letter alone, 2^n, but not an ordinal's (1a, 1o, 2e), and after
@@ -1137,6 +1143,8 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
                 out[i - 1] = (out[i - 1][0], out[i - 1][1].rstrip())
         elif kind in ("lead", "first"):
             isotope = _ELEMENT.match(after[0][1]) and not (kind == "first" and _A_WORD_TOO.match(after[0][1]))
+            if re.fullmatch(r"\^\d+", text):   # 2.3.<sup>13</sup>C
+                text = _after_a_point(out[i - 1][1][-24:], text[1:], after[0][1]) + text[1:]
             out[i] = ("unclear" if isotope else "mark", text)
     # And the comma between two marks belongs to them, raised (PubMed Central) or not, and any raised
     # sign between two that are notes, [3]<sup>–</sup>[6]. One raised after a power may stand
