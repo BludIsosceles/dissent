@@ -342,7 +342,7 @@ In both cases, where the words are on the page and the quotation changes or cuts
 
 **3. Honest quotations are not accused for typography.**
 - A note mark left out in the middle of a sentence. `VERBATIM`, with a line that says the quotation
-  leaves it out, and whether the page itself calls it a note or it only looks like one. So are some raised
+  leaves it out, and whether the page itself calls it a note or it only looks like one. So are some
   marks left out where others are copied along: "it binds PKR19,29 and not RNA", where RNA has a mark too.
 - A sign or an allele raised on a name, typed on the line or with a `^`: Foxp3⁺ is Foxp3+, `Foxp3^+` and
   `Foxp3^{+}`, p53⁻/⁻ is p53-/-, `Stat3<sup>f/f</sup>` is Stat3f/f, and `BRAF<sup>V600E</sup>` BRAFV600E. So are
@@ -370,7 +370,8 @@ through has to read the verdicts and not the exit status alone.
   letter raised on a name that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N"; or a sign with what follows it,
   raised on such a word or letter: `n2<sup>−n</sup>` as "n2-n", which may be a number's power.
 - Two figures raised after a price's point or an hour's colon, which may be cents, minutes or a note: `$5.<sup>99</sup>` as
-  "$5.99", `10:<sup>30</sup>` as "10:30". (With the point raised too, `$5<sup>.99</sup>`, they are cents.)
+  "$5.99", `10:<sup>30</sup>` as "10:30". (With the point raised too, `$5<sup>.99</sup>`, they are cents.) And a note's
+  figure told flat after a letter's power and a stop: "with R2.3 of it" on `with R<sup>2</sup>.<sup>3</sup> of it`.
 - A sum, a product or a fraction that is raised, told without its brackets or with brackets that the page
   does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
   `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
@@ -378,10 +379,15 @@ through has to read the verdicts and not the exit status alone.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
   on "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of
   5%", "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5.
+  And one side of a size, "22 mm" on "22 × 22 mm", or "400" on "400×"; but "10⁶ cells" is no part of "5 × 10⁶ cells",
+  and "400" on "×400" is taken for a part of a name.
   So do the letters before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
   Or a name cut from the sign raised on it: "CD4" on CD4⁻, "SO42" on SO₄²⁻.
   Or a word cut from its 's: "the company" on "the company's critics". Or a dash quoted as a minus sign:
-  "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on "May 5,2019".
+  "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on "May 5,2019". Or a number right after a
+  word's stop, with no space: "13 people" on "they left.13 people", since .13 is a number too. Or a quotation that
+  begins or ends with the sign between two figures: "~ 7 mg" on "at 1:1 ~ 7 mg". Or a standard cut from its year:
+  "ISO 9001" on "ISO 9001:2015".
 - Words that differ only in where their spaces stand: a menu copied as "HomePricesContact", or
   `<em>un</em>able` quoted as "able".
 - A formula that holds more than powers and indices: a fraction, a root, an accent. "a value of x/2 was
@@ -421,6 +427,8 @@ report shows beside an accusation, are now the same in each run.
   quotation whose own TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where
   the page has no formula there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$`
   signs, or `^{14}C`; and a formula typed between two of them on each side (`$$n = 5$$`).
+- **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
+  out the `**` or the backticks inside it is not found there.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds
   the formula is accused, and one that leaves a gap there passes.
 - **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own
@@ -458,7 +466,8 @@ report shows beside an accusation, are now the same in each run.
   figure, k2<sub>off</sub>, where k2off passes.
 - **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a
   stop or a comma that belongs to the writer's own sentence ("effective in most patients." on a page that
-  goes on with a comma) are accused, as they always were.
+  goes on with a comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it
+  is never found.
 - **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do
   "pre" on "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on
   "Node.js". A note's figure that a space parts from a number is copied with it, and may look like its thousands:
