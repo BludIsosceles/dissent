@@ -453,6 +453,8 @@ report shows beside an accusation, are now the same in each run.
   `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
   beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as
   well be a note. And so is "cost effective" for "cost-effective".
+- **A letter without its accent** is another letter: "Sao Paulo" is accused on São Paulo and "resume" on résumé, and so are "oeuvre"
+  on œuvre and "Strasse" on Straße.
 - **Spaces about a sign** count, unless the sign is a dash, ×, %, ‰ or °C, or the quotation types a formula in TeX, or the
   page's is in MathML: "n=5" is accused on a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€.
   In a quotation of twenty letters or more, it is UNVERIFIABLE.
