@@ -342,8 +342,8 @@ In both cases, where the words are on the page and the quotation changes or cuts
 
 **3. Honest quotations are not accused for typography.**
 - A note mark left out in the middle of a sentence. `VERBATIM`, with a line that says the quotation
-  leaves it out, and whether the page itself calls it a note or it only looks like one. So is one raised
-  mark left out where others are copied along: "it binds PKR19,29 and not RNA", where RNA has a mark too.
+  leaves it out, and whether the page itself calls it a note or it only looks like one. So are some raised
+  marks left out where others are copied along: "it binds PKR19,29 and not RNA", where RNA has a mark too.
 - A sign or an allele raised on a name, typed on the line or with a `^`: Foxp3⁺ is Foxp3+, `Foxp3^+` and
   `Foxp3^{+}`, p53⁻/⁻ is p53-/-, `Stat3<sup>f/f</sup>` is Stat3f/f, and `BRAF<sup>V600E</sup>` BRAFV600E. So are
   a charge and a unit's power after a formula: SO₄⁻² is SO4-2, and kg CO₂⁻¹ is kg CO2-1.
@@ -412,7 +412,8 @@ report shows beside an accusation, are now the same in each run.
 - **A mark that only looks like a note is taken for one** after a word of four letters or more:
   "height²" quoted as "height" passes, with the line that says a mark was left out. And a raised sign that is
   no letter, no figure and none of the usual signs of a note (an arrow, a picture after each archived link) is
-  text: a quotation that leaves it out is accused.
+  text: a quotation that leaves it out is accused. A figure and a star raised side by side, `<sup>4</sup><sup>*</sup>`,
+  are one mark if the page does not say that they are two, and a quotation that copies one of them is accused.
 - **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said`
   quoted as "Donald said" passes.
 - **A formula that a script draws from TeX** once the page is open is read as the TeX in the page's source,

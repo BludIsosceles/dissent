@@ -509,8 +509,8 @@ _SLASH = re.compile("[\u2044\u141f]")                                          #
 _LONE_MINUS = re.compile(f"\\^{_LONE}$")                                         # s<sup>-</sup>, and its 1 may follow
 _SPACES = re.compile(r"[^\S\v]{2,}|[^\S\v ]")                                  # to be one space: a page's source breaks its lines, and indents them
 # How a page says that a raised piece is a note: class="reference", id="cite_ref-3",
-# role="doc-noteref", id="fnref2".
-_NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftn|ednref|citation|"
+# role="doc-noteref", id="fnref2"; and Wikipedia's [page needed], class="Inline-Template".
+_NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftn|ednref|citation|inline-template|"
                    r"(?:^|[\s_-])(?:cite|note|ref|fn|xref)(?=[\s\d_:-]|$)")
 # How a mark looks when the page does not say. A mark whatever stands before it:
 # [citation needed], a trademark sign. A mark, or mathematics after a lone letter: (3),
@@ -1235,13 +1235,13 @@ def unmarked(text: str, tight: bool = False, bare: bool = False) -> str:
     return text
 
 
-def _has(quote: str, before: str, piece: str, beside: str, after: str) -> bool:
+def _has(quote: str, before: str, piece: str, *after: str) -> bool:
     """Has the quotation this piece, with the dozen characters that stand before it on the
-    page, and what follows: the piece beside it, or the next words? Or does it begin among them, or stop there? The page is
+    page, and what follows: a mark beside it, or the next words? Or does it begin among them, or stop there? The page is
     folded first and cut then: a cut may part what is folded together, 5 × 10. The t of ᵗBuOH
     is in "tBuOH" and not in "to", nor is the 2 of US² in "2 in US said", nor the raised comma of [4],[5] in "US, and"."""
     quote, words = _plain(quote).replace(_HIGH, ""), normalize(before + piece).replace(_HIGH, "")[-12 - len(piece):]
-    follows = [re.match(r"\w+|\W?", normalize(text[:12])).group()[:6] for text in (beside, after)]
+    follows = [re.match(r"\w+|\W?", normalize(text[:12])).group()[:6] for text in after]
 
     def goes_on(rest: str) -> bool:
         return not rest or any(rest.lstrip().startswith(then) for then in follows)
@@ -1257,22 +1257,23 @@ def reading(parts: list[tuple[str, str]], *without: str, quote: str = "", asked:
     `asked` tells the caller which pieces were looked for in the quotation, and whether it has them."""
     kept: list[str] = []
     asked = {} if asked is None else asked
-    gap = False                                # a piece was left out here: what stands on its two sides is not one word
+    said, gap = _plain(quote), False           # gap: a piece was left out here, and what stands on its two sides is not one word
     for i, (kind, text) in enumerate(parts):
         out = kind in without
-        if out and (kind == "unclear" or text in quote) and not (gap and not re.search(r"\w", text)):      # nor the comma of [4],[5] without the [4]
-            ahead = [(k, t[:40]) for k, t in parts[i + 1:i + 12] if t.strip()]
-            this = ("".join(k[-40:] for k in kept[-5:])[-40:], text, ahead[0][1] if ahead else "", next((t for k, t in ahead if k not in without), ""))
+        if out and (kind == "unclear" or _plain(text.lower() if text.isascii() else normalize(text)).strip("^") in said) and not (gap and not re.search(rf"[\w{_STARS}]", text)):      # nor the comma of [4],[5] without the [4]
+            ahead = [(k, t[:40]) for k, t in parts[i + 1:i + 12] if t.strip()] + [("", "")]
+            words = next(n for n, (k, _) in enumerate(ahead) if k not in without)               # the marks beside it, and then these
+            this = ("".join(k[-40:] for k in kept[-5:])[-40:], text, *(t for _, t in ahead[:words + 1]))
             if this not in asked:
                 asked[this] = _has(quote, *this)
             out = not asked[this]
         if out:
             gap = True
         else:
-            kept.append(" " + text if gap and kept and text[:1].isalnum() and kept[-1][-1:].isalnum() else text)
+            kept.append(" " + text if gap and not kind and kept and text[:1].isalnum() and kept[-1][-1:].isalnum() else text)
             gap = False
     text = "".join(kept)
-    if "mark" in without:
+    if "mark" in without and not _IN_TEXT.search(quote):                       # one that has [8] takes such marks along
         text = _IN_TEXT.sub("", text)
     return _tied(_INDEX.sub("", text) if "unclear" in without else text)
 
