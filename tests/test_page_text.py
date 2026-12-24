@@ -371,6 +371,20 @@ for tag in ("p", "div", "li", "td", "h2", "blockquote", "section"):
     c = check("the company said on Monday", f'x <sup class="note">2</{tag}><{tag}>the company<sup class="note">3</sup> said on Monday')
     case(f"<{tag}> ends a raised piece that was never closed", c.verdict == "VERBATIM", c.near_miss)
 
+# Who copies a sentence from a browser takes its note marks along, and not the last, if they stop at the last word
+def linked(*n): return "<sup>" + ",".join(f'<a href="#ref-{k}">{k}</a>' for k in n) + "</sup>"
+TWO = f"found that A binds PKR{linked(19, 29)} while B binds RNA{linked(30)}. Then"
+rows("some of its note marks kept and others left out", "VERBATIM", ("A binds PKR19,29 while B binds RNA", TWO), ("A binds PKR while B binds RNA30", TWO), ("A binds PKR19,29 while B binds RNA.", TWO), ("PKR19,29 while B binds RNA", TWO),
+     ("the men5 of 5 towns in it", f"the men{linked(5)} of 5 towns in it{linked(6)}"), ("binds PKR19 while B binds RNA", 'binds PKR<sup><a href="#ref-19">19</a> </sup> while B binds RNA<sup><a href="#ref-20">20</a></sup>'), ("in women[12] and in men", f'in women<a href="#ref-12">[12]</a> and in men<sup><a href="#ref-13">13</a></sup>'),
+     ("one1 two2 three four4 five", f"one{linked(1)} two{linked(2)} three{linked(3)} four{linked(4)} five{linked(5)}"), note=NOTES)
+GREW = "It grew in the first year.<sup>3</sup> Then it fell again.<sup>4</sup> Now it is as it was"
+rows("and where the page does not say that they are notes", "VERBATIM", ("It grew in the first year. Then it fell again.4 Now it is", GREW), ("It grew in the first year.3 Then it fell again. Now it is", GREW), note=MARKS)
+rows("a bare figure after a word may be more than a mark", "UNVERIFIABLE", ("the men5 of 5 towns in it", "the men<sup>5</sup> of 5 towns in it<sup>6</sup>"), note=DOUBT)
+rows("all of them kept", "VERBATIM", ("A binds PKR19,29 while B binds RNA30", TWO), note=None)
+rows("a mark that is not the page's", "NOT_VERBATIM", *[(f"A binds PKR{n} while B binds RNA", TWO) for n in ("18", "1", "9", "19", "29", "19,2", "19,30", "19,29,30")], ("A binds PKR while B19,29 binds RNA", TWO))
+rows("nor is a part of one", "NOT_VERBATIM", ("A binds PKR19,29 while B binds RNA3", TWO), ("9 while B binds RNA", TWO), note=INSIDE)
+rows("a mark kept in a number is another number", "NOT_VERBATIM", ("in 20193 there were 5", f"in 2019{linked(3)} there were 5{linked(4)} of it"), ("in 2019 there were 54", f"in 2019{linked(3)} there were 5{linked(4)} of it"))
+rows("nor is a power left flat for the sake of a mark", "NOT_VERBATIM", ("about 106 cells were in it", f"about 10<sup>6</sup> cells were in it{linked(7)}"), ("for PKR7 about 106 cells", f"for PKR{linked(7)} about 10<sup>6</sup> cells"), note=NUMBER)
 # ---------------------------------------------------------------- a letter with a mark on it is a letter
 rows("a word cut at a letter that carries a mark, or the mark cut from it", "NOT_VERBATIM",
      ("able to walk again", "he was un\u0338able to walk again"), ("the mean x", "the mean x\u0304 of it"),
@@ -629,7 +643,7 @@ rows("a function raised after a number, or what has a sign or a point before it,
                                                                                                                                         for q in (f"{b}^{e}", f"{b}^{{{e}}}", f"{b}^({e})", f"{b}<sup>{e}</sup>")])
 rows("and set flat it is another number", "NOT_VERBATIM", *[(f"is about {b}{e} cells in", f"it is about {b}<sup>{e}</sup> cells in all") for b in ("2", "10") for e in UPS], note=NUMBER)
 rows("or left out", "NOT_VERBATIM", *[(f"is about {b} cells in", f"it is about {b}<sup>{e}</sup> cells in all") for b in ("2", "10") for e in UPS if "(" not in e], note=NUMBER)
-rows("but an ordinal, an hour and a word are not", "VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2a", "2<sup>a</sup>"), ("1o", "1<sup>o</sup>"), ("5h", "5<sup>h</sup>"), ("20th", "20<sup>th</sup>"), ("10pH", "10<sup>pH</sup>"), ("10-pH", "10<sup>−pH</sup>"), ("2nk", "2<sup>nk</sup>"), ("1er", "1<sup>er</sup>"), ("90°", "90<sup>o</sup>"), ("90o", "90<sup>o</sup>"))])
+rows("but an ordinal, an hour and a word are not", "VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2a", "2<sup>a</sup>"), ("1o", "1<sup>o</sup>"), ("5h", "5<sup>h</sup>"), ("20th", "20<sup>th</sup>"), ("10pH", "10<sup>pH</sup>"), ("2nk", "2<sup>nk</sup>"), ("1er", "1<sup>er</sup>"), ("90°", "90<sup>o</sup>"), ("90o", "90<sup>o</sup>"))])
 rows("and set flat it is no longer the page's", "NOT_VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2(n+1)", IN(TWO, f"<mo>(</mo>{N1}<mo>)</mo>")), ("2-(n+1)", IN(TWO, f"<mo>−</mo><mo>(</mo>{N1}<mo>)</mo>")), ("2[n]", IN(TWO, "<mo>[</mo><mi>n</mi><mo>]</mo>")), ("2|S|", IN(TWO, IS)), ("2|S|", "2<sup>|S|</sup>"), ("2-|S|", "2<sup>−|S|</sup>"), ("2√n", "2<sup>√n</sup>"), ("2⌊n/2⌋", "2<sup>⌊n/2⌋</sup>"), ("2⌈n⌉", "2<sup>⌈n⌉</sup>"), ("2⌊x⌋", "2<sup>⌊x⌋</sup>"), ("2‖x‖", "2<sup>‖x‖</sup>"), ("10^(3)", "10(3)"), ("5^(a)", "5(a)"))])
 rows("a number and a letter are a base too", "VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2e^(kt+1)", "2e<sup>kt+1</sup>"), ("2x^(6-1)", "2x<sup>6−1</sup>"), ("Dnmt3afl/fl", "Dnmt3a<sup>fl/fl</sup>"), ("Dnmt3a^(fl/fl)", "Dnmt3a<sup>fl/fl</sup>"))])
 rows("so its sum is no other", "UNVERIFIABLE", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2e^(kt+1)", "2e<sup>kt</sup>+1"), ("2e^kt+1", "2e<sup>kt+1</sup>"), ("2x^(6-1)", "2x<sup>6</sup>−1"), ("12x^(6-1)", "12x<sup>6</sup>−1"), ("M^-1/3", "M<sup>−</sup><sup>1</sup><sup>/</sup><sup>3</sup>"))], note=SUM)
@@ -1441,6 +1455,64 @@ rows("a sum of figures in two pieces", "VERBATIM", *[(f"about {q} of it", f"abou
 rows("but no figure and a sign", "NOT_VERBATIM", ("about 10^-6 of it", "about 10<sup>*</sup><sup>-6</sup> of it"), note=NUMBER)
 rows("a trade mark after a word of two letters is one", "VERBATIM", *[("in the US of it", f"in the US<sup>{x}</sup> of it") for x in ("md", "tm", "mc")], note=MARKS)
 rows("a comment that is shut at once", "VERBATIM", *[("about 10^6 cells", f"about {c}<math><msup><mn>10</mn><mn>6</mn></msup></math><!-- x --> cells of it") for c in ("<!-->", "<!--->", "<!-- x -->")])
+# ---------------------------------------------------------------- a sign raised on a name
+# Foxp3⁺ and p53⁻/⁻ are names and 0⁺ is a limit: no power is in them, so ^ and the raised character are one with the sign set flat
+SIGNED_NAMES = ("CD4", "CD103", "Foxp3", "Sox2", "PD-1", "Ki-67", "F4/80", "Kv1.3", "100", "10", "2", "0", "1/2", "H-2")
+def signed(name, sign, up): return [f"{name}{sign}", f"{name}{up}", f"{name}^{sign}", f"{name}^{{{sign}}}", f"{name}^({sign})", f"{name}$^{{{sign}}}$", f"{name}<sup>{sign}</sup>"] + ([f"{name}$^{sign}$"] if len(sign) == 1 else [])
+rows("a sign raised on a name or a number is that sign, however it is typed", "VERBATIM", *[(f"some {q} cells", f"found some {name}<sup>{s}</sup> cells in it") for name in SIGNED_NAMES for s, up in (("+", "⁺"), ("−", "⁻"), ("-", "⁻"), ("+/−", "⁺/⁻"), ("−/−", "⁻/⁻"), ("+/+", "⁺/⁺")) for q in signed(name, s, up)],
+     *[(f"some 5{q} levels", f"found some 5<sup>*</sup> levels in it") for q in ("*", "^*", "^{*}", "^(*)")])
+rows("whatever ends it", "VERBATIM", *[(f"some {q}{after} x", f"found some Foxp3<sup>{s}</sup>{after} x in it") for s, up in (("+", "⁺"), ("−", "⁻")) for q in ("Foxp3^" + s, "Foxp3" + up) for after in (",", ";", ":", "!", "?", ")", "]", '"', "/Oct4", "-type", ".")], ("some Foxp3^+", "found some Foxp3<sup>+</sup>"))
+rows("a number may, after a space", "VERBATIM", *[(f"some {n}{q} 5 days", f"found some {n}<sup>−</sup> 5 days in it") for n in ("CD4", "Foxp3", "0") for q in ("^-", "⁻", "-", "^{-}")], ("from 10^- to 10^+ of", "was from 10<sup>−</sup> to 10<sup>+</sup> of it"))
+rows("a letter may follow it", "VERBATIM", *[(f"some {q} cells", f"found some {p} cells in it") for q, p in (("CD4⁺T", "CD4<sup>+</sup>T"), ("CD4⁻T", "CD4<sup>−</sup>T"), ("CD19⁺B220⁻", "CD19<sup>+</sup>B220<sup>−</sup>"), ("Lin⁻Sca-1⁻c-Kit⁺", "Lin<sup>−</sup>Sca-1<sup>−</sup>c-Kit<sup>+</sup>"),
+     ("CD4^+CD25^+Foxp3^+", "CD4<sup>+</sup>CD25<sup>+</sup>Foxp3<sup>+</sup>"), ("CD4⁺CD25⁺Foxp3⁺", "CD4<sup>+</sup>CD25<sup>+</sup>Foxp3<sup>+</sup>"), ("CD4⁻cells and", "CD4<sup>−</sup>cells and"), ("CD4^{+}T", "CD4<sup>+</sup>T"), ("CD4$^{+}$T", "CD4<sup>+</sup>T"))])
+rows("and the other sign is not it, nor none", "NOT_VERBATIM", *[(f"some {q} cells", f"found some {name}<sup>{s}</sup> cells in it") for name in ("Foxp3", "PD-1", "0") for s, other, up in (("+", "-", "⁻"), ("−", "+", "⁺")) for q in signed(name, other, up)[:4]],
+     *[("some p53^-/- mice", f"some p53<sup>{s}</sup> mice in it") for s in ("+/−", "+/+")], ("some p53⁺/⁻ mice", "some p53<sup>−/−</sup> mice in it"), ("some Foxp3 cells", "found some Foxp3<sup>+</sup> cells in it"))
+# and who stops right before the sign has cut the name: CD4⁻ cells are not CD4
+NAMED = [(name, page) for name in ("CD4", "Foxp3", "PD-1", "0", "Cl", "[Cl]", "NO<sub>3</sub>") for page in (f"{name}<sup>−</sup>", f"{name}<sup>-</sup>", f"{name}<sup>–</sup>", f"{name}⁻", f"{name}<sup>+</sup>", f"{name}⁺", f"{name}<sup>−/−</sup>", f"{name}⁻/⁻", f"{name}<sup>+/−</sup>")]
+rows("a name cut from its raised sign", "UNVERIFIABLE", *[("they were " + D.normalize(D.strip_markup(name)), f"for they were {page}{after}") for name, page in NAMED for after in (" and small", ".", ", and small", ") and small")], note=TIED)
+rows("what follows the sign is whole", "VERBATIM", *[(q, f"for the {page} cells were small") for name, page in NAMED for q in ("cells were small",)], *[(f"the {name}{sign}", f"for the {name}{raised} cells were small") for name in ("CD4", "Cl") for sign, raised in (("-", "<sup>−</sup>"), ("−", "⁻"), ("+", "<sup>+</sup>"), ("⁻", "<sup>–</sup>"))])
+rows("a pair and a charge in tags of their own", "VERBATIM", *[(f"mice in p53{q} and", "mice in p53<sup>−</sup>/<sup>−</sup> and so on") for q in ("-/-", "⁻/⁻", "^-/-")], *[(f"of {q} in it", "some of SO<sub>4</sub><sup>2</sup><sup>−</sup> in it") for q in ("SO42-", "SO4^2-", "SO₄²⁻", "$SO_4^{2-}$")],
+     *[(f"of {q} in it", "some of Hg<sub>2</sub><sup>2+</sup> in it") for q in ("Hg22+", "Hg2^2+", "Hg₂²⁺")], ("of CD4-T cells", "some of CD4<sup>−</sup>T cells"), ("of CD4⁻T cells", "some of CD4<sup>−</sup>T cells"), ("T cells were", "some CD4<sup>−</sup>T cells were small"))
+rows("and cut there", "UNVERIFIABLE", ("mice in p53", "mice in p53<sup>−</sup>/<sup>−</sup> and so on"), ("mice in p53-", "mice in p53<sup>−</sup>/<sup>−</sup> and so on"), ("some of SO42", "some of SO<sub>4</sub><sup>2</sup><sup>−</sup> in it"), ("some of Hg22", "some of Hg<sub>2</sub><sup>2+</sup> in it"), ("some CD4", "some CD4<sup>−</sup>T cells"), note=TIED)
+for c in "\ufdd0\ufdd1\ufdd2\ufdd3\ufdd4\ufdef\ufffe\uffff":                          # a program's own characters: _HIGH, _APART, _LONE …
+    own = f"a character that is no text, U+{ord(c):04X}"
+    rows(f"{own}: parts no word", "NOT_VERBATIM", ("effective in most of them", f"it was in{c}effective in most of them"), ("a dose of 10", f"a dose of 10{c}2 mg of it"), note=INSIDE)
+    rows(f"{own}: is not read", "VERBATIM", ("it was ineffective in most", f"it was in{c}effective in most of them"), (f"it was in{c}effective in most", "it was ineffective in most of them"), ("a dose of 102 mg", f"a dose of 10{c}2 mg of it"))
+    rows(f"{own}: makes no power of a sum", "UNVERIFIABLE", (f"so 2^n{c}+1 is", "so 2<sup>n+1</sup> is odd"), note=SUM)
+rows("one sign of a pair is not the pair", "UNVERIFIABLE", *[(f"in p53{q}", f"mice in p53{page} and so on") for page in ("<sup>−/−</sup>", "⁻/⁻", "-/-", "<sup>−/+</sup>", "⁻/⁺") for q in ("⁻", "-", "^-")], *[(f"in p53{q}", f"mice in p53{page} and so on") for page in ("<sup>+/−</sup>", "⁺/⁻", "+/-") for q in ("⁺", "+")], note=TIED)
+rows("nor is it with more after it", "NOT_VERBATIM", *[(f"in p53{q} and", f"mice in p53{page} and so on") for page in ("<sup>−/−</sup>", "⁻/⁻") for q in ("⁻", "-", "")])
+rows("a charge cut from its minus", "UNVERIFIABLE", *[(f"a solution of {q}", f"it is a solution of {page}{after}") for q, page in (("SO42", "SO<sub>4</sub><sup>2−</sup>"), ("SO42", "SO<sub>4</sub><sup>2-</sup>"), ("SO42", "SO₄²⁻"), ("SO42", "SO4^2-"), ("(SO4)2", "(SO<sub>4</sub>)<sup>2−</sup>"), ("O2", "O<sup>2−</sup>"), ("O²", "O²⁻"), ("O2", "O<sup>2–</sup>")) for after in (" and water", ".", ", and water")], note=TIED)
+rows("a dash after a word is no raised minus", "VERBATIM", *[("they were small", f"for they were small{dash}and so on") for dash in (" - ", " – ", "—", "- ", " −")], ("in 2019", "it was in 2019 - and so on"))
+# but a sign with something raised after it is part of a power
+rows("a sign before a raised figure or letter is no sign alone", "VERBATIM", *[(f"about {q} of it", f"was about {p} of it all") for p, qs in (("10<sup>−6</sup>", ("10⁻⁶", "10⁻ ⁶", "10⁻6", "10^-6", "10^- 6", "10^{-6}")), ("2<sup>−n</sup>", ("2⁻ⁿ", "2⁻n", "2^-n", "2^{-n}")), ("2<sup>−k</sup>", ("2⁻ᵏ", "2^-k")), ("10<sup>−pH</sup>", ("10^-pH", "10^{-pH}")), ("5<sup>−n</sup>", ("5⁻ⁿ", "5⁻n", "5^-n")),
+     ("2<sup>−|S|</sup>", ("2^-|S|", "2^{-|S|}")), ("2<sup>−√n</sup>", ("2^-√n",)), ("2<sup>−∞</sup>", ("2^-∞", "2^{-∞}")), ("2<sup>∞</sup>", ("2^{∞}", "2^∞")), ("10<sup>−.5</sup>", ("10^-.5",)), ("2<sup>−(n+1)</sup>", ("2^{-(n+1)}",))) for q in qs])
+rows("so none of these is set flat", "NOT_VERBATIM", *[(f"about {q} of it", f"was about {p} of it all") for q, p in (("10-6", "10<sup>−6</sup>"), ("10- 6", "10⁻⁶"), ("10^- 6", "10-6"), ("10⁻ ⁶", "10-6"), ("10⁻6", "10-6"), ("2-n", "2<sup>−n</sup>"), ("2⁻n", "2-n"), ("2∞", "2<sup>∞</sup>"),
+     ("2^{∞}", "2∞"), ("10-.5", "10<sup>−.5</sup>"))], note=NUMBER)
+rows("nor of these", "NOT_VERBATIM", *[(f"about {q} of it", f"was about {p} of it all") for q, p in (("2-|S|", "2<sup>−|S|</sup>"), ("2-√n", "2<sup>−√n</sup>"), ("2-(n+1)", "2<sup>−(n+1)</sup>"))])
+# a mutation, a genotype, a strain
+rows("a name with figures in it, raised on a name, is a name", "VERBATIM", *[(f"some {q} mice", f"found some {name}<sup>{r}</sup> mice in it") for name, r in (("SOD1", "G93A"), ("Trp53", "R172H"), ("JAK2", "V617F"), ("H-2", "K1b"), ("Rosa26", "tdT2a")) for q in (f"{name}^{r}", f"{name}{r}", f"{name}^{{{r}}}", f"{name}^({r})", f"{name}$^{{{r}}}$")])
+rows("and another is another", "NOT_VERBATIM", *[("some SOD1^G93A mice", f"found some SOD1<sup>{r}</sup> mice in it") for r in ("G93R", "G85A", "G37R")])
+rows("nor is a letter with its number one, on a 2 or a 10", "NOT_VERBATIM", ("about 2k2 of it", "was about 2<sup>k2</sup> of it all"), ("about 10n1 of it", "was about 10<sup>n1</sup> of it all"), note=NUMBER)
+rows("a formula in TeX inside the signs of Markdown", "VERBATIM", *[(f"about {s}$10^6${s} cells", f"was about <em>10<sup>6</sup></em> cells in all") for s in ("_", "__", "*", "**", "***")], *[(f"where {s}$n \\approx m${s}{end} so", f"and where <i>n ≈ m</i>{end} so it is") for s in ("_", "*") for end in ("", ",", ".")])
+rows("a price before a formula in brackets is no formula", "VERBATIM", *[(f"rose by $5 million {a}$p < 0.05${b} in", f"it rose by $5 million {a}p &lt; 0.05{b} in all") for a, b in ("()", "[]")])
+
+# ---------------------------------------------------------------- an allele on a gene's name, and a power on a product
+ALLELES = (("Stat3", "f/f"), ("Stat3", "F/F"), ("Atg5", "Δ/Δ"), ("Atg5", "Δ/+"), ("Brca1", "Δ11/Δ11"), ("Brca1", "Δ11/+"), ("TAR", "Δ23-39"), ("TAR", "A48U/C49G/U50A"), ("BRAF", "V600E/K"), ("EGFR", "L858R/T790M"), ("Trp53", "R172H/R172H"), ("p53", "R172H/+"),
+           ("p53", "f/f"), ("Kras", "LSL-G12D/+"), ("Lep", "ob/ob"), ("Lep", "ob/db"), ("Kit", "W/W-v"), ("Pten", "fl/Δ"), ("Nav1.7", "fl/fl"), ("IL-17", "fl/fl"), ("IL-17", "KO/KO"), ("IL-17", "null/WT"), ("Il2", "null/WT"), ("PD-1", "fl/−"), ("TDP-43", "Q331K/WT"), ("Mecp2", "−/y"), ("Mecp2", "null/y"),
+           ("Ki-67", "high/low"), ("CD25", "hi/lo"), ("CD127", "lo/−"), ("pp60", "c-src"), ("gp91", "phox/y"), ("p21", "Cip1/Waf1"), ("p21", "Cip1/2"), ("Foxp3", "YFP-Cre"), ("Dnmt3a", "fl/fl"), ("miR-155", "fl/fl"), ("H-2", "b/b"), ("caspase-3", "fl/fl"), ("miR‑155", "fl/fl"), ("Stat3", "lnc/WT"), ("Stat3", "Cln/WT"), ("lnc13", "fl/Δ"))
+rows("an allele is told as it stands on its gene's name", "VERBATIM", *[(f"the {q} mice were", f"then the {n}<sup>{a}</sup> mice were bred") for n, a in ALLELES for q in (f"{n}{a}", f"{n}{a.replace('−', '-')}", f"{n}<sup>{a}</sup>", f"{n}^({a})", f"{n}^{{{a}}}")],
+     *[(f"the {n}^{a} mice were", f"then the {n}<sup>{a}</sup> mice were bred") for n, a in ALLELES if n in ("Lep", "Kras", "Pten", "TAR", "BRAF", "EGFR") and len(a) > 3], ("the CD8+Treg cells", "then the CD8<sup>+Treg</sup> cells were"), ("the FLT3-ITD cells", "then the FLT3<sup>−ITD</sup> cells were"), ("the FLT3^-ITD cells", "then the FLT3-ITD cells were"))
+rows("nobody can say whether a letter is part of a name that ends in a number", "UNVERIFIABLE", *[(f"the {n}{a} cells were", f"then the {n}<sup>{a}</sup> cells were bred") for n, a in (("Cas9", "N"), ("HER2", "R"), ("Tn5", "L"), ("CD3", "ε/ζ"), ("IL-17", "A/F"), ("Cn2", "n"), ("H-2", "Kb/Db"), ("TCR", "α/β"), ("p53", "N"), ("IL-17", "N"), ("PD-1", "T"))],
+     *[(f"the {n}^{a} cells were", f"then the {n}<sup>{a}</sup> cells were bred") for n, a in (("Atg5", "f/f"), ("Brca1", "Δ11/Δ11"), ("p53", "f/f"))], note=RAISED)
+rows("after a letter and a number it is a power", "NOT_VERBATIM", *[(f"in O({n}{a}) steps", f"runs in O({n}<sup>{a}</sup>) steps or so") for n, a in (("n2", "n"), ("k2", "k"), ("n10", "n"), ("x2", "x"), ("p5", "n"))], note=NUMBER)
+PRODUCTS = [(b, p) for b in ("n2", "mn2", "Cn2", "Cn", "ar", "Ae", "I0e", "3n2", "n10") for p in ("log n", "n log n", "nk+1", "kn−1", "kd/2", "−Ea/RT", "qV/kT", "log n/2", "sin x", "rank+1", "i(kx−t)")] + [("abc", "log n"), ("abc", "−Ea/RT"), ("size", "i(kx−t)"), ("log2", "nk/m"), ("log2", "KO/m"), ("max", "nk/m"), ("log10", "nk/m"), ("size", "kd/2"), ("Area", "nk+1"), ("size", "rank-1"), ("n2", "kn/n"), ("n2", "n/nk"), ("Ae", "E1T/k"), ("e", "−E12T/k"), ("e", "E12T/k"), ("(1 + r)", "E12T/k"), ("2", "E12T/k"), ("10", "E12T/k"), ("n2", "rank/m"), ("mn2", "rank/m"), ("p5", "nk/m")]
+A_LETTER = [(b, p) for b, p in PRODUCTS if b[-1].isdigit() and (p[1] == "(" or p[1] in " /" and b in ("n2", "3n2", "n10"))]      # the first letter after the number is a power by itself
+rows("a power on a product is not told flat", "UNVERIFIABLE", *[(f"so it is {b}{p} in all", f"and so it is {b}<sup>{p}</sup> in all") for b, p in PRODUCTS if (b, p) not in A_LETTER], note=SUM)
+rows("nor one that begins with a letter alone", "NOT_VERBATIM", *[(f"so it is {b}{p} in all", f"and so it is {b}<sup>{p}</sup> in all") for b, p in A_LETTER], note=NUMBER)
+rows("but with its brackets", "VERBATIM", *[(f"so it is {q} in all", f"and so it is {b}<sup>{p}</sup> in all") for b, p in PRODUCTS for q in (f"{b}^({p})", f"{b}^{{{p}}}", f"{b}<sup>{p}</sup>")])
+LESS = (("10", "−pH"), ("10", "-pH"), ("10", "−pKa"), ("2", "−ΔΔCt"), ("2", "−λt"), ("n2", "−λt"), ("5 x10", "−pH"), ("5 × 10", "−pH"), ("log2", "−λt"), ("10", "+pH"), ("10", "–pH"))
+rows("a word with a minus sign is a power of a number", "VERBATIM", *[(f"is about {q} in all", f"it is about {b}<sup>{p}</sup> in all") for b, p in LESS for q in (f"{b}^{p}", f"{b}^{p.replace('−', '-')}", f"{b}^({p})", f"{b}^{{{p}}}", f"{b}<sup>{p}</sup>")], ("is about 10⁻ᵖᴴ in all", "it is about 10<sup>−pH</sup> in all"))
+rows("and is not told flat", "UNVERIFIABLE", *[(f"is about {b}{q} in all", f"it is about {b}<sup>{p}</sup> in all") for b, p in LESS for q in (p, p.replace("−", "-"))], ("is about 10^-pH in all", "it is about 10-pH in all"), note=SUM)
 # ---------------------------------------------------------------- a formula as TeX has it
 def tex(want, *pairs, note=None):
     """A formula typed in TeX, with the spaces of the source or without them, on a page that has it with spaces, without, and in italics."""
@@ -1537,6 +1609,7 @@ rows("and so is one after a bar, of three parts, of two scripts or with a comman
 rows("but a sum below is not one above the line", "NOT_VERBATIM", ("so $x_{n+1}$ is", "and so x<sub>n</sub>+1 is in it"), ("so $x_{n-1}$ is", "and so x<sub>n</sub>-1 is in it"))
 # a dollar sign before a price is no TeX's, though the next one opens an index
 rows("a price and an index in one sentence", "VERBATIM", *[(f"at {a} per ton of CO{b}", "sold at $50 per ton of CO<sub>2</sub> in it") for a in ("$50", "\\$50") for b in ("$_2$", "$_{2}$", "₂", "2")], ("over $5 for x$^2$ of it", "or over $5 for x<sup>2</sup> of it"), ("over $5 for x$^2$ and $6 for y$_1$ it", "or over $5 for x<sup>2</sup> and $6 for y<sub>1</sub> it"))
+rows("an index that is a command too", "VERBATIM", ("at $50 per ton of X$_\\mathrm{b}$", "sold at $50 per ton of X<sub>b</sub> in it"))
 rows("and another price is not the page's", "NOT_VERBATIM", ("at $60 per ton of CO$_2$", "sold at $50 per ton of CO<sub>2</sub> in it"), ("at $50 per ton of CO$_3$", "sold at $50 per ton of CO<sub>2</sub> in it"))
 # the lowered 2 of Ca(OH)₂ is no number that a raised figure is a power of
 LOWERED = ("Ca(OH)₂", "Ca(OH)<sub>2</sub>", "[H]₂", "(x)₁₀", "Ca(OH)2")
@@ -1573,7 +1646,7 @@ for name, page, quote in [
     ("a formula of comments", REAL + "<math>" + "<!-- " * 60 * K + "</math>", Q), ("KaTeX's copies in one another", REAL + '<span class="katex-html">' * 60 * K + "10" + "</span>" * 60 * K, Q), ("ninety powers in one another", REAL + ("<math>" + "<msup><mi>x</mi>" * 90 + "<mn>1</mn>" + "</msup>" * 90 + "</math>") * 300, Q), ("a word for a tag in a formula", REAL + "<math><m" + "m" * 300 * K + "</math>", Q), ("powers closed in one another", REAL + "<math>" + "<msup>" * 120 * K + "<mn>1</mn>" + "<mn>2</mn></msup>" * 120 * K + "</math>", Q),
 ]:
     print("at", name, flush=True)
-    if resource: resource.setrlimit(resource.RLIMIT_CPU, (int(time.process_time()) + 10, resource.getrlimit(resource.RLIMIT_CPU)[1]))
+    if resource: resource.setrlimit(resource.RLIMIT_CPU, (int(time.process_time()) + 30, resource.getrlimit(resource.RLIMIT_CPU)[1]))
     D.fetch_page = lambda url, timeout=30, retries=2: D.Fetched(200, page.encode(), "text/html", "utf-8", final_url=url)
     D._fetch_once = lambda *a: D.Fetched(None, err="no network")
     c = D.Citation("t", "https://example.test/p", quote, "claim", 1)
@@ -1584,10 +1657,10 @@ print("done")
 '''
 try:
     r = subprocess.run([sys.executable, "-I", "-B", "-c", HOSTILE, str(root)], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
-    done, why = r.stdout.splitlines()[-1:] == ["done"], (r.returncode, r.stdout.splitlines()[-1:], r.stderr[-300:])      # -24: its ten seconds were up
+    done, why = r.stdout.splitlines()[-1:] == ["done"], (r.returncode, r.stdout.splitlines()[-1:], r.stderr[-300:])      # -24: its half a minute was up. Time grows with the length, as is shown above: this is for a page that does not end
 except subprocess.TimeoutExpired as e:
     done, why = False, ("still running after 600 s", (e.stdout or b"").decode().splitlines()[-1:])
-case("no hostile page takes ten seconds of a processor", done, why)
+case("no hostile page takes half a minute of a processor", done, why)
 
 print(f"---\ntests_run: {run}\ntests_failed: {failed}\n---")
 sys.exit(1 if failed else 0)

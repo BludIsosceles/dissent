@@ -340,7 +340,10 @@ In both cases, where the words are on the page and the quotation changes or cuts
 
 **3. Honest quotations are not accused for typography.**
 - A note mark left out in the middle of a sentence. `VERBATIM`, with a line that says the quotation
-  leaves it out, and whether the page itself calls it a note or it only looks like one.
+  leaves it out, and whether the page itself calls it a note or it only looks like one. So is one raised
+  mark left out where others are copied along: "it binds PKR19,29 and not RNA", where RNA has a mark too.
+- A sign or an allele raised on a name, typed on the line or with a `^`: Foxp3⁺ is Foxp3+, `Foxp3^+` and
+  `Foxp3^{+}`, p53⁻/⁻ is p53-/-, `Stat3<sup>f/f</sup>` is Stat3f/f, and `BRAF<sup>V600E</sup>` BRAFV600E.
 - A non-breaking hyphen, which language models often write; a true minus sign; primes; a dash with
   or without spaces; « » and »ja«, typed as other quotation marks.
 - One sign that has two characters: ∆ and Δ, ∼ and ~, ⋅ and ·. A degree sign set as a raised o or a
@@ -360,14 +363,17 @@ through has to read the verdicts and not the exit status alone.
   `χ<sup>2</sup>`, `US<sup>2</sup>`, `5 meters<sup>2</sup>`, `(1 + r)<sup>n</sup>`. Or a figure set flat
   against a word or a bracket: "35 countries1", "(1 + x)4".
 - A fraction or a letter raised after a number and quoted on the line: `2<sup>1/2</sup>` as "2 1/2",
-  which is right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h".
+  which is right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h". Or a single
+  letter raised on a name that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N".
 - A sum, a product or a fraction that is raised, told without its brackets or with brackets that the page
   does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
-  `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`.
+  `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
+  minus sign: "10-pH" on `10<sup>−pH</sup>`.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
   on "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of
   5%", "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5.
   So do the letters before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
+  Or a name cut from the sign raised on it: "CD4" on CD4⁻, "SO42" on SO₄²⁻.
   Or a word cut from its 's: "the company" on "the company's critics". Or a dash quoted as a minus sign:
   "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on "May 5,2019".
 - Words that differ only in where their spaces stand: a menu copied as "HomePricesContact", or
@@ -403,7 +409,7 @@ where there is something to say: other output is v0.9's, key for key.
   and a quotation that holds it can be accused. What stands beside it is compared as usual. So can a
   quotation whose own TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where
   the page has no formula there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$`
-  signs; and a formula typed between two of them on each side (`$$n = 5$$`).
+  signs, or `^{14}C`; and a formula typed between two of them on each side (`$$n = 5$$`).
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds
   the formula is accused, and one that leaves a gap there passes.
 - **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own
@@ -424,18 +430,22 @@ where there is something to say: other output is v0.9's, key for key.
   on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "p<0.05" on p < 0.05 outside a formula, "5 ug" on
   5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So is "cost effective" for "cost-effective".
 - **A word raised after a number,** or letters with no space between them, are read on the line:
-  10<sup>pH</sup> is 10pH, and 2<sup>nk</sup> is 2nk.
+  10<sup>pH</sup> is 10pH, and 2<sup>nk</sup> is 2nk. So is a fraction of letters after a word:
+  size<sup>qV/kT</sup> is sizeqV/kT, as a gene and its alleles are.
 - **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
-  "x^(2y)" on x²y.
+  "x^(2y)" on x²y. And a sign raised with a bare `^`, or as `$^+$`, right before a letter is accused: "CD4^+T"
+  on CD4⁺T, where "CD4⁺T" and "CD4^{+}T" pass.
+- **A charge that the page's source sets before the index beside it,** `SO<sup>2−</sup><sub>4</sub>`, as Wikipedia's
+  template for formulas does, is read in that order: "SO₄²⁻" is accused there.
 - **After a letter or a bracket, raised and lowered are one:** x², x₂ and x2, as km² is km2; and x⁻¹ is x-1,
-  as s⁻¹ is s-1. So "log^2 n" passes on a page that says log₂ n. And an index of several parts is read in a row,
-  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused.
+  as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). So "log^2 n" passes on a page that says log₂ n. And an index of several parts
+  is read in a row, `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused.
 - **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a
   stop or a comma that belongs to the writer's own sentence ("effective in most patients." on a page that
   goes on with a comma) are accused, as they always were.
-- **A minus sign left out at a quotation's very end,** where it is a charge: "SO42" passes on a page that
-  says SO₄²⁻. Nor does a slash or a sign tie what a space parts from it: "5 mg" passes on "5 mg / kg", as
-  "$5" does on "$5 million". And "Node" passes on "Node.js".
+- **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do
+  "pre" on "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on
+  "Node.js".
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
   words more often than that can be accused.
 - **Letter case is not compared, nor the kind of quotation mark.** "10 mW" passes on a page that says
