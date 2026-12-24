@@ -212,11 +212,20 @@ rows("cut at a comma that no space parts from the figures on its two sides", "UN
      ("a rate of 3", "a rate of 3,1415 in all"), ("1415 in all", "a rate of 3,1415 in all"), ("about 10^2", "about 10^2,5 times"), note=TIED)
 rows("a dash and then a sign: the sign is seen", "UNVERIFIABLE",
      *[("5 degrees in all", f"it fell{x}5 degrees in all") for x in ("—-", "—−", "–−", "-−", " — -", " — −", " - -", " -- -")],
-     ("from -10", "from -10–−5 degrees"), ("from -10–5 °C in all", "from −10–−5 °C in all"), ("from -10--5 °C in all", "from −10–−5 °C in all"), ("from there -10–5 °C in all", "from there<sup>2</sup> −10–−5 °C in all"), ("hero -10–5 °C", "a superhero 105 C of it, and one hero<sup>2</sup> −10–−5 °C in all"), ("from it -10--5 °C", "from it<sup>[2]</sup> −10–−5 °C in all"), note=TIED)
+     ("from -10", "from -10–−5 degrees"), ("from -10–5 °C in all", "from −10–−5 °C in all"), ("from there -10–5 °C in all", "from there<sup>2</sup> −10–−5 °C in all"), ("hero -10–5 °C", "a superhero 105 C of it, and one hero<sup>2</sup> −10–−5 °C in all"), ("from it -10-5 °C", "from it<sup>[2]</sup> −10–−5 °C in all"),
+     *[(f"(95% CI -1.2{a}0.3) in all", f"(95% CI −1.2{b}0.3) in all of it") for a in ("-", "–", " - ", " -- ", "—") for b in ("--", "–−", "- -", " – −", "−−", "---", "‐‐", "––", " --", "- –")],      # a minus sign lost
+     *[(f"(95% CI -1.2{a}0.3) in all", f"(95% CI −1.2{b}0.3) in all of it") for a in ("--", "–−", "- -", " – −", "−−", "---") for b in ("-", "–", " - ", " -- ", "—", " – ")],      # and one that is not there
+     *[(f"from {a} in all", f"from {b} in all of it") for a, b in (("10-5", "10--5"), ("10--5", "10–5"), ("10–5", "10--5"), ("5-5", "5--5"), ("5%-3%", "5%--3%"), ("$5--$3", "$5–$3"), ("1,000-900", "1,000--900"), ("2.5-2.25", "2.5--2.25"), ("−2-3", "−2--3"), ("-2-3", "-2--3"), ("(-2-3)", "(-2--3)"), ("1/2-3", "1/2--3"), ("0:2-3", "0:2--3"), ("p1,2-3", "p1,2--3"), ("3^2-3", "3^2--3"), ("1.2.2-3", "1.2.2--3"))],
+     ("from -2--3 and 4-5 in all", "from −2–−3 and 4–−5 in all of it"), ("-5 degrees in all", "from 10–−5 degrees in all of it"), ("−5 degrees in all", "from 10--5 degrees in all of it"), note=TIED)
+rows("a dash at a paragraph's end ties nothing to the next", "VERBATIM", *[("5 of them in all", f"it was 10{dash}</p><p>5 of them in all") for dash in ("–", " –", "-", "—", "–−", "--")])
 rows("two dashes, and a raised letter after them", "UNVERIFIABLE", ("−10–−5 at 10h", "−10–−5 at 10<sup>h</sup> sharp"), note=RAISED)
 rows("a range that ends below zero is itself, however its dash is set", "VERBATIM",
-     *[(f"from {a} °C in all", f"from {b} °C in all") for a in ("-10–-5", "−10–−5", "-10 – -5", "-10 - -5", "−10—−5") for b in ("−10–−5", "−10 – −5", "−10-−5")],
-     ("from 10–5 °C in all", "from 10--5 °C in all"), ("from 10--5 °C in all", "from 10—5 °C in all"))
+     *[(f"from {a} °C in all", f"from {b} °C in all") for a in ("-10–-5", "−10–−5", "-10 – -5", "-10 - -5", "−10—−5", "-10--5", "−10--5", "-10 --5", "−10−−5", "-10---5", "-10––5") for b in ("−10–−5", "−10 – −5", "−10-−5", "-10--5", "−10−−5", "-10 --5")],
+     ("from 10--5 °C in all", "from 10–−5 °C in all"), ("from $-10$--$-5$ in all", "from −10–−5 in all of it"))
+rows("two hyphens are LaTeX's dash in a range that goes up", "VERBATIM",
+     *[(f"some {a} of it", f"some {b} of it") for n, m in (("2", "3"), ("10", "15"), ("0", "5"), ("1,000", "2,000"), ("900", "1,000"), ("2.25", "2.5"), ("10%", "15%"), ("$5", "$10"), ("5°", "7°"), ("99", "101")) for a, b in ((f"{n}--{m}", f"{n}–{m}"), (f"{n}–{m}", f"{n}--{m}"), (f"{n}-{m}", f"{n}--{m}"), (f"{n}--{m}", f"{n} – {m}"))],
+     ("some $10$--$15$ of it", "some 10–15 of it"), ("some (2--3) of it", "some (2–3) of it"))
+rows("and with a space after them wherever they stand", "VERBATIM", *[(f"from {n} -- {m} in all", f"from {n} – {m} in all of it") for n, m in (("10", "5"), ("−10", "5"), ("2", "3"))], ("from 10 - 5 in all", "from 10 -- 5 in all of it"))
 rows("and another range is another", "NOT_VERBATIM", ("from 10 to -5 °C", "from 10–−5 °C in all"), ("from 10 - 6 degrees", "from 10 - -5 degrees"))
 rows("cut at a sign or a slash that no space parts from it", "UNVERIFIABLE",
      *[("5 million in all", f"a sum of {x}5 million in all") for x in "$¢£¤¥€₹₠⃏°+=<>~±∓≈≠≤≥"], *[("a rise of 5", f"a rise of 5{x} in all") for x in ("%", " %", "‰", "°", " °", "+", "$", "¢", "€", "₹")],
@@ -600,6 +609,12 @@ rows("but a class that says note is believed", "VERBATIM",
      ("an area of 5 km in all", 'an area of 5 km<sup id="fnref2"><a href="#n2">2</a></sup> in all'), note=NOTES)
 rows("[1] straight after a lone letter is an index or a note", "UNVERIFIABLE",
      ("the value of x is 10", "the value of x[1] is 10"), ("so vitamin C is good", "so vitamin C[1, 2] is good"), note=DOUBT)
+LINK4 = '<sup><a href="#n4">4</a></sup>'
+rows("a doubtful one beside a mark that is kept", "UNVERIFIABLE", ("people[1] a width of 5 in", f"for people<sup>[1]</sup> a width of 5 in{LINK4} too"), ("people[1] a width of 5 mm was", f"for people[1] a width of 5 mm{LINK4} was too"),
+     *[(f"people[1] of vitamin C a day", f"for people{m} of vitamin C[2] a day too") for m in ("<sup>[1]</sup>", "[1]")], ("vitamin C[2] and vitamin D a day", "for vitamin C[2] and vitamin D[3] a day too"), ("vitamin C and vitamin D[3] a day", "for vitamin C[2] and vitamin D[3] a day too"),
+     ("vitamin C and vitamin D a day", "for vitamin C[2] and vitamin D[3] a day too"), ("people of vitamin C[2] a mean of 5 mm was", f"for people[1] of vitamin C[2] a mean of 5 mm{LINK4} was too"), note=DOUBT)
+rows("and one kept with another number", "NOT_VERBATIM", ("vitamin C[4] and vitamin D a day", "for vitamin C[2] and vitamin D[3] a day too"), ("people[3] of vitamin C a day", "for people[1] of vitamin C[2] a day too"))
+rows("x[1] is there as the page has it", "VERBATIM", ("vitamin C[2] and vitamin D[3] a day", "for vitamin C[2] and vitamin D[3] a day too"))
 rows("but not after a space, nor after a word", "VERBATIM",
      ("so vitamin C is good", "so vitamin C [1, 2] is good"), ("the US said so again", "the US[3] said so again"),
      ("in 2019 the firm grew", "in 2019[3] the firm grew"), note=MARKS)
@@ -1526,6 +1541,7 @@ def in_pdf(quote, text):
     return c.verdict, c.unreadable or ""
 FOUND, CUT, NOTHING = ("VERBATIM", ""), "inside a longer word or number, or with a note mark set flat", "quote not found"
 for quote, text, want in [
+    ("so $\\alpha_2$ rose", "and so α² rose in all", LEVEL), ("so $\\alpha^2$ rose", "and so α² rose in all", FOUND),
     ("and more words", "Some words — and more words ...", FOUND), ("—", "Some words — and more words ...", NOTHING), ("no such words", "Some words — and more words ...", NOTHING),
     ("generative models of speech", "the gen erative mod els of speech were", FOUND), ("generative models of speech", "the generativemodels ofspeech were", FOUND),
     ("a town of 300,000 people in all", "a town of 300,0 00 people in all", FOUND), ("the whole of the text", "the whole of the text", FOUND),
@@ -1538,6 +1554,7 @@ for quote, text, want in [
     ("effective in most patients", "it was ineffective in mostpatients, but effective inmost patients over sixty", FOUND),
     ("effective in most patients", "ineffective in most patients, but effective in most patients over sixty", FOUND),
     ("effective in most patients", "ineffective in most patients, but effective inmost patients over sixty", FOUND), ("a short one", "is a short oneself", CUT),
+    *[(f"the value of {q} rose", f"Then the value of {p} rose in all", want) for up, qs in ((1, ("$R^2$", "R²", "R<sup>2</sup>", "R^2")), (0, ("$R_2$", "R₂", "R<sub>2</sub>", "R_{2}"))) for q in qs for p, want in (("R²", FOUND if up else LEVEL), ("R₂", LEVEL if up else FOUND), ("R2", FOUND))], ("the value of R2 rose", "Then the value of R² rose in all", FOUND), ("the value of $R_2$ fell", "Then the value of R² rose in all", NOTHING), ("Then the value of $R_2$ rose in all of the men and of no women", "Then the value of R² rose in all of the men and of all women", NOTHING), ("$R_2$ rose", "R² rose, and maxR₂ rose", LEVEL), ("rose $R_2$", "R₂ rose in roseR₂a, and it rose R²", LEVEL),
     ("infected with *E. coli* in", "infected with E. coli in most", FOUND), ("a dose of **10**", "a dose of 102 units", CUT), ("infected with *E. coli* in", "infected with none in most", NOTHING), ("a dose of *10* units", "a dose of *10* units", FOUND),
     ("sold in 35 countries", "sold in 35 countries1, all of them", CUT), ("a dose of 10", "a dose of 102 units", CUT), ("a dose of 10", "a dose of 10 units", FOUND),
     ("a dose of 10<sup>6</sup> units", "a dose of 10^6 units", FOUND), ("a dose of **10<sup>6</sup>** units", "a dose of 10^6 units", FOUND), ("a dose of *10<sup>6</sup>* units", "a dose of *10^6* units", FOUND), ("a dose of 10<sup>6</sup> units", "a dose of 106 units", NOTHING), ("a dose of 5<sup>th</sup> units", "a dose of 5th units", FOUND),
@@ -1548,8 +1565,8 @@ for quote, text, want in [
     case(f"in a PDF, {quote!r} on {text!r}", (verdict, said) == want if want == FOUND else verdict == "UNVERIFIABLE" and want in said, (verdict, said))
 
 # ---------------------------------------------------------------- archived copies are read the same way
-for want, q in [("as set", "generative models of speech"), (None, "erative models of speech"), (None, "generative model of it"), (None, "no such words"), ("as set", "generative *models* of speech"), (None, "generative *model* of it")]:
-    D.pdf_text = lambda body: "the generative mod els of speech, a non-generative model of it"
+for want, q in [("as set", "generative models of speech"), (None, "erative models of speech"), (None, "generative model of it"), (None, "no such words"), ("as set", "generative *models* of speech"), (None, "generative *model* of it"), ("as set", "and $R^2$ too"), ("level", "and $R_2$ too")]:
+    D.pdf_text = lambda body: "the generative mod els of speech, a non-generative model of it, and R² too"
     got = D._quote_in(D.Fetched(200, b"%PDF-1.4 x", "application/pdf", None), q)
     case(f"an archived PDF, {q!r}: {want}", got == want, got)
 def archived(q, html_):
@@ -1728,7 +1745,12 @@ rows("what follows the sign is whole", "VERBATIM", *[(q, f"for the {page} cells 
 rows("a pair and a charge in tags of their own", "VERBATIM", *[(f"mice in p53{q} and", "mice in p53<sup>−</sup>/<sup>−</sup> and so on") for q in ("-/-", "⁻/⁻", "^-/-")], *[(f"of {q} in it", "some of SO<sub>4</sub><sup>2</sup><sup>−</sup> in it") for q in ("SO42-", "SO4^2-", "SO₄²⁻", "$SO_4^{2-}$")],
      *[(f"of {q} in it", "some of Hg<sub>2</sub><sup>2+</sup> in it") for q in ("Hg22+", "Hg2^2+", "Hg₂²⁺")], ("of CD4-T cells", "some of CD4<sup>−</sup>T cells"), ("of CD4⁻T cells", "some of CD4<sup>−</sup>T cells"), ("T cells were", "some CD4<sup>−</sup>T cells were small"))
 rows("and cut there", "UNVERIFIABLE", ("mice in p53", "mice in p53<sup>−</sup>/<sup>−</sup> and so on"), ("mice in p53-", "mice in p53<sup>−</sup>/<sup>−</sup> and so on"), ("some of SO42", "some of SO<sub>4</sub><sup>2</sup><sup>−</sup> in it"), ("some of Hg22", "some of Hg<sub>2</sub><sup>2+</sup> in it"), ("some CD4", "some CD4<sup>−</sup>T cells"), note=TIED)
-for c in "\ufdd0\ufdd1\ufdd2\ufdd3\ufdd4\ufdef\ufffe\uffff":                          # a program's own characters: _HIGH, _APART, _LONE …
+UNREAD = "<math><msqrt><mi>y</mi></msqrt></math>"; OBJECT = "\ufffc"             # what a copy may hold in place of a picture
+rows("a character that stands for a picture is one like others", "VERBATIM", (f"value of {OBJECT} was", f"the value of {OBJECT} was found"), ("found today", f"the value {OBJECT} found today"))
+rows("and is no formula that cannot be read", "UNVERIFIABLE", (f"value of {OBJECT} was found", f"the value of {UNREAD} was found today"), note="holds more than powers and indices")
+rows("nor is it there where it is not", "NOT_VERBATIM", (f"value of {OBJECT} was found", "the value of y was found today"), ("value of y was found", f"the value of {OBJECT} was found today"))
+rows("a number beside a formula that cannot be read may be a part of it", "UNVERIFIABLE", ("the value 5", f"the value 5{UNREAD} was found"), ("5 was found", f"the value {UNREAD}5 was found"), note=TIED)
+for c in "\ufdd0\ufdd1\ufdd2\ufdd3\ufdd4\ufdd5\ufdd6\ufdd7\ufdd8\ufdef\ufffe\uffff":                          # a program's own characters: _HIGH, _APART, _LONE …
     own = f"a character that is no text, U+{ord(c):04X}"
     rows(f"{own}: parts no word", "NOT_VERBATIM", ("effective in most of them", f"it was in{c}effective in most of them"), ("a dose of 10", f"a dose of 10{c}2 mg of it"), note=INSIDE)
     rows(f"{own}: is not read", "VERBATIM", ("it was ineffective in most", f"it was in{c}effective in most of them"), (f"it was in{c}effective in most", "it was ineffective in most of them"), ("a dose of 102 mg", f"a dose of 10{c}2 mg of it"))
@@ -1747,6 +1769,8 @@ rows("but on the line these are what they say", "VERBATIM", *[(f"about {q} of it
 rows("a word with a sign, raised on a number: told flat it may be a name", "UNVERIFIABLE", ("about 10±pH of it", "was about 10<sup>±pH</sup> of it all"), ("about 2∓eV of it", "was about 2<sup>∓eV</sup> of it all"), note=RAISED)
 rows("a sum raised after a space, told flat", "UNVERIFIABLE", ("found x −n+1 of it", "we found x <sup>−n+1</sup> of it"), ("found x-n+1 of it", "we found x <sup>−n+1</sup> of it"), note=RAISED)
 rows("a sign alone after a space is no part of the word", "VERBATIM", ("found CD4", "we found CD4 <sup>−</sup> cells in it"), ("found CD4 - cells", "we found CD4 <sup>−</sup> cells in it"))
+rows("a sign alone typed as a power, whatever ends it", "VERBATIM", *[(f"found PD-1^{c}{end} it", f"we found PD-1<sup>{c}</sup>{end} it was") for c in "+-*" for end in (". So", ", so", "; so", ": so", "! So", "? So", ") so", "] so", '" so', "/CD8 so", "-cells so")],
+     ("found PD-1^{+}T in", "we found PD-1<sup>+</sup>T in it"), ("found 5^{†} in", "we found 5<sup>†</sup> in it"), ("found 5^{+}7 in", "we found 5<sup>+</sup>7 in it"))
 rows("a figure or a letter with a sign, raised on a name that ends in a figure, is no power", "VERBATIM", *[(f"found {q} in", f"we found {p} in it") for p, qs in (("CD4<sup>+T</sup>", ("CD4+T", "CD4^+T", "CD4^{+T}", "CD4⁺T")), ("CD8<sup>+9</sup>", ("CD8+9", "CD8^+9")), ("p53<sup>−a</sup>", ("p53-a", "p53−a")), ("p53<sup>–a</sup>", ("p53-a", "p53^–a")), ("ERK2<sup>+T</sup>", ("ERK2+T",)), ("Fe3<sup>+2</sup>", ("Fe3+2", "Fe3⁺²")),
      ("Foxp3<sup>+9</sup>", ("Foxp3+9",)), ("SO<sub>4</sub><sup>-2</sup>", ("SO4-2", "SO4−2", "SO4^-2", "SO₄⁻²", "SO$_4^{-2}$")), ("PO4<sup>−3</sup>", ("PO4-3", "PO4⁻³")), ("Cr<sub>2</sub>O<sub>7</sub><sup>−2</sup>", ("Cr2O7-2", "Cr₂O₇⁻²")), ("5 g CO<sub>2</sub><sup>−1</sup>", ("5 g CO2-1", "5 g CO2^-1", "5 g CO₂⁻¹")), ("N2<sup>−4</sup>", ("N2-4",)),
      ("C60<sup>−1</sup>", ("C60-1",)), ("X2<sup>−1</sup>", ("X2-1",)), ("CD4⁺T", ("CD4^+T", "CD4$^+$T", "CD4^{+}T")), ("FLT3<sup>-ITD</sup>", ("FLT3-ITD", "FLT3^-ITD")), ("Sox2<sup>-GFP</sup>", ("Sox2-GFP",)))for q in qs])
@@ -1823,7 +1847,12 @@ tex("NOT_VERBATIM", *[(q, p) for q, p in (("$x \\leq y$", "x ≥ y"), ("$x \\leq
 tex("NOT_VERBATIM", *[(q, p) for q, p in (("$n = 10^6$", "n = 10<sup>7</sup>"), ("$n=10^6$", "n = 106"), ("$n = 106$", "n = 10<sup>6</sup>"), ("$3 \\times 10^6$", "3 × 10<sup>-6</sup>"))], note=NUMBER)
 tex("UNVERIFIABLE", ("$2^{n+1}$", "2<sup>n</sup>+1"), ("$2^{2^n}+1$", "2<sup>2<sup>n</sup>+1</sup>"), note=RAISED)
 rows("and money is not TeX", "VERBATIM", ("costs $5-$10 a day", "it costs $5-$10 a day"), ("costs $5 to $10 a day", "it costs $5 to $10 a day"), ("between $5 million and $10 million", "between $5 million and $10 million in all"))
-rows("nor does it lose its signs", "NOT_VERBATIM", ("costs $5-$10 a day", "it costs 5-10 a day"), ("costs $5 to $10 a day", "it costs $5 - $10 a day"))
+rows("nor does it lose its signs", "NOT_VERBATIM", ("costs $5-$10 a day", "it costs 5-10 a day"), ("costs $5 to $10 a day", "it costs $5 - $10 a day"), ("costs 5$-10$ a day", "it costs 5-10 a day"), ("costs 5$, 10$ a day", "it costs 5, 10 a day"), ("costs 5$/kg to 10$/kg a day", "it costs 5/kg to 10/kg a day"),
+     *[(f"costs $5{x}$kg a day", f"it costs 5{x}kg a day") for x in "/:+"], ("costs $1,250.50/$kg a day", "it costs 1,250.50/kg a day"))
+rows("money after its number is money too", "VERBATIM", *[(q, f"it {q} in all") for q in ("costs 5$-10$ a day", "costs 5$, 10$ a day", "costs 5$/kg to 10$/kg a day", "costs $5/$kg a day")])
+rows("and a formula beside a figure or a letter is one", "VERBATIM", ("a $3-$dimensional one", "it is a 3-dimensional one"), ("some $5+$ years of it", "some 5+ years of it"), ("the $n$th of", "the <i>n</i>th of it"), ("a rate of 2$x$ in", "a rate of 2<i>x</i> in it"), ("a rate of 5$^2$ in", "a rate of 5² in it"), ("a rate of 2\\(+1\\) in", "a rate of 2+1 in it"), ("a rate of 10$^{-6}$ in", "a rate of 10<sup>−6</sup> in it"), ("the $x/$y of", "the x/y of it"))
+rows("a bar, two bars and a bullet between two letters", "VERBATIM", *[(f"so ${a} \\{name} {b}$ is", f"and so {a}{s}{sign}{s}{b} is in it") for a, b in (("P(A", "B)"), ("a", "b"), ("x", "2")) for name, signs in (("mid", "|∣"), ("parallel", "∥‖"), ("nmid", "∤"), ("nparallel", "∦"), ("bullet", "•")) for sign in signs for s in (" ", "")])
+rows("and none is another", "NOT_VERBATIM", ("so $a \\mid b$ is", "and so a ∥ b is in it"), ("so $a \\nmid b$ is", "and so a ∣ b is in it"), ("so $a \\mid b$ is", "and so ab is in it"), ("so $a \\bullet b$ is", "and so a · b is in it"))
 
 SIGNED = [("H^+ + Cl^-", "H<sup>+</sup> + Cl<sup>−</sup>"), ("Na^+ = 5", "Na<sup>+</sup> = 5"), ("x^* = 5", "x<sup>*</sup> = 5"), ("x^\\pm = 5", "x<sup>±</sup> = 5"), ("a^{\\pm 1} = 5", "a<sup>±1</sup> = 5"), ("a^{+1} = 5", "a<sup>+1</sup> = 5"), ("(+x) = y", "(+x) = y"), ("[+x] = y", "[+x] = y"), ("\\{+x\\} = y", "{+x} = y"), ("f(x,+y) = z", "f(x,+y) = z"), ("x = +y", "x = +y"), ("x=+y", "x = +y"), ("x = -y", "x = −y"), ("x -5 = y", "x − 5 = y"), ("x- 5 = y", "x − 5 = y"), ("x-5 = y", "x − 5 = y"), ("x−5 = y", "x − 5 = y"),
           *[(f"{a} 5 < x", f"{b}5 &lt; x") for a, b in (("+", "+"), ("-", "−"), ("−", "−"), ("\\pm", "±"), ("\\mp", "∓"))], ("-5", "−5"), ("-x = y", "−x = y"), ("= 5", "= 5"), ("<5 = x", "&lt; 5 = x"), ("2 \\pi \\log n", "2π log n"), ("2 \\pi \\log |n|", "2π log |n|"), ("|V| \\log |V|", "|V| log |V|"), ("|V|\\log|V|", "|V| log |V|"), ("|\\log x| = 2", "|log x| = 2"), ("2|\\log x| = 2", "2|log x| = 2"), ("|a|+|\\log x|", "|a| + |log x|")]
@@ -1923,7 +1952,16 @@ rows("the words about it say which place is meant", "VERBATIM", *[(q, BOTH) for 
 rows("and so they do where it is the other", "UNVERIFIABLE", *[(q, BOTH) for q in ("$R_2$ was high", "$R^2$ was low", "R₂ was high, that R₂ was low", "$R^2$ was high, that $R^2$ was low", "that $R_2$ or $R^2$ is")], note=LEVEL)
 rows("and what stands before it alone", "UNVERIFIABLE", ("what was high is $R_2$", "it is so that what was high is R², and what was low is R₂, too"), note=LEVEL)
 rows("a quotation that is not there is no doubt for that", "NOT_VERBATIM", ("so $R_2$ was high and never low", "and so R² was high and more of it"), ("so $R_2$ was low", "and so R² was high and more of it"))
-rows("where one of its places has it so", "VERBATIM", *[(q, f"it was so that {a} was high, and {b} was high too") for a, b in (("R²", "R₂"), ("R₂", "R²"), ("R₂", "R2"), ("R2", "R₂")) for q in ("$R^2$ was high",)])
+rows("where one of its places has it so", "VERBATIM", *[("$R^2$ was high", f"it was so that {a} was high, and {b} was high too") for a, b in (("R²", "R₂"), ("R₂", "R²"), ("R²", "R2"), ("R2", "R²"), ("R2", "R2"))])
+rows("where one has it the other way and none has it so, what stands on the line settles nothing", "UNVERIFIABLE", *[("$R^2$ was high", f"it was so that {a} was high, and {b} was high too") for a, b in (("R₂", "R2"), ("R2", "R₂"), ("R₂", "R₂"))], note=LEVEL)
+TWICE = "The value of {} rose sharply today and fell. Also the value of {} rose sharply today and stayed"
+rows("all of the quotation says which place is meant, and not a few words of it", "VERBATIM", *[(f"value of {q} rose sharply today and {end}", TWICE.format(*(("R²", "R₂") if (q in ("$R^2$", "R²")) == (end == "fell") else ("R₂", "R²")))) for q in ("$R_2$", "$R^2$", "R₂", "R²") for end in ("fell", "stayed")])
+rows("and the other place is no help", "UNVERIFIABLE", *[(f"value of {q} rose sharply today and {end}", TWICE.format(*(("R₂", "R²") if (q in ("$R^2$", "R²")) == (end == "fell") else ("R²", "R₂")))) for q in ("$R_2$", "$R^2$", "R₂", "R²") for end in ("fell", "stayed")], note=LEVEL)
+rows("of two, each is right in another place", "UNVERIFIABLE", *[("so $x_1$ and $y^2$ were", f"for so {a} were, and so {b} were in it") for a, b in (("x₁ and y₂", "x¹ and y²"), ("x¹ and y²", "x₁ and y₂"), ("x₁ and y2", "x₁ and y₂"), ("x₁ and y₂", "x1 and y₂"))], note=LEVEL)
+rows("of two, both are right in one", "VERBATIM", *[("so $x_1$ and $y^2$ were", f"for so {a} were, and so {b} were in it") for a, b in (("x₁ and y₂", "x₁ and y²"), ("x₁ and y²", "x¹ and y₂"), ("x1 and y²", "x₁ and y₂"), ("x¹ and y²", "x₁ and y²"))])
+rows("a word is no place for the end of another", "UNVERIFIABLE", ("$x_2$ was", "the max₂ was, and x² was in it"), ("was $x_2$", "it was x₂b, and was x² in it"), ("$x_2$ was,", "the max₂ was, and x² was, and more"), ("($x_2$) was", "the max₂ was, and (x²) was in it"), note=LEVEL)
+rows("where it says one and not the other, the one is asked", "VERBATIM", ("so x2 and $y_3$ are", "and so x² and y₃ are in it"), ("so x2 and $y_3$ are", "and so x² and y3 are in it")); rows("and has it the other way", "UNVERIFIABLE", ("so x2 and $y_3$ are", "and so x² and y³ are in it"), note=LEVEL)
+case("no page is read for a quotation that says neither", D._at_another_height("so x2 was - and - y", None) is False)
 rows("a note mark left out beside it", "UNVERIFIABLE", *[(f"so $R_2$ was high in most of the people who were there", f"and so R² was high{m} in most of the people who were there") for m in ("<sup>[3]</sup>", '<sup><a href="#fn3">3</a></sup>', "[3]", "<sup>*</sup>", " <sup>*</sup> ")], *[("so $R^2$ of men was high", f"and so R₂ of men<sup>{m}</sup> was high in most") for m in ("a", "b")], note=LEVEL)
 rows("a times sign or a unit's flat power beside it", "UNVERIFIABLE", *[(f"so $N^x$ {x} $N_y$ was", "and so N<sub>x</sub> × N<sub>y</sub> was in it") for x in "x×"], ("so $σ^v$ = 185 km s-1 was", "and so σ<sub>v</sub> = 185 km s<sup>−1</sup> was in it"), ("so $σ^v$ = 185 km s⁻¹ was", "and so σ<sub>v</sub> = 185 km s<sup>−1</sup> was in it"), note=LEVEL)
 SPACED = "<math><msub><mi>χ</mi><mn>2</mn></msub><mo>(</mo><mi>D</mi><mi>R</mi><mo>)</mo></math>"
@@ -1937,14 +1975,76 @@ rows("a sign raised in a formula is no index", "VERBATIM", *[(f"so $x^{{+}}{y}$ 
 rows("in tags typed in capitals", "UNVERIFIABLE", ("so x<SUB>2</SUB> was", "and so x² was in it"), ("so x<SUP>2</SUP> was", "and so x₂ was in it"), note=LEVEL)
 rows("characters with a form of their own beside it", "UNVERIFIABLE", ("at 5 ℃ the x₂ was", "and at 5 °C the x² was in it"), ("at 5 °C the $x_2$ was", "and at 5 ℃ the x² was in it"), ("the 1⁄2 x² was", "and the ½ x₂ was in it"), note=LEVEL)
 rows("the hundredth of them is asked too", "UNVERIFIABLE", ("so " + "x^2 " * 99 + "y^2 was", "and so " + "x² " * 99 + "y₂ was in it"), note=LEVEL)
-rows("and no more than a hundred", "VERBATIM", ("so " + "x^2 " * 100 + "y^2 was", "and so " + "x² " * 100 + "y₂ was in it"))
+rows("and those after it", "UNVERIFIABLE", ("so " + "x^2 " * 300 + "y^2 was", "and so " + "x² " * 300 + "y₂ was in it"), note=LEVEL); rows("and all are right", "VERBATIM", ("so " + "x^2 " * 300 + "y^2 was", "and so " + "x² " * 300 + "y² was in it"))
+def kept(n, y): return "so " + "x^2 " * n + "y^2 was high[1] in most of the people who were there", "and so " + "x² " * n + f"{y} was high[1] in most[2] of the people who were there"      # one mark is kept and one left out, so it is not all in a row
+rows("however many there are, where one mark is kept and one left out", "UNVERIFIABLE", *[kept(n, "y₂") for n in (0, 1, 99, 100, 300)], note=LEVEL); rows("and are right", "VERBATIM", *[kept(n, "y²") for n in (0, 1, 99, 100, 300)], note=MARKS)
+rows("another place with nearly the same words says nothing of this one", "UNVERIFIABLE", ("so $R_2$ was as high as ever[1] in most of them", "and so R² was as high as ever[1] in most[2] of them; and yet R₂ was as high as never in it"), note=LEVEL)
+rows("nor does one with the same letter, where one mark is kept and another left out", "UNVERIFIABLE",
+     *[("the value[1] of $R_2$ rose sharply that day", f"for the value<sup>[1]</sup> of<sup>[2]</sup> R<sup>2</sup> rose sharply that day{more} too") for more in ("", ", and another R<sub>2</sub> rose sharply that day", ", and that of R<sub>2</sub> fell")], ("$R_2$[1] rose in all", "R<sup>2</sup><sup>[2]</sup><sup>[1]</sup> rose in all of them"),
+     ("all[1] of that $R_2$ rose in all", "for all<sup>[1]</sup> of<sup>[2]</sup> that R<sup>2</sup> rose in all, and what R<sub>2</sub> rolled"),
+     ("it is said that $R_2$ was as high as ever[1] in most of them", "it is said that R² was as high as ever[1] in most[2] of them; and it is said that R₂ was as high as never in it"),
+     *[(f"so $χ^2{q}$ was high[1] in most", f"and so {SPACED} was high<sup>[1]</sup> in<sup>[2]</sup> most of them") for q in ("(D R)", "(DR)")],
+     *[(f"it[1] was said that {q} rose in all of them", f"it<sup>[1]</sup> was<sup>[2]</sup> said that {q.replace('$R_2$', 'R<sup>2</sup>')} rose in all of them{more}") for q, more in (("all of that $R_2$", "; but of that R<sub>2</sub> rose in it"), ("$R_2$", ", and that x<sub>2</sub> rose in all of them"), ("$R_2$", ", and it was said that R<sub>2</sub> fell"))], note=LEVEL)
+rows("and it is right where the page has it so", "VERBATIM", ("the value[1] of $R^2$ rose sharply that day", "for the value<sup>[1]</sup> of<sup>[2]</sup> R<sup>2</sup> rose sharply that day too"),
+     ("the value[1] of $R_2$ rose sharply", "for the value<sup>[1]</sup> of<sup>[2]</sup> R<sub>2</sub> rose sharply, and R<sup>2</sup> fell"), ("the value[1] of all that $R_2$ rose", "for the value<sup>[1]</sup> of<sup>[2]</sup> all that R2 rose sharply, and R<sup>2</sup> fell"), note=MARKS)
+NOTE = '<sup><a href="#n{0}">{0}</a></sup>'
+rows("a mark on each side of it, one kept and one left out, and the letter elsewhere at the other height", "UNVERIFIABLE",
+     *[("so high[2] $H_{B}$ all of it", f"for so high<sup>[2]</sup> H<sup>B</sup>{m} all of it, and then <i>H</i><sub>B</sub> again") for m in ("<sup>[3]</sup>", NOTE.format(3), "[3]")], ("so was $y^3$[3] sharply", f"for so was{NOTE.format(2)} y<sub>3</sub>[3] sharply, and then <i>y</i><sup>3</sup> again"), note=LEVEL)
+MEN = f"<p>So 2 of R<sub>2</sub> men{NOTE.format(2)} of it all. And R<sup>2</sup> is another.</p>"      # what follows the mark follows the 2 that the quotation begins with
+rows("a mark that the quotation only seems to have is no part of what is asked", "UNVERIFIABLE", ("2 of R² men of it", MEN), note=LEVEL); rows("and the index is right as the page has it", "VERBATIM", ("2 of R₂ men of it", MEN), note=NOTES)
+rows("a mark that is the index's own figure is no index", "VERBATIM", ("so there^1 value α<sub>2</sub> in[3] y<sub>n</sub> was", f"for so there{NOTE.format(1)} value α<sub>2</sub>{NOTE.format(2)} in[3] <math><msub><mi>y</mi><mi>n</mi></msub></math> was too"), note=NOTES)
+rows("a function's name in a formula is a word of its own", "VERBATIM", ("so the log $x_2$ rose", "for so the log <i>x</i><sup>2</sup> rose, and so the <math><mi>log</mi><msub><mi>x</mi><mn>2</mn></msub></math> rose too"),
+     ("so the $x_2$ log n rose", "for so the <i>x</i><sup>2</sup> log <i>n</i> rose, and so the <math><msub><mi>x</mi><mn>2</mn></msub><mi>log</mi><mi>n</mi></math> rose too"))
+SAYS_SO = [("<title>The value of {} rose</title>", ("R<sup>2</sup>", "R²"), ("R<sub>2</sub>", "R₂")), ('<meta name="description" content="The value of {} rose">', ("R²", "R&sup2;"), ("R₂", "R&#8322;")), ('<meta property="og:title" content="The value of {} rose">', ("R²",), ("R₂",))]
+def in_head(quote, head, words="Other words"): return check(quote, words, head)
+for head, highs, lows in SAYS_SO:
+    for so, other, typed in ((highs, lows, ("$R^2$", "R²", "R<sup>2</sup>")), (lows, highs, ("$R_2$", "R₂", "R<sub>2</sub>"))):
+        for q in (f"value of {t} rose" for t in typed):
+            for x in so: c = in_head(q, head.format(x)); case(f"a title or a description has it so: {q!r}, {head.format(x)}", c.verdict == "VERBATIM", (c.verdict, c.unreadable))
+            for x in other: c = in_head(q, head.format(x)); case(f"and has it the other way: {q!r}, {head.format(x)}", c.verdict == "UNVERIFIABLE" and c.unreadable == D._SAID["level"], (c.verdict, c.unreadable))
+            c = in_head(q, head.format("R2")); case(f"and does not say: {q!r}, {head}", c.verdict == "VERBATIM", (c.verdict, c.unreadable))
+            for x, y, want in ((so[0], other[-1], "VERBATIM"), (other[0], so[-1], "VERBATIM"), ("R2", other[-1], "UNVERIFIABLE"), (other[0], "R2", "UNVERIFIABLE"), ("R2", so[-1], "VERBATIM")):
+                c = in_head(q, head.format(x), f"The value of {y} rose in all"); case(f"and the page has {y}: {q!r}, {head.format(x)}", c.verdict == want, (c.verdict, c.unreadable))
+    c = in_head("value of R2 rose", head.format(highs[0])); case(f"a quotation on the line is there: {head}", c.verdict == "VERBATIM", (c.verdict, c.unreadable))
+case("a page's text has no marks of what its title raises", D.strip_markup("<title>The value of R<sup>2</sup> and x<sub>1</sub></title>").strip() == "The value of R2 and x1", D.strip_markup("<title>The value of R<sup>2</sup> and x<sub>1</sub></title>"))
+text = D.strip_markup('<title>One</title><meta name="description" content="Two"><meta property="og:description" content="Three"><p>Four</p>'); case("nor a sign between its descriptions", text.split() == ["One", "Two", "Three", "Four"], text)
+c = in_head("value of R2 fell in all of them", "<title>The value of R<sup>2</sup> rose in all of them</title>"); case("nor have the words beside an accusation", c.verdict == "NOT_VERBATIM" and not D._MARKS.search(repr(D.citation_json(c))) and "r2 rose" in c.near_miss, (c.verdict, c.near_miss))
+rows("a mark after an index that a formula sets", "VERBATIM", *[(f"it[1] was {q} of all that", f"for it<sup>[1]</sup> was {f}{m} of all that too") for q, f in ((q, f"<math><msub><mi>{b}</mi>{i}</msub></math>") for q, b, i in (("$x_B$", "x", "<mi>B</mi>"), ("$β_2$", "β", "<mn>2</mn>"), ("$H_{10}$", "H", "<mn>10</mn>"))) for m in ("[2]",)], note=MARKS); rows("and one that is a link", "VERBATIM", ("it[1] was $β_2$ of all that", f"for it<sup>[1]</sup> was <math><msub><mi>β</mi><mn>2</mn></msub></math>{NOTE.format(2)} of all that too"), note=NOTES)
+rows("and with the index raised", "UNVERIFIABLE", *[(f"it[1] was {q} of all that", f"for it<sup>[1]</sup> was {f}{m} of all that too") for q, f in ((q, f"<math><msub><mi>{b}</mi>{i}</msub></math>") for q, b, i in (("$x^B$", "x", "<mi>B</mi>"), ("$β^2$", "β", "<mn>2</mn>"), ("$H^{10}$", "H", "<mn>10</mn>"))) for m in ("[2]", NOTE.format(2))], note=LEVEL)
+TWINS = [("the Δx² rose", "∆x{}"), ("the $\\sum x^2$ rose", "Σx{}"), ("the $\\prod x^2$ rose", "Πx{}"), ("the Hawaiʻi x² rose", "Hawai'i x{}"), ("the 5½ x² rose", "5 1/2 x{}"), ("the 1.5*10^6 x² rose", "1.5 × 10<sup>6</sup> x{}"), ("the 37 0C x² rose", "37 °C x{}"), ("the 37^oC x² rose", "37 °C x{}"), ("the R&sup2; x² rose", "R² x{}"), ("the Луна x² rose", "Луна́ x{}")]
+rows("a sign or a letter that has two characters stands before it", "VERBATIM", *[(q, f"for so the {p.format('<sup>2</sup>')} rose in all") for q, p in TWINS]); rows("and it is the other way", "UNVERIFIABLE", *[(q, f"for so the {p.format('<sub>2</sub>')} rose in all") for q, p in TWINS], note=LEVEL)
+rows("typed as HTML names it", "UNVERIFIABLE", ("the R&sup2; rose", "for so the R<sub>2</sub> rose in all"), ("the R&#8322; rose", "for so the R<sup>2</sup> rose in all"), note=LEVEL); rows("and the page has it so", "VERBATIM", ("the R&sup2; rose", "for so the R<sup>2</sup> rose in all"), ("the R&#8322; rose", "for so the R<sub>2</sub> rose in all"))
+def signed(n, y): return "so at 1.5*10^6 " + " ".join(f"a{k}b^2" for k in range(n)) + " $y^2$ was", "and so at 1.5 × 10<sup>6</sup> " + " ".join(f"a{k}b²" for k in range(n)) + f" {y} was in it"      # typed with a sign of its own, it is asked word by word
+rows("then its words are asked one by one, a hundred of them", "UNVERIFIABLE", signed(0, "y₂"), signed(98, "y₂"), note=LEVEL); rows("and are right", "VERBATIM", signed(0, "y²"), signed(98, "y²")); rows("and more than those are not told", "UNVERIFIABLE", signed(99, "y²"), signed(99, "y₂"), note=LEVEL)
+rows("a word that the page has nowhere says nothing", "VERBATIM", ("at 37^oC it rose", "so at 37 °C it rose in all")); rows("a word is asked as a whole one", "UNVERIFIABLE", ("at 37^oC the $x_2$ rose", "so at 37 °C the x² rose, and max<sub>2</sub> fell"), note=LEVEL)
+
+import random
+R, WORDS, NAMES = random.Random(20261224), "the value of all that rose sharply on day two was said to be high in most people who were there and it fell".split(), [(b, i) for b in ("R", "x", "T", "CO", "Ca", "α") for i in ("2", "3", "i", "max", "n", "0", "a", "B")]
+MADE = (("<sup>[{0}]</sup>", "[{0}]"), ('<sup><a href="#n{0}">{0}</a></sup>', "^{0}"), ('<sup><a href="#n{0}">[{0}]</a></sup>', "[{0}]"), ("[{0}]", "[{0}]"))
+def index(b, i, up): tag = "sub" if not up else "sup"; return R.choice((f"{b}<{tag}>{i}</{tag}>", f"<i>{b}</i><{tag}>{i}</{tag}>", f"<math><m{tag}><mi>{b}</mi><m{'n' if i.isdigit() else 'i'}>{i}</m{'n' if i.isdigit() else 'i'}></m{tag}></math>"))
+def typed(b, i, up): return R.choice((f"${b}{'_^'[up]}{{{i}}}$", f"{b}<{('sub', 'sup')[up]}>{i}</{('sub', 'sup')[up]}>"))
+wrong, doubted, asked = [], [], 0
+for _ in range(500):                                                           # a sentence of words, indices and note marks; a quotation of it leaves some marks out, and says one index the other way
+    page, said, names = [], [], R.sample(NAMES, 3)
+    for n in range(R.randint(5, 11)):
+        name = names.pop() + (R.random() < .5,) if names and R.random() < .35 else None
+        mark = R.choice(MADE) if R.random() < .6 else None; page.append((index(*name) if name else R.choice(WORDS)) + (mark[0].format(n + 1) if mark else "")); said.append((name or re.sub("<.*|[[].*", "", page[-1]), mark[1].format(n + 1) if mark and not (name and mark[1][0] == "^") and R.random() < .5 else ""))
+    heights = [k for k, (w, _) in enumerate(said) if isinstance(w, tuple)]
+    if not heights: continue
+    other = R.choice(heights); b, i, up = said[other][0]; asked += 1
+    html = f"<p>For {' '.join(page)} too.</p><p>And then {' '.join(R.sample(WORDS, 6))} {index(b, i, R.random() < .5)} again.</p>"
+    q, q2 = (" ".join((typed(*w[:2], w[2] ^ (k == flip)) if isinstance(w, tuple) else w) + m for k, (w, m) in enumerate(said)) for flip in (None, other))
+    if D.find_written(q2, html)[0] in D._FOUND: wrong.append((q2, html))
+    if D.find_written(q, html)[0] == "level": doubted.append((q, html))
+case(f"random sentences: none of {asked} passes with an index the other way", asked > 400 and not wrong, (asked, wrong[:2])); case("and none that is right is doubted for it", not doubted, doubted[:2])
 rows("and one kept beside it", "UNVERIFIABLE", ("so $R_2$ was high[3] in most", "and so R² was high[3] in most of them"), ("so $R_2$ was high^3 in most", "and so R² was high<sup>3</sup> in most of them"), note=LEVEL)
 rows("a mark raised in both", "VERBATIM", *[(f"most people{q} said so", f"and most people{m} said so to us") for q in ("^1", "$^1$", "¹", "<sup>1</sup>") for m in ("<sup>1</sup>", '<a href="#fn1">1</a>', "¹")])
 rows("signs that raise and lower nothing", "VERBATIM", *[(q, f"and so {D.html.escape(p)} is in it") for q, p in (("the max_length of it is", "the max_length of it"), ("the `max_length` of it is", "the max_length of it"), ("a ^ b is", "a ^ b"), ("a_ b^ is", "a_ b^"), ("so {x} is", "{x}"))])
 c = check("so $R_2$ was high", "so R<sup>2</sup> was high, and more of it"); case("it is said why, and nothing is accused", c.verdict == "UNVERIFIABLE" and c.unreadable == D._SAID["level"] and not c.near_miss, (c.verdict, c.unreadable, c.near_miss))
-for text, line, begins in (([("", "x² and y₂ of it")], "x2 and y2 of it", {1: "^", 8: "_"}), ([("", "x"), ("unclear", "2"), ("", " y"), ("low", "2"), ("", "z")], "x2 y2z", {1: "^", 4: "_"}), ([("", "a, b^{(-n)} (c) "), ("mark", "*"), ("", " d")], "a b n c d", {4: "^"}), ([("", "2 × 3^k")], "2 x 3k", {5: "^"}), ([("", "Straße^ﬁ")], "strassefi", {7: "^"}), ([], "", {})):
-    case(f"the words in a row, and what is raised of them: {text}", D._heights(text) == (line, begins), D._heights(text))
-case("the same with nothing between them", D._heights([("", "a, b^{(-n)} (c) "), ("low", "2"), ("", " d")], "") == ("abnc2d", {2: "^", 4: "_"}), D._heights([("", "a, b^{(-n)} (c) "), ("low", "2"), ("", " d")], ""))
+for text, line, under in (([("", "x² and y₂ of it")], "x2 and y2 of it", " ^      _      "), ([("", "x"), ("unclear", "2"), ("", " y"), ("low", "2"), ("", "z")], "x2 y2z", " ^  _ "), ([("", "a, b^{(-n)} (c) "), ("mark", "*"), ("", " d")], "a b n c d", "    ^    "), ([("", "2 × 3^k")], "2 x 3k", "     ^"), ([("", "Straße^ﬁ")], "strassefi", "       ^ "), ([], "", ""),
+                          ([("", "a"), ("low", "−1"), ("", " b")], "a 1 b", "  _  "), ([("", "x^* b")], "x b", "   "), ([("", "x^*"), ("low", "12")], "x 12", "  _ "), ([("", "x"), ("low", "12")], "x12", " _ "), ([("part", "2"), ("", "x")], "2x", "^ "), ([("", "a "), ("low", "\ufe70"), ("", " b")], "a b", "   ")):
+    case(f"the words in a row, and what is raised of them: {text}", D._heights(text) == (line, under), D._heights(text))
+case("the same with nothing between them", D._heights([("", "a, b^{(-n)} (c) "), ("low", "2"), ("", " d")], "") == ("abnc2d", "  ^ _ "), D._heights([("", "a, b^{(-n)} (c) "), ("low", "2"), ("", " d")], ""))
 # ---------------------------------------------------------------- a long page: folded in stretches, and read no more often than it must be
 CALM = "words of an ordinary page, and some more of them that a program reads. " * 2
 TURNS = ["2^(the number of words in all of the lists of them that a program reads + one)", "2^{the number of {words in all} of the lists of them that a program reads + one}", "2^(one (of the (many lists that it had) of them) and some more of the words of it + one)", "so 2^(n+1) of it",
@@ -2010,6 +2110,7 @@ for name, page, quote in [
     *[(name, REAL + a * 60 * K, "a sum of 2^n+1 cells") for name, a in (("sums", "2<sup>n+1</sup> "), ("sums in pieces", "2<sup>n</sup><sup>+1</sup>"), ("a sum's brackets never closed", "2^(n"), ("its braces never closed", "2^{n+"), ("raised signs", "x⁺⁻"))], ("brackets in a sum's", REAL + "2^(" + "(n)" * 60 * K, Q),
     ("an open power, and words", REAL + "2^(" + "words of it and more, " * 130 * K, Q), ("open powers, and words", REAL + "2^(words of an ordinary page and some more of them, " * 30 * K, Q),
     ("lowered where the quotation raises", REAL + "x₂ " * 100 * K, "x^2 " * 30 + "x^2"), ("lowered so, in tags", REAL + "x<sub>2</sub> " * 60 * K, "x^2 " * 30 + "x^2"), ("lowered so but at the end", REAL + "x₂ " * 100 * K + "x² " * K + "y₂", "x^2 " * 90 + "y^2"),
+    ("raised here and there, and all of the quotation", REAL + "".join("x₂ " if n == 10 * K else "x² " if int(n ** .5) ** 2 == n else "x2 " for n in range(60 * K)), "x² " * 25 * K),      # it stands there 35,000 times
     ("two halves and a gap", REAL + "10<sup>-</sup>" + " " * 500 * K + "x<sup>6</sup>", Q), ("first halves", REAL + "10<sup>-</sup> " * 30 * K + "<sup>6</sup>", Q), ("10 and a gap", REAL + ("10" + " " * K) * 500 + "x", Q),
     ("figures and gaps", REAL + ("5" + " " * K + "x") * 500, Q), ("a gap after 10", REAL + "10" + " " * 500 * K + "⁶x", Q), ("doubtful pieces", REAL + "US³ " * 60 * K, Q), ("doubtful powers", REAL + "2ⁿ " * 60 * K, Q),
     *[(name, REAL + b + a * 60 * K, Q) for name, b, a in (("links to notes", "", '1<a href="#n">1</a>'), ("open links to notes", "", '<a href="#n">1'), ("a link closed again and again", '<a href="#n">of a kind', "z</a>"), ("spans raised by class", "", '<span class="superscript">1'), ("spans raised by style", "", '1<span style="vertical-align: super">1</span>'), ("open spans", "", "<span>1"), ("closing spans", "", "1</span>"))],

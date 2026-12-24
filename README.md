@@ -351,7 +351,8 @@ In both cases, where the words are on the page and the quotation changes or cuts
 - A non-breaking hyphen, which language models often write; a true minus sign; primes; a dash with
   or without spaces; « » and »ja«, typed as other quotation marks.
 - One sign that has two characters: ∆ and Δ, ∼ and ~, ⋅ and ·. A degree sign set as a raised o or a
-  raised 0: `37<sup>o</sup>C` is 37 °C, and n° 5 is nº 5. Russian with or without its stress marks.
+  raised 0: `37<sup>o</sup>C` is 37 °C, and n° 5 is nº 5. So is one typed as an o, or as
+  a 0 after a space: "37 0C". Russian with or without its stress marks.
 - The signs that Markdown, HTML and TeX add to a quotation, where the page does not have them:
   `*E. coli*`, `**very**`, `` `print` ``, `[the UN](https://un.org)`, `<em>E. coli</em>`, `\$5`,
   `$3 \times 10^6$`, `CO$_2$`, `$^{14}$C`, `$R^2_{adj}$`, `\(CO_2\)`. A tag goes only with its partner:
@@ -377,8 +378,11 @@ through has to read the verdicts and not the exit status alone.
   does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
   `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
   minus sign: "10-pH" on `10<sup>−pH</sup>`.
-- An index told as a power, or a power as an index: `$R_2$` or R₂ where the page has R² wherever it has these words,
-  or "log^2 n" where it has log₂ n. Typed on the line, "R2" and "log2 n" are found on either.
+- An index told as a power, or a power as an index: `$R_2$` or R₂ where the page has R² with these words and R₂ nowhere
+  with them, or "log^2 n" where it has log₂ n. A place that sets it on the line, R2, settles nothing. Typed on the line,
+  "R2" and "log2 n" are found on either.
+- One sign between two numbers where the other side has two: "-1.2-0.3" on −1.2–−0.3 or on "-1.2--0.3", and "10--5",
+  which may be 10 to −5, on 10–5. In a range that goes up, two hyphens are a dash, as in LaTeX: "2--3 times" is 2–3 times.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
   on "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of
   5%", "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5.
@@ -472,8 +476,9 @@ report shows beside an accusation, are now the same in each run.
 - **A charge that the page's source sets before the index beside it,** `SO<sup>2−</sup><sub>4</sub>`, as Wikipedia's
   template for formulas does, is read in that order: "SO₄²⁻" is accused there.
 - **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as "km2"
-  is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). Where the quotation says which (`x^2`, `x_{2}`, x₂) the page is
-  asked, but not a page that sets it on the line itself, nor about an index that `<sub>` sets inside a power,
+  is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). Where the quotation says which (`x^2`, `x_{2}`, x₂), the page
+  is asked, and so are its title, its descriptions and the text of a PDF. A page that sets it only on the line, x2, cannot
+  say, and `$x_2$` passes there; nor is an index asked about that `<sub>` sets inside a power,
   `x<sup>n<sub>1</sub></sup>`. And an index of several parts is read in a row, `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes
   on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for a word lowered after a figure, k2<sub>off</sub>,
   where k2off passes.
@@ -488,8 +493,8 @@ report shows beside an accusation, are now the same in each run.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
   words more often than that can be accused.
 - **Letter case is not compared, nor the kind of quotation mark,** nor how many stand side by side. "10 mW" passes on
-  a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double one, or
-  the two signs of a sum, ∑ and Σ, or of a product.
+  a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double one,
+  except between two numbers (point 4), or the two signs of a sum, ∑ and Σ, or of a product.
 - **Text that the page strikes out or hides** (`<del>`, a style sheet, a `<template>`) is read as text.
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote
   whole sentences.
