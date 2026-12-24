@@ -70,7 +70,7 @@ DOUBT = "it may be a note mark, or part of the number or the name"
 INSIDE = "only inside a longer word or number"
 JOINED = "where one word ends and the next begins, the page does not say"
 UNREAD = "this program cannot read it"
-RAISED = "the page raises a fraction or a letter after a number, and does not say whether it is a part of that number"
+RAISED = "the page raises a fraction, a letter or two figures after a number, and does not say whether that is a part of the number"
 SUM = "or what is raised is not told the same way (2^(n+1) and 2^n + 1)"
 TIED = "a hyphen, a dash, a slash, a comma, an apostrophe or a sign (5%, $5, -5) stands right beside them"
 
@@ -386,6 +386,80 @@ rows("a mark that is not the page's", "NOT_VERBATIM", *[(f"A binds PKR{n} while 
 rows("nor is a part of one", "NOT_VERBATIM", ("A binds PKR19,29 while B binds RNA3", TWO), ("9 while B binds RNA", TWO), note=INSIDE)
 rows("a mark kept in a number is another number", "NOT_VERBATIM", ("in 20193 there were 5", f"in 2019{linked(3)} there were 5{linked(4)} of it"), ("in 2019 there were 54", f"in 2019{linked(3)} there were 5{linked(4)} of it"))
 rows("nor is a power left flat for the sake of a mark", "NOT_VERBATIM", ("about 106 cells were in it", f"about 10<sup>6</sup> cells were in it{linked(7)}"), ("for PKR7 about 106 cells", f"for PKR{linked(7)} about 10<sup>6</sup> cells"), note=NUMBER)
+# ---------------------------------------------------------------- several marks side by side, and a mark after the sentence's sign
+def note(n, shown="{}"): return f'<sup><a href="#n{n}">{shown.format(n)}</a></sup>'
+BOTH = f"the rise of socialism{note(4, '[{}]')}{note(5, '[{}]')} and of it{note(6, '[{}]')} in Europe"
+rows("some of two marks side by side", "VERBATIM", *[(f"of socialism{m} and of it in", BOTH) for m in ("", "[4]", "[5]", "[4][5]")], note=NOTES)
+BARE = f"the rise of socialism{note(4)}{note(5)} and of it{note(6)} in Europe"
+rows("and where they are bare figures", "VERBATIM", *[(f"of socialism{m} and of it", BARE) for m in ("", "4", "45")], note=NOTES)
+rows("a mark that is not the page's, beside another", "NOT_VERBATIM", *[(f"of socialism{m} and of it", BARE) for m in ("46", "54", "456", "4 5")])
+COMMA = ('<sup class="reference">,</sup>', "<sup>,</sup>", "<sup>, </sup>")
+rows("the raised comma between two marks goes with them, and not with a comma of the text", "VERBATIM",
+     *[(q, f"contre le socialisme{note(4, '[{}]')}{comma}{note(5, '[{}]')}{after} remet en cause l'individualisme{note(6, '[{}]')} et") for comma in COMMA for q, after in (
+         ("contre le socialisme, et remet en cause", ", et"), ("contre le socialisme[4], et remet en cause", ", et"), ("contre le socialisme et remet en cause", " et"), ("contre le socialisme. Et remet en cause", ". Et"),
+         (f"contre le socialisme[4],{' ' * (', ' in comma)}[5], et remet en cause l'individualisme et", ", et"), (f"contre le socialisme[4],{' ' * (', ' in comma)}[5] et remet en cause l'individualisme et", " et"))], note=NOTES)
+rows("nor is it one where the text has none", "NOT_VERBATIM", *[("contre le socialisme, et remet en cause", f"contre le socialisme{note(4, '[{}]')}{comma}{note(5, '[{}]')} et remet en cause{note(6, '[{}]')} de") for comma in COMMA])
+rows("bare figures with a comma of their own", "VERBATIM", *[(f"of socialism{m} and of it", f"the rise of socialism{note(4)}{comma}{note(5)} and of it{note(6)} in") for comma in COMMA for m in ("", "4", f"4,{' ' * (', ' in comma)}5")], note=NOTES)
+rows("a star that stays, and one that goes", "VERBATIM", ("of men* and women of it", f"rise of men<sup>*</sup> and women<sup>†</sup> of it"), ("of men* of it and", "rise of men<sup>*</sup> of it<sup>†</sup> and"), note=MARKS)
+rows("a quotation that seems to begin at the mark it leaves out", "VERBATIM", *[(q, f"of {q}{note(n)}{after} it was") for q, n in (("2 men", 2), ("2 men", 12), ("2, 3 men", 2), ("12% of men", 12), ("2^k men", 2), ("2/3 of men", 2), ("2-fold men", 2)) for after in (", and", ". And", " and", " (and", "; and")], note=NOTES)
+rows("or that ends at one it has elsewhere", "VERBATIM", (f"in 2 US men", f"in 2 US{note(2)} men"), ("2 US men, 2012", f"the 2 US{note(2)} men, 2012{note(2)} in all"), note=NOTES)
+rows("and where the page does not call it a note", "UNVERIFIABLE", *[(q, f"of {q}<sup>{n}</sup>{after} it was") for q, n in (("2 men", 2), ("2, 3 men", 2), ("12% of men", 12), ("2^k men", 12)) for after in (", and", ". And", " and")], note=DOUBT)
+rows("a letter", "VERBATIM", ("a, b men", "of a, b men<sup>a</sup>, and"), ("a (b) men", "of a (b) men<sup>a</sup>. and"), note=MARKS)
+rows("a mark that the quotation seems to keep, before another", "UNVERIFIABLE", ("2 in US said so", "2 in US<sup>2</sup><sup>*</sup> said so"), note=DOUBT)
+
+# "It rose to 3.<sup>2</sup> Then it fell" is told flat as 3.2, and the page says 3
+AFTER = [f"{{}}{sign}{mark}" for sign in ".,:·" for mark in (note(4), '<sup class="reference">4</sup>', "<sup>4</sup>", "⁴")]
+for number in ("3", "2019", "1,000", "3.5", "$5", "10"):
+    for made in AFTER:
+        page, sign = f"so it rose to {made.format(number)} Then it fell", made[2]
+        rows("a note's figure after a number and its sign is no part of it", "NOT_VERBATIM", (f"rose to {number}{sign}4 Then", page), (f"rose to {number}{sign}4", page), note=NUMBER)
+        rows("the number without it", "VERBATIM", (f"rose to {number}{sign} Then it", page), (f"rose to {number}{sign}", page), (f"rose to {number}", page), note=NOTES if "href" in made or "class" in made else MARKS)
+        rows("as it is set", "VERBATIM", *[(f"rose to {number}{sign}{typed} Then it", page) for typed in ("⁴", "^4", "$^{4}$", "<sup>4</sup>")])
+rows("nor are several", "NOT_VERBATIM", *[(f"rose to 3.{told} Then", f"so it rose to 3.{high} Then it") for told, high in (
+    ("45", note(45)), ("4,5", '<sup><a href="#n4">4</a>,<a href="#n5">5</a></sup>'), ("45", note(4) + note(5)), ("4,5", note(4) + "<sup>,</sup>" + note(5)), ("4–6", "<sup>4–6</sup>"), ("45", "⁴⁵"), ("123", "<sup>123</sup>"), ("123", "¹²³"))], note=NUMBER)
+rows("nor where its sign is raised as well", "NOT_VERBATIM", *[(f"rose to 5{sign}4 and", f"it rose to 5{high.format(sign)} and then") for sign in ".,:·" for high in (
+    "<sup>{}4</sup>", '<sup class="note">{}4</sup>', "<sup>{}</sup><sup>4</sup>", "<sup>{}</sup>" + note(4))], note=NUMBER)
+SIGNS = (",", ".", ":", ";", "·", "-", "–", "−", "/", "&amp;", ", ", " ")
+rows("a raised sign between two notes goes with them", "VERBATIM", *[(f"in {base} there were", f"in {base}{note(3)}<sup>{sign}</sup>{note(6)} there were{note(7)} of") for base in ("men", "2019", "HeLa", "CD4", "5%") for sign in SIGNS], note=NOTES)
+rows("and where the first may be a power", "UNVERIFIABLE", *[(f"in {base} there were", f"in {base}{note(3)}<sup>{sign}</sup>{note(6)} there were{note(7)} of") for base in ("5 km", "10") for sign in SIGNS], note=DOUBT)
+rows("and none of them stays without the other", "NOT_VERBATIM", *[(f"in 2019{sign}6 there were", f"in 2019{note(3)}<sup>{sign}</sup>{note(6)} there were{note(7)} of") for sign in ".,:-–−/"])
+# And after a power whose brackets the page or the writer has: 2^(n+1).<sup>7</sup> is no 2^(n+1.7), nor 2^(n+1)<sup>7</sup> 2^(n+17).
+POWERS = [(f"{base}^({power}{{}}", f"{base}<sup>{open}{power}{shut}</sup>" if open != "^" else f"{base}^({power})") for base, power in (("2", "n+1"), ("x", "2/3"), ("e", "-kt+1"), ("10", "k-2"), ("2", "2^n+1")) for open, shut in (("", ""), ("(", ")"), ("^", ""))]
+for typed, page in POWERS:
+    for mark in (note(7), "<sup>7</sup>", "⁷"):
+        rows("a note's figure after a power in brackets is no part of it", "NOT_VERBATIM", (f"is {typed.format('.7)')} Then", f"so it is {page}.{mark} Then of it"), (f"is {typed.format('7)')} Then", f"so it is {page}{mark} Then of it"), note=NUMBER)
+        rows("as it is set", "VERBATIM", *[(f"is {typed.format(')')}{sign}{seven} Then", f"so it is {page}{sign}{mark} Then of it") for sign in ("", ".", ",") for seven in ("⁷", "^7")])
+        rows("and without it", "VERBATIM", *[(f"is {typed.format(')')}{sign} Then", f"so it is {page}{sign}{mark} Then of it") for sign in (".", ",")], note=NOTES if "href" in mark else MARKS)
+for typed, page in (("2^(2^(n+1))", "2^(2^(n+1))"), ("2^{n+1}", "2^{n+1}"), ("2^(n+1)", "2^{n+1}"), ("2^{n+1}", "2<sup>n+1</sup>"), ("x^{2/3}", "x^{2/3}")):
+    rows("in braces, or one in another", "VERBATIM", *[(f"is {typed}{sign}{seven} Then", f"so it is {page}{sign}{mark} Then of it") for sign in ("", ".") for seven in ("⁷", "^7") for mark in (note(7), "⁷")])
+rows("one bracket in another", "NOT_VERBATIM", ("is 2^(n+1.7) Then", f"so it is 2^{{(n+1)}}.{note(7)} Then"), ("is 2^(2^(n+1.7)) Then", f"so it is 2^(2^(n+1)).{note(7)} Then"), ("is 2^(n+17) Then", f"so it is 2^{{(n+1)}}{note(7)} Then"), note=NUMBER)
+rows("a charge after a power in brackets is a charge", "UNVERIFIABLE", ("of (SO4)2", "it is x^(2) of (SO<sub>4</sub>)<sup>2−</sup> and"), ("(SO4)2", "it is x^(2)(SO<sub>4</sub>)<sup>2−</sup> and"), ("(SO4)2", "it is x^(2)(SO4)<sup>2−</sup> and"), ("(SO4)2", "it is x^{2}(SO4)<sup>2−</sup> and"), ("of (SO4)2", "it is x^(2) of (SO4)<sup>2−</sup> and"), ("of (SO4)2", "it is x^{2} of (SO4)<sup>2−</sup> and"), note=TIED)
+rows("a 7 on the line is not raised", "NOT_VERBATIM", *[(f"is 2^({power})⁷ of", f"it is 2<sup>{power}</sup>7 of it") for power in ("n+1", "n+2", "n+10")], note=NUMBER)
+rows("nor is a number on the line", "NOT_VERBATIM", ("is 2^(n+17) of", "it is 2<sup>(n+1)</sup>7 of it"), ("is 2^(n+17) of", "it is 2<sup>n+1</sup>7 of it"), ("is 2^(n+17) of", "it is 2^(n+1)7 of it"), ("is x23 of", "it is x<sup>2</sup>3 of it"), ("is 2^(n+1.7) of", "it is 2<sup>n+1</sup>.7 of it"), note=NUMBER)
+rows("a product of two powers, as TeX has it", "VERBATIM", ("is $2^{3}4^{5}$ of", "it is 2<sup>3</sup>4<sup>5</sup> of it"), ("is $n^{2}2^{n}$ of", "it is n<sup>2</sup>2<sup>n</sup> of it"), ("is $2^{n}3^{k}$ of", "it is 2<sup>n</sup>3<sup>k</sup> of it"), ("is 2^(n+1)7 of", "it is 2<sup>n+1</sup>7 of it"), ("is x^{2}3 of", "it is x<sup>2</sup>3 of it"), ("is 10^{6}.5 of", "it is 10<sup>6</sup>.5 of it"), ("is (x^{2},3) of", "it is (x<sup>2</sup>,3) of it"))
+rows("a bracket that is no power's", "VERBATIM", *[(f"of (n+1){sign}{seven} Then", f"it is of (n+1){sign}{mark} Then") for sign in ("", ".") for seven in ("⁷", "7", "^7") for mark in (note(7), "⁷")])
+rows("a raised figure with its point is one number with its ten", "NOT_VERBATIM", ("so it is 10", "so it is 10<sup>.5</sup> of it"), ("so it is 10", "so it is 10<sup>-.5</sup> of it"), ("it is 2", "so it is 2<sup>.25n</sup> of it"), note=NUMBER)
+rows("and is not cut", "NOT_VERBATIM", (".5 of it", "so it is 10<sup>.5</sup> of it"), ("5 of it", "so it is 10<sup>,5</sup> of it"), (",5 of it", "so it is 10<sup>,5</sup> of it"), note=INSIDE)
+rows("each raised figure, and one in a ring", "VERBATIM", *[(f"rose to 3.{typed} Then", f"so it rose to 3.{page} Then it") for n, high in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹") for typed in (high, f"^{n}") for page in (high, f"<sup>{n}</sup>", note(n))], ("rose to 3.② Then", "so it rose to 3.② Then it"), ("rose to 3.② Then", "so it rose to 3.<sup>2</sup> Then it"))
+rows("nor is that part of the number", "NOT_VERBATIM", *[(f"rose to 3.{n} Then", f"so it rose to 3.{page} Then it") for n, page in ((2, "②"), (2, "²"), (1, "¹"), (3, "³"), (0, "⁰"), (9, "⁹"))], note=NUMBER)
+rows("a lowered figure after a point is on the line", "VERBATIM", ("rose to 10.6 Then", "so it rose to 10.<sub>6</sub> Then it"), ("costs $5.99 on", "it costs $5.<sub>99</sub> on"), ("costs $5.99 on", "it costs $5<sub>.99</sub> on"))
+rows("a sign on the line between two notes is the text's", "VERBATIM", ("of socialism. He said", f"rise of socialism{note(3)}. {note(6)}He said so"), ("of socialism (and of", f"rise of socialism{note(3)} ({note(6)}and of it)"), note=NOTES)
+rows("a raised sign after one note alone is no note, nor a raised word between two", "NOT_VERBATIM", ("CD4 cells were", f"of CD4{note(3)}<sup>+</sup> cells were"), ("CD4 cells were", f"of CD4<sup>+</sup>{note(3)} cells were"), ("in x there", f"so in x{note(3)}<sup>n</sup>{note(9)} there were"))
+rows("and what is no sign between two notes is no note", "UNVERIFIABLE", ("in 10 there", f"so in 10{note(3)}<sup>6</sup>{note(9)} there were"), note=DOUBT)
+rows("a word before the sign", "VERBATIM", ("so it rose.4 Then it", f"so it rose.{note(4)} Then it fell"), ("so it rose,4 and", "so it rose,⁴ and then"), ("5 ft.2 of it", "about 5 ft.<sup>2</sup> of it"))
+rows("cut at the mark", "NOT_VERBATIM", ("4 Then it fell", f"it rose to 3.{note(4)} Then it fell"), ("4 people fell", f"it rose to 3.{note(4)} people fell"), note=INSIDE)
+on = lambda pairs: [(q, f"for it costs {page} on Monday it") for q, page in pairs]
+rows("cents and minutes raised with their point, or before the currency's sign", "VERBATIM", *on((("costs $5.99 on", "$5<sup>.99</sup>"), ("costs $1,005.99 on", "$1,005<sup>.99</sup>"), ("costs $5.995 on", "$5<sup>.995</sup>"), ("costs $5.9 on", "$5<sup>.9</sup>"), ("costs € 5,99 on", "€ 5<sup>,99</sup>"), ("at 10:30 on", "at 10<sup>:30</sup>"), ("at 9:30 on", "at 9<sup>:30</sup>"),
+    ("costs 5,99 € on", "5,<sup>99</sup> €"), ("costs 5,99€ on", "5,<sup>99</sup>€"), ("costs 5,99 € on", "5<sup>,99</sup> €"), ("costs 5,99 € on", "5,⁹⁹ €"))))
+rows("their point on the line: they may be a note", "UNVERIFIABLE", *on((q, page.format(high)) for q, page in (("costs $5.99 on", "$5.{}"), ("costs $15.99 on", "$15.{}"), ("costs $1,005.99 on", "$1,005.{}"), ("costs € 5,99 on", "€ 5,{}"), ("at 10:99 on", "at 10:{}"), ("at 9:99 on", "at 9:{}")) for high in ("<sup>99</sup>", "⁹⁹")), note=RAISED)
+rows("as they are set, and without them", "VERBATIM", *on((q, page.format(high)) for q, page in (("costs $5.⁹⁹ on", "$5.{}"), ("costs $5.^99 on", "$5.{}"), ("at 10:⁹⁹ on", "at 10:{}")) for high in ("<sup>99</sup>", "⁹⁹")))
+rows("but no mark after a price, and no figure of three", "NOT_VERBATIM", *[(q, f"for it costs {page} on Monday it") for q, page in (
+    ("costs $5.12 on", "$5." + note(12)), ("costs $5.4 on", "$5.<sup>4</sup>"), ("costs $5.123 on", "$5.<sup>123</sup>"), ("costs $5.123 on", "$5.¹²³"), ("costs $599 on", "$5<sup>99</sup>"), ("costs $3.59 on", "$3.5<sup>9</sup>"), ("costs 599 € on", "5<sup>99</sup> €"),
+    ("costs 5.99 on", "5.<sup>99</sup>"), ("in 2019,12 €5", "in 2019,<sup>12</sup> €5"), ("in 2019,12 € 5", "in 2019,<sup>12</sup> € 5"), ("costs 5,9 € on", "5,<sup>9</sup> €"), ("at 10:3 on", "at 10:<sup>3</sup>"), ("at 10:30 on", "at 10:" + note(30)), ("in 2019:12 on", "in 2019:<sup>12</sup>"), ("in 2019:12 on", "in 2019<sup>:12</sup>"), ("at 3.10:30 on", "at 3.10:<sup>30</sup>"), ("at 3.10:30 on", "at 3.10<sup>:30</sup>"), ("costs 5.99 on", "5<sup>.99</sup>"), ("at 10:3 on", "at 10<sup>:3</sup>"), ("at 10:305 on", "at 10<sup>:305</sup>"))], note=NUMBER)
+rows("nor is a note that the page calls one, with its point", "NOT_VERBATIM", *on((q, f"{base}{mark.format(more)}") for q, base, more in (("costs $5.12 on", "$5", ".12"), ("costs $5,4 on", "$5", ",4"), ("costs 10:30 on", "10", ":30")) for mark in ('<sup><a href="#n4">{}</a></sup>', '<sup class="reference">{}</sup>')), note=NUMBER)
+rows("a footnote's own number with its point", "NOT_VERBATIM", *[(f"1{sign}25 patients were", f"</p><p>{mark}25 patients were in it") for sign in ".:," for mark in (f"<sup>1{sign}</sup>", f'<sup><a href="#a">1{sign}</a></sup>')], )
+rows("nor where the point is on the line", "NOT_VERBATIM", ("1.25 patients were", "</p><p><sup>1</sup>.25 patients were in it"), note=NUMBER)
+rows("and what it is a note of", "VERBATIM", *[(q, "</p><p><sup>1.</sup>25 patients were in it") for q in ("25 patients were", "1. 25 patients were", "1. 25 patients were in it")])
 # ---------------------------------------------------------------- a letter with a mark on it is a letter
 rows("a word cut at a letter that carries a mark, or the mark cut from it", "NOT_VERBATIM",
      ("able to walk again", "he was un\u0338able to walk again"), ("the mean x", "the mean x\u0304 of it"),
@@ -617,6 +691,7 @@ rows("a power of factors that a space parts", "VERBATIM", *[(q, f"it is about {h
 rows("is not the power of the first of them", "UNVERIFIABLE", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2^n log n", "2<sup>n log n</sup>"), ("2ⁿ log n", "2<sup>n log n</sup>"), ("$2^n \\log n$", "2<sup>n log n</sup>"), ("2<sup>n</sup> log n", "2<sup>n log n</sup>"), ("2^(n log n)", "2<sup>n</sup> log n"), ("2^(n log n)", "2ⁿ log n"), ("$2^{n \\log n}$", "2<sup>n</sup> log n"), ("10^(6 log n)", "10<sup>6</sup> log n"), ("10⁶ log n", "10<sup>6 log n</sup>"),
      ("x^2 log n", "x<sup>2 log n</sup>"), ("x^(2 log n)", "x² log n"), ("e^-k t", "e<sup>−k t</sup>"), ("e^(-k t)", "e<sup>−k</sup> t"), ("5^n k", "5<sup>n k</sup>"), ("10^3 n", "10<sup>3 n</sup>"), ("2^n m k", "2<sup>n m k</sup>"), ("2^2n m", "2<sup>2n m</sup>"), ("2^n 2m", "2<sup>n 2m</sup>"), ("2^(n 2m)", "2<sup>n</sup> 2m"), ("2^(n log₂ (m))", "2<sup>n</sup> log<sub>2</sub> (m)"), ("2^x1 x2", "2<sup>x<sub>1</sub> x<sub>2</sub></sup>"), ("2^f(n) m", "2<sup>f(n) m</sup>"), ("2^(f(n) m)", "2<sup>f(n)</sup> m"), ("2^(n m) k", "2<sup>n m k</sup>"), ("2log n", "2<sup>log n</sup>"), ("e^2 x dx", "e<sup>2 x</sup> dx"), ("e^(2 x) dx", "e<sup>2</sup> x dx"),
      ("2^(n log n + 1)", "2<sup>n</sup> log n + 1"), ("2^(n log n + 1)", "2<sup>n log n</sup> + 1"), ("2^n log n + 1", "2<sup>n log n + 1</sup>"), ("2^(n log n) + 1", "2<sup>n log n + 1</sup>"), ("2^n log n+1", "2<sup>n log n + 1</sup>"), *[(f"2^n {f} x", f"2<sup>n {f} x</sup>") for f in FUNCTIONS_9])], note=SUM)
+rows("nor two powers deep", "UNVERIFIABLE", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("10^10^n k", "10<sup>10<sup>n k</sup></sup>"), ("10^(10^n) k", "10<sup>10<sup>n k</sup></sup>"), ("2^2^n log n", "2<sup>2<sup>n log n</sup></sup>"), ("2^(2^(n log n))", "2<sup>2<sup>n</sup></sup> log n"))], note=SUM)
 rows("nor is it one set flat, or another", "NOT_VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("2n log n", "2<sup>n log n</sup>"), ("106 log n", "10<sup>6 log n</sup>"), ("10", "10<sup>6 log n</sup>"), ("2", "2<sup>n log n</sup>"))], note=NUMBER)
 rows("nor does it stop inside", "UNVERIFIABLE", *[(q, f"it is about {h} cells in all") for q, h in (("it is about 2^n", "2<sup>n log n</sup>"), ("it is about 10^6", "10<sup>6 log n</sup>"))], note=TIED); rows("the same, after a space of its own", "UNVERIFIABLE", ("it is about 2^n log", "it is about 2<sup>n log n</sup> cells in all"), note=SUM)
 rows("no factors: words that a tag closed too late has raised, and what stands in brackets", "VERBATIM", *[(f"is about {q} cells in", f"it is about {h} cells in all") for q, h in (("10⁶ of the", "10<sup>6 of the</sup>"), ("the 5th century", "the 5<sup>th century</sup>"), ("Ve siècle", "V<sup>e siècle</sup>"), ("5 m2 of land", "5 m<sup>2 of land</sup>"), ("5 m2 in 2019", "5 m<sup>2 in 2019</sup>"), ("10^the word 5", "10<sup>the word 5</sup>"), ("10^6 to n", "10<sup>6 to n</sup>"), ("2^O(n log n)", "2<sup>O(n log n)</sup>"), ("2^{O(n log n)}", "2<sup>O(n log n)</sup>"), ("2^(O(n log n))", "2<sup>O(n log n)</sup>"), ("x^f(n m)", "x<sup>f(n m)</sup>"), ("nations^(2 3)", "nations<sup>2 3</sup>"), ("nations2 3", "nations<sup>2 3</sup>"))])
@@ -1080,6 +1155,17 @@ rows("and inside a word it may", "UNVERIFIABLE", ("able to walk", "<em>un</em><!
 PIECES = [("10^12", "10<sup>1</sup><sup>2</sup>"), ("10^12", "10 <sup>1</sup><sup>2</sup>"), ("10^123", "10<sup>1</sup><sup>2</sup><sup>3</sup>"), ("10^-12", "10<sup>−</sup><sup>1</sup><sup>2</sup>"), ("10^-12", "10<sup>−1</sup><sup>2</sup>"), ("10^-6", "10 <sup>−</sup><sup>6</sup>"), ("10^2.5", "10<sup>2</sup><sup>.</sup><sup>5</sup>"),
           ("10^2.55", "10<sup>2</sup><sup>.</sup><sup>5</sup><sup>5</sup>"), ("10^12.5", "10<sup>1</sup><sup>2</sup><sup>.</sup><sup>5</sup>"), ("3 1/2", "3<sup>1</sup><sup>/</sup><sup>2</sup>"), ("3 11/2", "3<sup>1</sup><sup>1</sup><sup>/</sup><sup>2</sup>"), ("3 1/2", "3<sup>1</sup><sup>/2</sup>"), ("3 1/2", "3<sup>1/</sup><sup>2</sup>"), ("3 1/16", "3<sup>1</sup><sup>/</sup><sup>16</sup>"), ("10^2.5", "10<sup>2</sup><sup>.5</sup>"), ("2^2n", "2<sup>2</sup><sup>n</sup>"), ("s-1", "s<sup>–</sup><sup>1</sup>"), ("5 W m-12", "5 W m<sup>−1</sup><sup>2</sup>"), ("210Po", "<sup>2</sup><sup>1</sup><sup>0</sup>Po"),
           ("210Po", "<sup>21</sup><sup>0</sup>Po"), ("C12H22O", "C<sub>1</sub><sub>2</sub>H<sub>2</sub><sub>2</sub>O"), ("log10 5", "log<sub>1</sub><sub>0</sub> 5"), ("5_12", "5<sub>1</sub><sub>2</sub>"), ("20th", "20<sup>t</sup><sup>h</sup>"), ("Fe2+", "Fe<sup>2</sup><sup>+</sup>"), ("SO42-", "SO<sub>4</sub><sup>2</sup><sup>−</sup>")]
+rows("a fraction raised piece by piece is one", "VERBATIM", ("about 3 11/16 inches", "it is about 3<sup>1</sup><sup>1</sup><sup>/</sup><sup>1</sup><sup>6</sup> inches"), ("about 3 1/16 inches", "it is about 3<sup>1</sup><sup>/</sup><sup>1</sup><sup>6</sup> inches"), ("about 2^(n+1) of", "it is about 2<sup>n</sup><sup>+</sup><sup>1</sup> of"))
+rows("a run of pieces is what its first one is", "UNVERIFIABLE", ("so men of", "so men<sup>4</sup><sup>*</sup><sup>*</sup> of it"), note=DOUBT)
+SUMS = [(f"{b}^({e})", f"{b}{h}") for b, e, h in (("2", "n+1", "<sup>n+1</sup>"), ("2", "n+1", "<sup>(n+1)</sup>"), ("2", "n+1", "^(n+1)"), ("2", "n+1", "^{n+1}"), ("10", "2/3", "<sup>2/3</sup>"), ("x", "2/3", "<sup>2/3</sup>"), ("x", "2/3", "^{2/3}"))]
+for typed, page in SUMS:
+    rows("a figure beside a power that is a sum is no part of it", "NOT_VERBATIM", (f"about {typed[:-1]}7) of", f"it is about {page}<sup>7</sup> of"), (f"about {typed[:-1]}12) of", f"it is about {page}<sup>1</sup><sup>2</sup> of"), note=NUMBER)
+    rows("as it is set", "VERBATIM", *[(f"about {typed}{seven} of", f"it is about {page}<sup>7</sup> of") for seven in ("⁷", "^7")], (f"about {typed}^12 of", f"it is about {page}<sup>1</sup><sup>2</sup> of"))
+    rows("and without it nobody can say", "UNVERIFIABLE", (f"about {typed} of", f"it is about {page}<sup>7</sup> of"), note=DOUBT)
+TOWER = "10<sup>10<sup>6</sup></sup>"                                              # 10^10^6 is a whole power: a figure raised after it is no figure of its 6
+rows("nor does a figure go on from a power of a power", "NOT_VERBATIM", *[(f"about {q} of it", f"about {TOWER}{h} of it") for h, qs in (("<sup>7</sup>", ("10^10^67", "10^(10^67)", "$10^{10^{67}}$")), ("<sup>1</sup><sup>2</sup>", ("10^10^612", "10^(10^612)"))) for q in qs], note=NUMBER)
+rows("as it is set", "VERBATIM", ("about 10^10^6⁷ of it", f"about {TOWER}<sup>7</sup> of it"), ("about 10^10^6¹² of it", f"about {TOWER}<sup>1</sup><sup>2</sup> of it"), ("about 10^(10^67) of it", "about 10<sup>10<sup>67</sup></sup> of it"))
+rows("and without it", "UNVERIFIABLE", *[(f"about {q} of it", f"about {TOWER}<sup>7</sup> of it") for q in ("10^10^6", "10^(10^6)")], note=DOUBT)
 rows("a number raised or lowered piece by piece is one", "VERBATIM", *[(f"about {q} of it", f"about {h} of it") for q, h in PIECES])
 rows("and set flat, or a piece left out, it is not", "NOT_VERBATIM", *[(f"about {q} of it", f"about {h} of it") for q, h in (("1012", "10<sup>1</sup><sup>2</sup>"), ("10", "10<sup>1</sup><sup>2</sup>"), ("10", "10 <sup>1</sup><sup>2</sup>"), ("10^2", "10<sup>1</sup><sup>2</sup>"), ("10^2", "10<sup>2</sup><sup>.</sup><sup>5</sup>"),
      ("5", "5<sub>1</sub><sub>2</sub>"), ("512", "5<sub>1</sub><sub>2</sub>"))], note=NUMBER)
@@ -1371,6 +1457,9 @@ case("an invented quotation is reported as before", code == 1 and "!! quoted tex
 case("the note is in the JSON", D.citation_json(check("in all 106", "in all 10⁶"))["text_note"].startswith("the words are on the page"))
 case("and absent when there is nothing to say", "text_note" not in D.citation_json(check("in all 106", "in all 106")))
 
+NEAR = ["wordy", "eight", "seven", "three", "forty", "fifty", "sixty", "ninth"]; FAR = (" and so on" * 20).join(NEAR)
+for k in range(len(NEAR)): case(f"the page's words that are shown are the same in each run: {NEAR[k]!r} comes first", NEAR[k] in (D.best_window(FAR, " ".join(NEAR[k:] + NEAR[:k])) or "") and D.best_window(FAR, " ".join(NEAR[k:] + NEAR[:k])).count("and so on") > 8, D.best_window(FAR, " ".join(NEAR[k:] + NEAR[:k])))
+case("and the longest comes before them", "longest" in D.best_window(FAR + " and so on" * 20 + " longest", " ".join(NEAR) + " longest"), D.best_window(FAR + " and so on" * 20 + " longest", " ".join(NEAR) + " longest"))
 # ---------------------------------------------------------------- the same page again: raised letters, code in an attribute, a script that names a formula
 def same(title, *pairs):
     """Two ways for a page to say one thing: a quotation must get the same answer on both."""
@@ -1656,6 +1745,49 @@ rows("a raised figure after a lowered one is a mark, or it is not", "UNVERIFIABL
 rows("and none that a space parts from it", "VERBATIM", *[(f"so much {flat(x)}", f"was so much {x} <sup>12</sup> in all of it") for x in LOWERED])
 rows("but a number after a bracket may be raised to a power", "VERBATIM", *[(q, "so (1.5)10<sup>6</sup> of it") for q in ("so (1.5)10^6 of it", "so (1.5)10⁶ of it")], ("so (n+1)2^n of it", "so (n+1)2<sup>n</sup> of it"), ("so (n+1)2^d of it", "so (n+1)2<sup>d</sup> of it"))
 rows("and is not one number with it", "NOT_VERBATIM", ("so (1.5)106 of it", "so (1.5)10<sup>6</sup> of it"), ("so (1.5)10^7 of it", "so (1.5)10<sup>6</sup> of it"), ("so (n+1)2n of it", "so (n+1)2<sup>n</sup> of it"), note=NUMBER)
+# ---------------------------------------------------------------- a long page: folded in stretches, and read no more often than it must be
+CALM = "words of an ordinary page, and some more of them that a program reads. " * 2
+TURNS = ["2^(the number of words in all of the lists of them that a program reads + one)", "2^{the number of {words in all} of the lists of them that a program reads + one}", "2^(one (of the (many lists that it had) of them) and some more of the words of it + one)", "so 2^(n+1) of it",
+         "e^(−the number of words in all of the lists of them that a program reads)", "10 ^ 6 of it", "10^{-6} of it", "5 x 10^6 of it", "a cup of 3 1/2 of it", "at 37 o C of it", "n ° 5 of it", "« the words »", "words — more words", "words -- more", "it is 1.5 * 10 of it", "10**6 of it", "p < .05 of it", "5 % of it",
+         "ΟΔΟΣ ΤΟΥΣ", "of x⁺⁻ of it", "3 ¹⁄₂ of it", "2ⁿ⁺¹ of it", "50 – 60 of it", "$ 5 of it", "words\n\n  of it", "words \u00a0of it", "SO4^{2-} ions", "10^- 6 of it", "Foxp3 ^+ cells", "the words ,and", "( the words )", "Луна\u0301 of it", "10&amp;#54; of it", "R&amp;D of it", "the ﬁrst of it", "of it\u200b and", "of it \u200bof",
+         "① x ② of it", "½ x ½ of it", "² x ³ of it", "₂ x ₃ of it", "of ᵏ of it", "mᵏ of it", "of ﹰ of it", "of ͺ of it", "of ﱞ of it"]
+least, D._LONG = D._LONG, 1
+def stretches(text): D._stretch.cache_clear(); return D._tied(text), sum(D._stretch.cache_info()[:2])
+for turn in TURNS:
+    for gap in ("", " ", ", "):
+        text = f"{CALM}{gap}{turn}{gap}{CALM}"; got, n = stretches(text); case(f"cut wherever it may be, a text is folded the same: {turn!r}, {gap!r}", got == D._stretch.__wrapped__(text).strip() and n > 12, (n, got))
+many = " ".join(f"{CALM}{turn}" for turn in TURNS); got, n = stretches(many); case("and so are all of these in one", got == D._stretch.__wrapped__(many).strip() and n > 200, n)
+for a, b in (("", ""), ("  \n", " \t "), ("\u00a0", "\u00a0")): got = stretches(a + CALM + b)[0]; case(f"nothing stands about it: {a!r}, {b!r}", got == got.strip() == D._stretch.__wrapped__(CALM).strip() != "", got)
+OTHERS = "".join(f"a list {''.join(chr(97 + i // k % 26) for k in (676, 26, 1))} of an ordinary page, and some more of the words that a program reads. " for i in range(1200))
+got, n = stretches(OTHERS); case("a text has no more than five hundred stretches", got == D._stretch.__wrapped__(OTHERS).strip() and 400 < n <= 501, n)
+D._tied(OTHERS + CALM); case("and those that are the same are folded once", D._stretch.cache_info().misses <= n + 4, (n, D._stretch.cache_info()))
+D._LONG = least
+got, n = stretches(CALM * 200); case("a stretch is as long as it needs to be", got == D._stretch.__wrapped__(CALM * 200).strip() and 10 <= n <= 16, n)
+for shut in ("2^(one (of (the) lists) + one) ", "e^{one {of {the} lists} + one} "): got = [stretches((x + CALM) * 200)[1] for x in ("", shut)]; case(f"and is cut after a power whose brackets are closed: {shut}", got[1] >= got[0], got)
+
+SIX_WAYS = "<p>We set <math><mi>q</mi><mo>=</mo><mn>7</mn><mi>log</mi><mo>&#8289;</mo><mi>w</mi></math> for it.</p>"
+says = lambda x: f'<meta name="description" content="{x}">'
+for want, quote, page, head in (("NOT_VERBATIM", "gave 1 x 106 cells a day", "It gave 1 × 10<sup>6</sup> cells a day", says("It gave 1 x 106 cells a day")), ("NOT_VERBATIM", "cost five pounds in all", "It cost five pounds in allowances", says("It cost five [12] pounds in all")),
+                                ("UNVERIFIABLE", "cost five pounds", "It cost five pounds-weight", says("It cost five [12] pounds")), ("VERBATIM", "cost five pounds in all", "It cost five pounds in allowances", says("It cost five pounds in all")), ("VERBATIM", "cost five pounds in all", "Other words than these", says("It cost five [12] pounds in all")),
+                                ("VERBATIM", "cost five pounds in all", "It cost five pounds<sup>2</sup> in all", ""), ("UNVERIFIABLE", "a dose of 10 in all", "a dose of 10<sup>a</sup> in all", ""), ("UNVERIFIABLE", "so 2^n+1 of it", "so 2<sup>n+1</sup> of it", ""), ("UNVERIFIABLE", "effective in it", "in<b>effective</b> in it", ""), ("NOT_VERBATIM", "effective in it", "ineffective in it", ""), ("NOT_VERBATIM", "words that are nowhere", "Other words than these", "")):
+    got = [(c.verdict, c.text_note, c.near_miss) for f in ("", SIX_WAYS) for c in [check(quote, page + f, head)]]; case(f"a formula elsewhere on the page changes nothing: {quote!r} on {page!r}, {head!r}", got[0][0] == want and got[0][:2] == got[1][:2], got)
+
+def counting(name, pick=lambda *a: True):
+    """What a function of dissent's is asked while something runs."""
+    asked, true = [], getattr(D, name)
+    def ask(*a, **kw):
+        if pick(*a): asked.append(a)
+        return true(*a, **kw)
+    setattr(D, name, ask); return asked, lambda: setattr(D, name, true)
+LONG = f"<p>{'Ordinary words of a page. ' * 20}</p>{SIX_WAYS}"; a_page = lambda text, *_: len(text) > 200
+for name, pick, asks in (("_pieces", a_page, (("words that are nowhere", 6), ("words *that are* nowhere", 6), ("words $x = 5$ that *are* $2 y$ <b>nowhere</b>", 6), ("rdinary words of a pag", 13), ("rdinary *words* of a pag", 13), ("Ordinary words of", 1), ("**Ordinary** words of", 6))),
+                         ("_set_down", a_page, (("words that are nowhere", 0), ("rdinary words of a pag", 1), ("words that $are$ nowhere", 0))), ("in_plain", lambda a, b: len(b) > 200, (("words that are nowhere", 0), ("rdinary words of a pag", 1))), ("_over_a_formula", a_page, (("words that are nowhere", 6), ("rdinary words of a pag", 1)))):
+    for quote, most in asks:
+        asked, stop = counting(name, pick); D.find_written(quote, LONG); stop(); case(f"{name} is asked of a page {most} times for {quote!r}", len(asked) == most, len(asked))
+for typed, n, kept in ((1, 2_000_000, True), (2, 1_999_999, True), (2, 2_000_000, False), (6, 2_000_000, False)): made = {}; got = [D._made(made, typed, "x" * n) for _ in range(2)]; case(f"what is read of a very long page is kept once: way {typed}, {n} characters", got[0] == got[1] and (got[0] is got[1]) == kept == bool(made), (kept, len(made)))
+rows("a link to a note, however its sign is written", "VERBATIM", *[("about 15 people came", f'about 15<a href="{x}fn1">1</a> people came') for x in ("#", "&num;", "&#35;", "&#x23;", "/page#", "/page&num;")], note="found once")
+rows("and a link to no place on a page is none", "NOT_VERBATIM", *[("about 15 people came", f'about 15<a href="{x}">1</a> people came') for x in ("fn1", "/fn1?a=1", "/fn1?a=1&amp;b=2")])
+
 # ---------------------------------------------------------------- a page cannot stall the check
 HOSTILE = r'''
 import sys, time; sys.path.insert(0, sys.argv[1]); import dissent as D
@@ -1675,6 +1807,7 @@ for name, page, quote in [
     ("deep JSON", REAL + "<script type=application/ld+json>" + "[" * 200 * K + "</script>", Q),
     ("digits", REAL + "1" * 500 * K, Q), ("carets", REAL + "1^1" * 60 * K, Q), ("a word with a figure on it", REAL + "word1x " * 200 * K, "word"), ("spaces", REAL + "a" + " " * 500 * K + "b", Q), ("raised", REAL + "1²" * 60 * K, Q), ("figures raised one by one", REAL + "<sup>1</sup>" * 40 * K, Q), ("a long raised piece", REAL + "<sup>" + "1," * 200 * K + "</sup>", Q), ("dashes", REAL + "- " * 200 * K, Q),
     *[(name, REAL + a * 60 * K, "a sum of 2^n+1 cells") for name, a in (("sums", "2<sup>n+1</sup> "), ("sums in pieces", "2<sup>n</sup><sup>+1</sup>"), ("a sum's brackets never closed", "2^(n"), ("its braces never closed", "2^{n+"), ("raised signs", "x⁺⁻"))], ("brackets in a sum's", REAL + "2^(" + "(n)" * 60 * K, Q),
+    ("an open power, and words", REAL + "2^(" + "words of it and more, " * 130 * K, Q), ("open powers, and words", REAL + "2^(words of an ordinary page and some more of them, " * 30 * K, Q),
     ("two halves and a gap", REAL + "10<sup>-</sup>" + " " * 500 * K + "x<sup>6</sup>", Q), ("first halves", REAL + "10<sup>-</sup> " * 30 * K + "<sup>6</sup>", Q), ("10 and a gap", REAL + ("10" + " " * K) * 500 + "x", Q),
     ("figures and gaps", REAL + ("5" + " " * K + "x") * 500, Q), ("a gap after 10", REAL + "10" + " " * 500 * K + "⁶x", Q), ("doubtful pieces", REAL + "US³ " * 60 * K, Q), ("doubtful powers", REAL + "2ⁿ " * 60 * K, Q),
     *[(name, REAL + b + a * 60 * K, Q) for name, b, a in (("links to notes", "", '1<a href="#n">1</a>'), ("open links to notes", "", '<a href="#n">1'), ("a link closed again and again", '<a href="#n">of a kind', "z</a>"), ("spans raised by class", "", '<span class="superscript">1'), ("spans raised by style", "", '1<span style="vertical-align: super">1</span>'), ("open spans", "", "<span>1"), ("closing spans", "", "1</span>"))],

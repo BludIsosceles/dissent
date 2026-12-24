@@ -306,7 +306,8 @@ stands.
 - **A changed number.** `10<sup>6</sup>`, or 10⁶, or the 10⁶ that KaTeX draws, was read as `106`. So a
   quotation saying "106 cells" was `VERBATIM` on a page that says a million cells. A note mark that stands
   right against a number was read into it the same way: "15 people" passed on `<sup>1</sup>5 people`, and
-  "51" on 5①.
+  "51" on 5①. So was one after the point or comma of the sentence, where many journals set it: "it rose to
+  3.2" passed on `it rose to 3.<sup>2</sup>`.
 - **A word or a number cut short.** "effective in most patients" was `VERBATIM` on a page that says
   "ineffective in most patients", "a dose of 10" on one that says 102, and "5 mg" on one that says
   5 mg/kg.
@@ -319,7 +320,8 @@ The same reading also accused honest quotations, and could be stalled. What v0.1
 **1. Figures keep their size.** 10⁶, `10<sup>6</sup>`, 10^6, 10^{6} and 10**6 are one figure, and 106
 is another. 3½ is 3 1/2, never 31/2. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and
 `2<sup>n log n</sup>` is 2^(n log n), never 2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never
-10^10100. A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. A space or a character nobody can see, between a
+10^10100. A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. Nor is one
+after it, with a point, a comma or a colon between them: `rose to 3.<sup>2</sup>` is 3, or 3.², and never 3.2. A space or a character nobody can see, between a
 figure and what is raised beside it, changes nothing. Nor does the page's title or description, which a
 program often makes and a search engine shows: where it says "106 cells" and the text says 10⁶, the text
 decides. Words that only the title or the description has are still found there. A formula of letters,
@@ -367,6 +369,8 @@ through has to read the verdicts and not the exit status alone.
   which is right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h". Or a single
   letter raised on a name that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N"; or a sign with what follows it,
   raised on such a word or letter: `n2<sup>−n</sup>` as "n2-n", which may be a number's power.
+- Two figures raised after a price's point or an hour's colon, which may be cents, minutes or a note: `$5.<sup>99</sup>` as
+  "$5.99", `10:<sup>30</sup>` as "10:30". (With the point raised too, `$5<sup>.99</sup>`, they are cents.)
 - A sum, a product or a fraction that is raised, told without its brackets or with brackets that the page
   does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
   `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
@@ -385,11 +389,15 @@ through has to read the verdicts and not the exit status alone.
 
 A page can no longer stall the check. Its time used to grow with the square of the page's length: an
 eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
-taken minutes. It now grows with the length. An ordinary page takes four to five times as long as in
-v0.9, and most take under a tenth of a second; 15 MB takes nine seconds.
+taken minutes. It now grows with the length, and every page takes longer than in v0.9. A quotation
+that is on the page takes about six times as long: a twentieth of a second on the middle one of 40 real
+pages, and four tenths on the slowest. One that is not there is looked for in more ways: a quarter of a
+second in the middle where it is cut inside a word, and two seconds on the slowest. A page of 15 MB takes
+ten to forty seconds, and a minute or two if it has formulas.
 
 No verdict was added or renamed. The JSON has one new field, `text_note`, and only on a citation
-where there is something to say: other output is v0.9's, key for key.
+where there is something to say: other output is v0.9's, key for key. The page's closest words, which a
+report shows beside an accusation, are now the same in each run.
 
 *The held-out measurement is written here before the release.*
 
@@ -430,7 +438,8 @@ where there is something to say: other output is v0.9's, key for key.
   `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
 - **Another way of writing a number,** beyond those in point 1, is another number: "10,000" is accused
   on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "p<0.05" on p < 0.05 outside a formula, "5 ug" on
-  5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So is "cost effective" for "cost-effective".
+  5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents with their point and no currency's sign
+  beside them: "5,99 zł" is accused on `5,<sup>99</sup> zł`, where 99 may as well be a note. And so is "cost effective" for "cost-effective".
 - **A word raised after a number,** or letters with no space between them, are read on the line:
   10<sup>pH</sup> is 10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k. So is a fraction of letters after a word:
   size<sup>qV/kT</sup> is sizeqV/kT, as a gene and its alleles are. And so is a letter that a number may
@@ -450,7 +459,8 @@ where there is something to say: other output is v0.9's, key for key.
   goes on with a comma) are accused, as they always were.
 - **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do
   "pre" on "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on
-  "Node.js".
+  "Node.js". A note's figure that a space parts from a number is copied with it, and may look like its thousands:
+  "1 250 patients" passes on a footnote that begins `<sup>1</sup> 250 patients`.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer
   words more often than that can be accused.
 - **Letter case is not compared, nor the kind of quotation mark.** "10 mW" passes on a page that says

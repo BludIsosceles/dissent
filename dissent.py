@@ -34,6 +34,7 @@ import base64
 import bisect
 import concurrent.futures as futures
 import dataclasses
+import functools
 import hashlib
 import html
 import html.entities
@@ -260,6 +261,7 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 # their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
+_POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
 _TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+|[\u2010-\u2015\u2212])[^\S\v]*(?=[-\u2010\u2012\u2013\u2212]?[{_MONEY}]?\.?\d)|"
                   rf"(?:(?<=[\d%\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
                   rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
@@ -370,7 +372,8 @@ def _powers(text: str) -> str:
     A sum has its signs marked, once for each pair of brackets: 2^(2^(n+1)) is not 2^(2^n+1)."""
     def typed(m: re.Match) -> str:
         before, power = text[max(0, m.start() - 24):m.start()], m[1] or m[2]
-        return "^" * bool(re.search(rf"[\w{_BARS}]", power) and not _gene(before, power)) + _sum(before, _powers(power))
+        ends = "^  " * bool(re.search(r"\d[)}]*$", power) and re.match(r"\.?\d", text[m.end():m.end() + 2]))      # 2^(n+1)7 is no 2^(n+17)
+        return "^" * bool(re.search(rf"[\w{_BARS}]", power) and not _gene(before, power)) + _sum(before, _powers(power)) + ends
     return _POWER.sub(typed, text)
 
 
@@ -384,9 +387,37 @@ def _plain(text: str) -> str:
     return text.replace("\u2010", "-").replace("\u2011", "-").replace("\u2012", "-")
 
 
+# Where a long text is cut to be folded in stretches: between two words, with no figure right before them. Across such a
+# space _stretch looks only for the end of a power in brackets, 2^(the number of), and for 37 o C.
+_LONG = 2000                                                                   # the least length of a stretch
+_FIGURE = rf"\d{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}"
+_LETTER = rf"[^\W_{_FIGURE}\u037a\ufc5e-\ufc63\ufe70-\ufe7f]"                      # and none that folds to a space and a mark
+_A_CUT = re.compile(rf"(?<=[^{_FIGURE}]{{9}}{_LETTER})\s(?={_LETTER})")
+_OPENS, _CLOSED = re.compile(r"\^[({]"), re.compile(r"\([^(){}]*\)|\{[^(){}]*\}")
+
+
 def _tied(text: str) -> str:
     """normalize, with each tie written U+2010 and every other dash "-". One character either
-    way, so that a place in this text is the same place in the other.
+    way, so that a place in this text is the same place in the other. A page is folded many times
+    over, with its note marks and without, and a stretch of it that is the same each time only once."""
+    cuts, size = [0], max(_LONG, len(text) // 500)
+    step, m = size, _A_CUT.search(text, size)
+    while m:
+        done = text[cuts[-1]:m.start()]
+        for _ in range(3 * bool(_OPENS.search(done))):
+            done = _CLOSED.sub("", done)
+        if _OPENS.search(done):                                                # not inside a power
+            step *= 2
+        else:
+            cuts.append(m.end())
+            step = size
+        m = _A_CUT.search(text, m.end() + step)
+    return "".join(_stretch(text[i:j]) for i, j in zip(cuts, [*cuts[1:], len(text)])).strip()
+
+
+@functools.lru_cache(maxsize=1024)
+def _stretch(text: str) -> str:
+    """One stretch of a text, as _tied gives it.
 
     Real pages differ from quotes in ways that are not dishonesty: curly vs
     straight quotes, HTML entities, non-breaking spaces and hyphens, line
@@ -400,11 +431,12 @@ def _tied(text: str) -> str:
     if _ODD.search(text):                                                      # most pages have none, and each pattern reads all of one
         text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
         text = re.sub(rf"({_TEN}|\d(?=\s+\u207b))\s+(?=[{_SUPER}]+(?![/\u2044]|[^\W\d_{_UP}]))", r"\1", text)      # 10 ⁶, not 10 ¹⁴C; 3 ⁻⁶
-        text = re.sub(rf"[{_SUPER}]{{1,9}}[/\u2044][{_SUPER}]|[{_SUPER}{_UP}]{{3,}}", lambda m: _raised_sum(      # x²/³, 2ⁿ⁺¹
+        text = re.sub(rf"[{_SUPER}]{{1,9}}[/\u2044][{_SUPER}]{{1,9}}|[{_SUPER}{_UP}]{{3,}}", lambda m: _raised_sum(      # x²/³, 2ⁿ⁺¹
             text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0])) or m[0], text)
         text = re.sub(rf"(?<=\d)(?!\u207a)(?=[{_SUPER}]+[/\u2044][{_SUPER}])", " ", text)      # 3¹/² is 3 1/2 as well; Brca1⁺/⁻ has no space
         text = re.sub(rf"(?<=\d)[{_UP}]+", lambda m: _written(text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
         text = re.sub(rf"(?<=[\d\u2080-\u2089])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\d|[a-z](?!-)))", "^", text)      # not CD4⁺T
+        text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: "^" * (not _CENTS.search(f"{text[max(0, m.start() - 24):m.start()]}|{_compat(m[1])}")), text)      # 3.² is no 3.2
         text = re.sub(r"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079])(?=[\u2080-\u2089])", "_", text)
         text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
         text = re.sub(rf"(?<=[\u2080-\u2089])(?=\.?[\d{_FRACTIONS}])", " ", text)      # log₁₀5
@@ -421,7 +453,7 @@ def _tied(text: str) -> str:
         text = _powers(text)
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
-        text = re.sub(r"(?<!\d)\^|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)
+        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d ?[{_MONEY}](?! ?\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
         text = re.sub(r"(?<=\d)\^(?=[-+\u2212\u2013])", lambda m: "^" * (not _named(text[max(0, m.start() - 24):m.start()], text[m.end():m.end() + 24])), text)
     # NFKC turns the non-breaking hyphen that models write into U+2010, not "-", so
     # "cost‑effective" never matched "cost-effective" before v0.10.
@@ -440,7 +472,7 @@ def _tied(text: str) -> str:
     text = re.sub(r"(?<![\w.,;:!?)\]])[\u00ab\u2039] | [\u00bb\u203a](?![\w(\[])|[\u00ab\u00bb\u2039\u203a]", '"', text)      # « oui », »ja«
     text = re.sub('"{2,}', '"', text)                                          # 5'' and ``so''
     text = re.sub(rf" ?([-\u2060{_LONE}])[- ]*", r"\1", text)             # word — word, word—word, word -- word
-    return text.strip().lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011", ord(_LONE): "\u2012"})      # 4πx10^-7
+    return text.lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011", ord(_LONE): "\u2012"})      # 4πx10^-7
 
 
 # Tags removed WITHOUT a separator; every other tag becomes whitespace.
@@ -467,9 +499,12 @@ _AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]
 _LINKED = re.compile(r"[^\S\v]*(\d{1,3})[^\S\v]*")                                  # a link of a number alone
 _RAISED = re.compile(rf"([{_RINGED}])|[{_SUPER}{_UP}\u207d\u207e]+(?:[/\u2044\u141f][{_SUPER}]+)?|[\u2120\u2122]")      # raised by the character itself; ⁽¹⁾, x²/³
 _BARS = "|\u2016\u221a\u221e\u230a\u2308"                                          # what else a power may begin with: 2^|S|, 2^√n
-_A_POWER = re.compile(rf"[-+\u2212\u2013\u00b1\u2213]?(?:\.?\d|[{_BARS}]|[^\W\d_]+\()")      # 6, -6, ±1, .5, |S|, O(n)
+_A_POWER = re.compile(rf"[-+\u2212\u2013\u00b1\u2213]?(?:[{_POINTS}]?\d|[{_BARS}]|[^\W\d_]+\()")      # 6, -6, ±1, .5, |S|, O(n)
 _A_FIGURE = re.compile(r"\.?\d")
 _LESS = re.compile(r"[-+\u2212\u2013\u00b1\u2213][^\W\d_]{2}")                               # 10^-pH, 2^-ΔΔCt; and FLT3-ITD, which is a name
+_AFTER = re.compile(rf"\d\^?[{_POINTS}]$")                                          # "rose to 3." and a raised 2 that is no part of it
+_BRACKETED = re.compile(rf"(\^(?:\([^()]*|\{{[^{{}}]*))[)}}]+([{_POINTS}]?)$")              # 2^(n+1) or 2^(n+1). and then a raised 7; not (SO4) and 2-
+_CENTS = re.compile(rf"(?:[{_MONEY}] ?[\d.,]*\d\|[.,]\d+|(?<![\d.,])\d\d?\|:\d\d)$")       # $5|.99, 10|:30: a plain note has not the point before it raised
 _SLASH = re.compile("[\u2044\u141f]")                                          # 1⁄2, and the raised one that models write
 _LONE_MINUS = re.compile(f"\\^{_LONE}$")                                         # s<sup>-</sup>, and its 1 may follow
 _SPACES = re.compile(r"[^\S\v]{2,}|[^\S\v ]")                                  # to be one space: a page's source breaks its lines, and indents them
@@ -516,7 +551,7 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6.
 _NUMBER = re.compile(r"(?:(?<!\w)\d{1,3}(?:[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?: \d{3})+(?!\d)(?:[.,]\d+)?)|"
-                     r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:[\^_][-+]?\w+(?:[./]\d+)*)*")
+                     r"\d+(?:[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?\w+(?:[./]\d+)*)*")
 _JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f])|\u00b0(?=\w)|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; 5 °C
                     r"(?<=\b\w)#|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))")      # C#, but not a heading's own link; the company's
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
@@ -580,6 +615,11 @@ def _parted(text: str) -> str:
     """With 5 100 as two numbers, where it may be one with its thousands parted. Not without
     the space: on a page "3 1/2" is not "31/2"."""
     return re.sub(r"(?<=\d) (?=\d)", "\0", text)
+
+
+def _bare(text: str) -> str:
+    """Its letters and figures alone."""
+    return re.sub(r"\W+", "", text)
 
 
 def _by_a_figure(text: str, quote: str) -> bool:
@@ -822,12 +862,17 @@ def _power(left: str, flat: str) -> bool:
 def _written(left: str, flat: str, level: str, kind: str = "") -> str:
     """A raised figure after a number is written with ^ and a lowered one with _, so that two
     numbers stay two. So is a letter alone, 2^n, but not an ordinal's (1a, 1o, 2e), and after
-    another number than 10 or 2 not an hour's or a gene's (5h 20m, H-2b); and a function,
+    another number than 10 or 2 not an hour's or a gene's (5h 20m, H-2b); and a note's after the point or the
+    comma of a sentence, "rose to 3.<sup>2</sup>", which is no 3.2, but not cents with their point, $5<sup>.99</sup>; and a function,
     2^O(n). Anything else is written flat: km2, CO2, 20th, 1ère, 8am, SOD1G93A, B12a; and 3<sup>1/2</sup> as 3 1/2. A
     raised sum, if it is no note mark, has its brackets: 2^{n+1}."""
     if re.fullmatch(r"\d+/\d+", flat) and re.search(r"[\d ]$", left) and not _BASE.search(left):
         return " " + flat                                                      # and two spaces are one
-    left = _nearest(left, flat) if level == "sup" else left
+    left = _BRACKETED.sub(r"\1\2", _nearest(left, flat)) if level == "sup" else left
+    if kind != "note" and _CENTS.search(f"{left}|{flat}"):
+        return flat
+    if level == "sup" and _AFTER.search(left):
+        return "^" + flat
     if kind in ("part", "unclear") and (high := _raised_sum(left, flat)):
         return high
     index, others = (r"\d*", "aeo") if _BASE.search(left) else ("", "abcdefghmos")
@@ -884,6 +929,8 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
 
     def add(text: str) -> None:
         nonlocal link, bare, tagged, lead
+        if not text:
+            return
         text = _UNSEEN.sub("", html.unescape(text))                            # 10&#8288;<sup>6</sup>
         if text and lead:
             if text[0].isdigit() and not level:                                # <a href="#fn1">1</a>5 people
@@ -910,8 +957,8 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
                 out[-1] = (was, "^-")                                          # 10<sup>-</sup>6 is no 10-6
             if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and text.lstrip(".")[:1].isnumeric() and not re.match(f"[{_LOWER}]", text):
                 left += " "                                                    # <sup>a</sup>10<sup>6</sup>: that 10 is a base
-                if figure[-1].isdecimal():
-                    out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15; two spaces, for 10^ 6 is a power
+                if re.search(rf"\d[{_POINTS}]?$", figure):
+                    out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15, nor <sup>1.</sup>5 1.5; two spaces, for 10^ 6 is a power
             out.append((kind, text))
             if kind not in ("note", "mark"):
                 shown = unicodedata.normalize("NFKC", text[-24:])
@@ -964,7 +1011,8 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
                 del out[begins:]
                 flat, left = whole, before
             else:
-                goes_on = not flow and before[-1:] != "."      # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; not ft.<sup>2</sup><sup>7</sup>
+                # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; but no figure goes on from ft.<sup>2</sup>, a raised comma, ^{n+1} or 10^10^6
+                goes_on = not flow and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1])
         settle()
         if up == "unseen":
             return
@@ -1043,7 +1091,7 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
                     linked = linked or wrapped and bool(_LINK_ENDS.match(raw, at))
                     close()
         elif tag == "a":
-            a = _attrs(attrs) if opens else {}
+            a = _attrs(attrs) if opens and re.search("[#&]", attrs) else {}
             link = "#" in a.get("href", "")
             linked = linked or link
             if opens:
@@ -1090,13 +1138,15 @@ def _pieces(raw: str, apart: int = 0) -> list[tuple[str, str]]:
         elif kind in ("lead", "first"):
             isotope = _ELEMENT.match(after[0][1]) and not (kind == "first" and _A_WORD_TOO.match(after[0][1]))
             out[i] = ("unclear" if isotope else "mark", text)
-    # And the comma between two marks belongs to them, raised (PubMed Central) or not. One
-    # raised after a power may stand between it and a mark: 10<sup>6</sup><sup>,</sup><sup>7</sup>.
+    # And the comma between two marks belongs to them, raised (PubMed Central) or not, and any raised
+    # sign between two that are notes, [3]<sup>–</sup>[6]. One raised after a power may stand
+    # between it and a mark: 10<sup>6</sup><sup>,</sup><sup>7</sup>.
     prior = ""
     for i, (kind, text) in enumerate(out):
-        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or out[i + 1:] and out[i + 1][0] in ("note", "mark")):
+        beside = out[i + 1][0] if i + 1 < len(out) else ""
+        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or beside in ("note", "mark")) or kind and prior == beside == "note" and not re.search(r"\w", text):
             out[i] = (prior, text)
-        elif kind and prior in ("part", "unclear") and re.fullmatch(r"\s*[.,;/\u2013-]\s*", text):
+        elif kind and prior in ("part", "unclear") and re.fullmatch(rf"\s*[{_POINTS};/&\u2013{_LONE}-]\s*", text):
             out[i] = ("unclear", text)
         if text and not text.isspace():
             prior = out[i][0]
@@ -1177,33 +1227,34 @@ def unmarked(text: str, tight: bool = False, bare: bool = False) -> str:
     return text
 
 
-def _has(quote: str, before: str, piece: str, after: str = "") -> bool:
+def _has(quote: str, before: str, piece: str, beside: str, after: str) -> bool:
     """Has the quotation this piece, with the dozen characters that stand before it on the
-    page, and the word that follows? Or does it begin among them, or stop there? The page is
+    page, and what follows: the piece beside it, or the next words? Or does it begin among them, or stop there? The page is
     folded first and cut then: a cut may part what is folded together, 5 × 10. The t of ᵗBuOH
-    is in "tBuOH" and not in "to", nor is the 2 of US² in "2 in US said"."""
+    is in "tBuOH" and not in "to", nor is the 2 of US² in "2 in US said", nor the raised comma of [4],[5] in "US, and"."""
     quote, words = _plain(quote).replace(_HIGH, ""), normalize(before + piece).replace(_HIGH, "")[-12 - len(piece):]
-    longer = str.isdigit if words[-1:].isdigit() else str.isalpha              # not the "sa" of "said", nor the 201 of 2019
-    then = re.match(r"\w*", normalize(after[:12])).group()[:6]
+    follows = [re.match(r"\w+|\W?", normalize(text[:12])).group()[:6] for text in (beside, after)]
 
     def goes_on(rest: str) -> bool:
-        return rest.lstrip().startswith(then) if then and rest else not longer(rest[:1])
+        return not rest or any(rest.lstrip().startswith(then) for then in follows)
     return any(goes_on(quote[i + len(words):]) for i in _places(quote, words)) or any(
         quote.startswith(words[k:]) and goes_on(quote[len(words) - k:]) for k in range(len(words)))
 
 
-def reading(parts: list[tuple[str, str]], *without: str, quote: str = "") -> str:
+def reading(parts: list[tuple[str, str]], *without: str, quote: str = "", asked: dict[tuple[str, ...], bool] | None = None) -> str:
     """The page, folded: as set, or without some kinds of piece. Without the marks it
     is also without the [12] that papers set in plain text. A piece that the
     quotation has too is kept: "R2 rose in 2019" is on a page with R² and 2019³, and who
-    copies a sentence takes some of its note marks along, "PKR19,29 binds RNA", and not its last."""
+    copies a sentence takes some of its note marks along, "PKR19,29 binds RNA", and not its last.
+    `asked` tells the caller which pieces were looked for in the quotation, and whether it has them."""
     kept: list[str] = []
-    asked: dict[tuple[str, str, str], bool] = {}      # has the quotation this piece, with what stands about it?
+    asked = {} if asked is None else asked
     gap = False                                # a piece was left out here: what stands on its two sides is not one word
     for i, (kind, text) in enumerate(parts):
         out = kind in without
-        if out and (kind == "unclear" or text in quote):
-            this = "".join(k[-40:] for k in kept[-5:])[-40:], text, next((t for k, t in parts[i + 1:i + 4] if k not in without), "")[:12]
+        if out and (kind == "unclear" or text in quote) and not (gap and not re.search(r"\w", text)):      # nor the comma of [4],[5] without the [4]
+            ahead = [(k, t[:40]) for k, t in parts[i + 1:i + 12] if t.strip()]
+            this = ("".join(k[-40:] for k in kept[-5:])[-40:], text, ahead[0][1] if ahead else "", next((t for k, t in ahead if k not in without), ""))
             if this not in asked:
                 asked[this] = _has(quote, *this)
             out = not asked[this]
@@ -1218,10 +1269,18 @@ def reading(parts: list[tuple[str, str]], *without: str, quote: str = "") -> str
     return _tied(_INDEX.sub("", text) if "unclear" in without else text)
 
 
+_PRICE = re.compile(rf"([{_MONEY}] ?\d[\d.,]*[.,]|(?<![\d.,])\d\d?:)\^(?=\d\d(?!\d))")          # $5.^99, 10:^30: cents and minutes, or a note
 _HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
 _ON_A_NAME = re.compile(r"((?:[^\W\d_]{2}(?<!(?<![^\W\d_])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{1,3}(?=\^[^\W\d_])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
                         r"(?:[^\W\d_x]|[^\W\d_]{2}[-\u2010x])\d{1,3}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
-_SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?\.?[\w\u221e])|\^ (?=\.?\d))|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
+_SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?[{_POINTS}]?[\w\u221e])|\^ (?=\.?\d))|(?<=\d[{_POINTS}])\^(?=\d)|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
+
+
+def _set_down(text: str) -> str:
+    """With what may be raised and no power set on the line: 2 1/2, 10h, $5.99, Cas9N."""
+    if "^" not in text and _HIGH not in text:
+        return text                                                            # as most pages are, and _ON_A_NAME reads every word
+    return _ON_A_NAME.sub(r"\1", _HOUR.sub("", _HALF.sub(" ", _PRICE.sub(r"\1", _IN_A_POWER.sub(" ", text).replace(_HIGH + "/", "/")))))
 
 
 def _sums_aside(quote: str) -> re.Pattern:
@@ -1258,8 +1317,9 @@ _SAID = {
              "the page does not say that it is one",
     "unclear": "the page sets a figure against these words and the quotation leaves it out; it may be "
                "a note mark, or part of the number or the name, and the page does not say which",
-    "raised": "the page raises a fraction or a letter after a number, and does not say whether it is a part of "
-              "that number (2 1/2, 10h) or its power; or what is raised is not told the same way (2^(n+1) and 2^n + 1)",
+    "raised": "the page raises a fraction, a letter or two figures after a number, and does not say whether that is a part "
+              "of the number (2 1/2, 10h, $5.99), its power or a note; or what is raised is not told the same way "
+              "(2^(n+1) and 2^n + 1)",
     "joined": "the letters are on the page in this order, but not the spaces: "
               "where one word ends and the next begins, the page does not say",
     "tied": "the words are on the page, but a hyphen, a dash, a slash, a comma, an apostrophe or a sign "
@@ -1273,14 +1333,14 @@ _SAID = {
 }
 
 
-def find_quote(quote: str, raw: str) -> tuple[str | None, str, str | None]:
+def find_quote(quote: str, raw: str, made: dict | None = None) -> tuple[str | None, str, str | None]:
     """How a folded quotation stands to a page: (how, the page as set, the page's words).
 
     "as set"    it is there, in whole words
     "notes"     it is there once the marks that the page says are notes are left out
     "marks"     the same, once what only looks like a note mark is left out too
     "unclear"   only by leaving out a figure that may be a mark or part of a number or a name
-    "raised"    only by reading a raised fraction, or an h, as a part of the number before it or as its power;
+    "raised"    only by reading a raised fraction, an h or a price's cents as a part of the number before it;
                 or 2^(n+1) as 2^n + 1
     "joined"    only by parting a word or a number where a tag stands in it, or by leaving
                 the spaces out of account: a menu copied as "HomePricesContact"
@@ -1290,13 +1350,16 @@ def find_quote(quote: str, raw: str) -> tuple[str | None, str, str | None]:
     "figure"    the words are there and a number is not: the page's 10^6 set as 106, 10 or 10^7
     "inside"    it begins or stops inside a longer word or number of the page
     None        it is not there
+
+    `made` keeps the pieces of this page for the next form of the same quotation.
     """
     found: tuple[str | None, str, str | None] | None = None
     tried: set[str] = set()
+    made = {} if made is None else made
     for page in _typed(raw):
         if page not in tried:
             tried.add(page)
-            how, shown, words = _find_on(quote, page)
+            how, shown, words = _find_on(quote, functools.partial(_made, made, len(tried), page), found[0] if found else None)
             if not found or how in _FOUND or not found[0]:
                 found = how, found[1] if found else shown, words
             if how in _FOUND:
@@ -1304,28 +1367,40 @@ def find_quote(quote: str, raw: str) -> tuple[str | None, str, str | None]:
     return found or (None, "", None)
 
 
-def _find_on(quote: str, raw: str) -> tuple[str | None, str, str | None]:
-    """find_quote on a page whose formulas are text."""
-    parts = _pieces(raw)
+def _made(made: dict, typed: int, page: str, apart: int = 0) -> list[tuple[str, str]]:
+    """The pieces of a page in one of the ways its formulas are typed, made once; but of a very long
+    page only the first way is kept, for they take many times its room."""
+    if (typed, apart) in made:
+        return made[typed, apart]
+    pieces = _pieces(page, apart)
+    if typed == 1 or len(page) < 2_000_000:
+        made[typed, apart] = pieces
+    return pieces
+
+
+def _find_on(quote: str, read: Callable[..., list[tuple[str, str]]], known: str | None) -> tuple[str | None, str, str | None]:
+    """find_quote on a page whose formulas are text. Where one way to type them has told something already, `known`,
+    another can only find it."""
+    parts = read()
     told, text = reading(parts[:1]), reading(parts[1:])
     page = _plain(f"{told} {text}").replace(_APART + " ", "")
     if not re.search(r"\w", quote):            # no word in it: nothing to find, and "" is in every page
         return None, page, None
-    how, words = _find(quote, text, parts[1:], lambda apart: _pieces(raw, apart)[1:])
+    how, words = _find(quote, text, parts[1:], lambda apart: read(apart)[1:], bool(known))
     # A page's own title and description come after its text: the program that makes them often
     # sets a power flat, "1 x 106 cells", and it is they that a search engine shows.
-    if how not in (*_FOUND, "figure"):
-        there, its_words = _find(quote, told, parts[:1], lambda apart: parts[:1])
-        if there == "as set" or how is None:
+    if how not in _FOUND and "figure" not in (how, known):
+        there, its_words = _find(quote, told, parts[:1], lambda apart: parts[:1], bool(known))
+        if there == "as set" or not (how or known):
             how, words = there, its_words
     return how, page, words
 
 
-def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[int], list[tuple[str, str]]]) -> tuple[str | None, str | None]:
+def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[int], list[tuple[str, str]]], known: bool) -> tuple[str | None, str | None]:
     """find_quote for one part of the page, folded and in pieces; `again` reads it with its words parted at the tags."""
     page = _plain(tied)
     texts: list[str] = []
-    for apart in (0, 1, 2):
+    for apart in (0, 1) if known else (0, 1, 2):
         if apart == 1 and not any(squash(quote) in squash(text) for text in texts):
             break                              # its letters are not there in this order, whatever the spaces
         if apart == 2:                         # nothing from here on verifies it; so what stands right beside it, first
@@ -1340,17 +1415,24 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
                              ("unclear", ("note", "mark", "unclear"))):
             if (not without or without[-1] in kinds or how == "marks" and _IN_TEXT.search(page)
                     or how == "unclear" and _INDEX.search(page)):
-                text = reading(parts, *without, quote=quote) if apart or without else tied
-                if _whole(text, quote) >= 0:
-                    return "joined" if apart == 2 else how, None
-                if not apart:
-                    texts.append(text)
+                asked: dict[tuple[str, ...], bool] = {}
+                text = reading(parts, *without, quote=quote, asked=asked) if apart or without else tied
+                # A mark that the quotation seems to have, "2, 3 men" on 2, 3 men², may be left out all the same.
+                for read in (text, reading(parts, *without)) if any(asked.values()) else (text,):
+                    if _whole(read, quote) >= 0:
+                        return "joined" if apart == 2 else how, None
+                    if not apart:
+                        texts.append(read)
     else:
-        if any(in_plain(_parted(quote), _parted(text)) == "as set" for text in texts):
+        if not known and any(in_plain(_parted(quote), _parted(text)) == "as set" for text in texts):
             return "joined", None
+    if known:
+        return None, None
     # -10--5 at a keyboard may be the page's -10–−5 or its -10–5: two ties are also read as one. And 2<sup>1/2</sup>
-    # is 2 1/2 on a page of recipes and the root of 2 on another; 10<sup>h</sup> is an hour, or a power.
-    for how, fold in (("tied", _parted), ("raised", lambda text: _ON_A_NAME.sub(r"\1", _HOUR.sub("", _HALF.sub(" ", _IN_A_POWER.sub(" ", text).replace(_HIGH + "/", "/")))))):
+    # is 2 1/2 on a page of recipes and the root of 2 on another; 10<sup>h</sup> is an hour, or a power. For any of it
+    # its letters and figures have to be there in their order. And what the page says is a note is no part of a number.
+    texts, all_texts = [text for text in texts["note" in kinds:] if _bare(quote) in _bare(text)], texts
+    for how, fold in (("tied", _parted), ("raised", _set_down)):
         if any(_whole(fold(read), fold(quote), ties=False) >= 0 for text in texts for read in {text, text.replace("\u2010\u2011", "\u2010")}):
             return how, None
     if any(_HIGH in text for text in (quote, *texts)):
@@ -1358,15 +1440,15 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
         for text in (_IN_A_POWER.sub(" ", _plain(text)) for text in texts):
             if any(_HIGH in quote + m[0] and not _cut(text, *m.span(), ties=False) for m in either.finditer(text)):
                 return "raised", None
-    if any(_over_a_formula(text, quote) for text in texts):
+    if any(_over_a_formula(text, quote) for text in all_texts):
         return "formula", None
-    for text in texts:
+    for text in all_texts:
         for cut in (_SET_FLAT, _LEFT_OUT):
             want = cut.sub("", quote)
             i = _whole(cut.sub("", text), want)
             if i >= 0:
                 return "figure", _around(text, cut, i, i + len(want))
-    for text in texts:
+    for text in all_texts:
         for i in _places(text, quote):
             return "inside", _plain(text[max(0, i - 60):i + len(quote) + 60]).strip()
     return None, None
@@ -1383,14 +1465,15 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
     its spaces and without, and with x^2_i as x_i^2; then with the brackets of a power, x^(i), as the page's own; and last
     with each tag as text, x<sup>2</sup>, for a page that shows how HTML is written. What people type with raised and lowered
     characters is read as they mean it, 10\u207b6 as 10^-6; but where the very same characters stand on the page, as the page is."""
-    found = find_quote(quoted(text), raw)
+    made: dict = {}
+    found = find_quote(quoted(text), raw, made)
     forms = [unmarked(order, tight, bare) for order in dict.fromkeys((text, _TWO_SCRIPTS.sub(r"\2\1\4\3", text))) for bare in (False, True) for tight in (False, True)]
     for other in dict.fromkeys((*forms, *(_OWN.sub(r"\1", form) for form in forms), unmarked(text.replace("<", "&lt;")))):
         if other != text and found[0] not in _FOUND:
-            again = find_quote(quoted(other), raw)
+            again = find_quote(quoted(other), raw, made)
             found = again if found[0] is None or again[0] in _FOUND else found
     if found[0] not in _FOUND and _ODD.search(text) and _SPACES.sub(" ", text) in _SPACES.sub(" ", html.unescape(raw)):
-        return find_quote(_tied(_as_text(html.escape(text, quote=False))), raw)      # copied sign by sign, x\u00bd\u00b2 or 2\u207a5, it is read as the page is
+        return find_quote(_tied(_as_text(html.escape(text, quote=False))), raw, made)      # copied sign by sign, x\u00bd\u00b2 or 2\u207a5, it is read as the page is
     return found
 
 
@@ -1400,7 +1483,7 @@ def best_window(haystack: str, needle: str) -> str | None:
     Reports *why* a check failed: 'the page says X, you quoted Y' is actionable,
     'not found' is not. Anchors on the quote's longest rare word.
     """
-    words = sorted(set(re.findall(r"[a-z0-9']{5,}", needle)), key=len, reverse=True)
+    words = sorted(dict.fromkeys(re.findall(r"[a-z0-9']{5,}", needle)), key=len, reverse=True)      # of two as long the first, and so the same in each run
     for w in words[:6]:
         i = haystack.find(w)
         if i != -1:
