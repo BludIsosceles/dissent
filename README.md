@@ -449,10 +449,13 @@ report shows beside an accusation, are now the same in each run.
 - **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
   `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
 - **Another way of writing a number,** beyond those in point 1, is another number: "10,000" is accused
-  on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "p<0.05" on p < 0.05 outside a formula, "5 ug" on
-  5 µg, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
+  on a page that says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "5 ug" on 5 µg, and "$19.99" on one that sets
+  `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
   beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as
   well be a note. And so is "cost effective" for "cost-effective".
+- **Spaces about a sign** count, unless the sign is a dash, ×, %, ‰ or °C, or the quotation types a formula in TeX, or the
+  page's is in MathML: "n=5" is accused on a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€.
+  In a quotation of twenty letters or more, it is UNVERIFIABLE.
 - **A word raised after a number,** or letters with no space between them, are read on the line:
   10<sup>pH</sup> is 10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k, and 10<sup>n2</sup>k is
   10n2k. So is a fraction of letters after a word:
