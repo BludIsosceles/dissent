@@ -377,6 +377,8 @@ through has to read the verdicts and not the exit status alone.
   does not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on
   `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
   minus sign: "10-pH" on `10<sup>−pH</sup>`.
+- An index told as a power, or a power as an index: `$R_2$` or R₂ where the page has R² wherever it has these words,
+  or "log^2 n" where it has log₂ n. Typed on the line, "R2" and "log2 n" are found on either.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
   on "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of
   5%", "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5.
@@ -464,10 +466,12 @@ report shows beside an accusation, are now the same in each run.
   "x^(2y)" on x²y.
 - **A charge that the page's source sets before the index beside it,** `SO<sup>2−</sup><sub>4</sub>`, as Wikipedia's
   template for formulas does, is read in that order: "SO₄²⁻" is accused there.
-- **After a letter or a bracket, raised and lowered are one:** x², x₂ and x2, as km² is km2; and x⁻¹ is x-1,
-  as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). So "log^2 n" passes on a page that says log₂ n. And an index of several parts
-  is read in a row, `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for a word lowered after a
-  figure, k2<sub>off</sub>, where k2off passes.
+- **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as "km2"
+  is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). Where the quotation says which (`x^2`, `x_{2}`, x₂) the page is
+  asked, but not a page that sets it on the line itself, nor about an index that `<sub>` sets inside a power,
+  `x<sup>n<sub>1</sub></sup>`. And an index of several parts is read in a row, `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes
+  on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for a word lowered after a figure, k2<sub>off</sub>,
+  where k2off passes.
 - **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a
   stop or a comma that belongs to the writer's own sentence ("effective in most patients." on a page that
   goes on with a comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it
