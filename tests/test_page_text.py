@@ -51,7 +51,9 @@ def served(body: bytes, ctype="text/html", charset="utf-8"):
 
 def check(quote, html_, head=""):
     served(f"<html><head><title>T</title>{head}</head><body>{FILLER}<p>{html_}</p></body></html>".encode())
-    return D.check_citation(D.Citation("third_party_analysis", "https://example.test/p", quote, "claim", 1))
+    c = D.check_citation(D.Citation("third_party_analysis", "https://example.test/p", quote, "claim", 1))
+    assert "dissent failed" not in (c.unreadable or ""), (c.unreadable, quote, html_[:200])      # it may cost a citation its verdict, but no test
+    return c
 
 
 def rows(title, want, *pairs, note=None):
@@ -777,6 +779,17 @@ rows("but what is bare beside a note's link is only its brackets and commas", "V
      ("the US said so again", 'the US<sup>[<a href="#n3">3</a>]</sup> said so again'), ("the US said so again", 'the US<sup><a href="#n3">3</a>, <a href="#n4">4</a></sup> said so again'), note=NOTES)
 rows("a power of a unit spelled out, or of a sum in brackets, may be a note", "UNVERIFIABLE",
      ("9.8 meters/second in all", "9.8 meters/second<sup>2</sup> in all"), ("9.8 metres per second in all", "9.8 metres per second² in all"), ("as (1 + x) grows", "as (1 + x)<sup>4</sup> grows"), note=DOUBT)
+# Unicode's list of units (CLDR) has 662 that are written with a raised 2 or 3, in some hundred languages: tables/units.py asks them all
+IN_UNITS = ("80 metros", "80metros", "1 200 mètres", "1’200 metri", "5-10 metros", "45,3 метров", "5 ярдів", "5 metrů", "5 talampakan", "5 მილი", "5 ياردة", "5 미터", "5 メートル", "5 well-kept", "5 l'heure", "5 pi.", "5 a.u.", "5 m.p.h.", ".5 metros", "2.5 metros", "12 kg/metro", "some kg/ಕಿಲೋಮೀಟರ್",
+            "1,484 किमी", "1,484किमी", "1,484 कि॰मी॰", "1,484 कि.मी.", "426 கிமீ", "650 కి.మీ", "490/ಕಿಮೀ", "490/ ಕಿಮೀ", "1,568 กม.", "5 เมตร", "১,৪৭,৫৭০ কিমি", "32.9 लाख किमी", "प्रति किमी", "प्रति कि.मी.")
+rows("a unit's power in any language: a raised 2 or 3 right after a number and one word", "UNVERIFIABLE", *[(f"it has {u} in all", f"so it has {u}{x} in all of it") for u in IN_UNITS for x in ("²", "³", "<sup>2</sup>", "<sup>3</sup>")],
+     *[(f"it has {u} in all", f"so it has {u}<sup>{x}</sup> in all of it") for u, x in (("1,484 किमी", "२"), ("1,484 किमी", "३"), ("১,৪৭,৫৭০ কিমি", "২"), ("5 metros", "２"))], note=DOUBT)
+rows("and told as it is", "VERBATIM", *[(f"it has {u}{said} in all", f"so it has {u}{x} in all of it") for u in IN_UNITS for said in ("2", "²", "^2", "<sup>2</sup>") for x in ("²", "<sup>2</sup>")])
+rows("but no unit's: another figure, a list, a stop that ends the sentence, a price, a name's figure, a year's century, no number, or one in another cell", "VERBATIM",
+     *[(f"it has {u} in all", f"so it has {u}{x} in all of it") for u, x in (("80 metros", "⁴"), ("80 metros", "<sup>1</sup>"), ("80 metros", "<sup>12</sup>"), ("35 countries", "<sup>2,3</sup>"), ("35 countries.", "²"), ("35 men.", "<sup>2</sup>"), ("35 (men)", "<sup>5</sup>"),
+                                                                       ("$5 billion", "²"), ("$5.5 billion", "²"), ("$1,484 million", "²"), ("€5 billion", "<sup>3</sup>"), ("CD4 cells", "²"), ("COVID-19 patients", "²"), ("COVID‑19 patients", "<sup>3</sup>"), ("the 19th century", "²"), ("the 19<sup>th</sup>century", "<sup>3</sup>"),
+                                                                       ("many metros", "²"), ("of this", "²"), ("सरकारी", "²"), ("हिन्दुस्तानी", "³"), ("5 “men”", "²"), ("5 (men).", "²"), ("5 km). There", "³"), ("5 men, nations", "²"), ("है", "⁵"), ("1,484 किमी", "<sup>5</sup>"), ("भारत।", "²"), ("2019年中国政府发布", "²"), ("2019年に発表された", "³"), ("2019にできた", "³"))],
+     ("metros in all", "<table><tr><td>so 5</td><td>metros<sup>2</sup> in all of it</td></tr></table>"), note=MARKS)
 rows("an isotope at the start of a sentence", "UNVERIFIABLE",
      *[(f"{s} emits more of it", f"so it is. <sup>{n}</sup>{s} emits more of it") for s, n in (("Po", 210), ("C", 14), ("U", 238), ("Cs", 137))], note=DOUBT)
 rows("a verse number there, or the initial of a name", "VERBATIM",
@@ -1634,6 +1647,46 @@ rows("a minus and what is raised after it, each in a tag of its own", "VERBATIM"
 rows("and a quotation begins between the two", "UNVERIFIABLE", *[(f"{e} of it in all", f"so {p} of it in all") for u, e, p in IN_TWO], note=TIED)
 rows("but a note's mark stands apart", "VERBATIM", *[(f"{e} of it in all", f"so the ion Cl<sup>−</sup>{m} of it in all") for e, m in (("6", '<sup><a href="#n6">6</a></sup>'), ("6", '<sup class="reference">6</sup>'), ("a", "<sup>a</sup>"), ("* some", "<sup>*</sup> some"))])
 rows("and a gene's two alleles are a pair of signs", "VERBATIM", *[(q, f"so all p53<sup>−</sup>{m} mice of it") for m in ("<sup>/</sup><sup>−</sup>", "<sup>/−</sup>") for q in ("so all p53-/- mice", "so all p53⁻/⁻ mice", "mice of it")])
+
+# ---------------------------------------------------------------- a page that breaks the reader
+# Python reads no number of more than 4,300 figures. A raised one is none of a unit's powers, and none that a note has
+for w in ("35 metros", "1,484 किमी", "10"):
+    for n in (4301, 5000):
+        for a, z in (("<sup>", "</sup>"), ('<span class="oj-super">', "</span>")):      # what a style raises is a piece of 60 signs at most, and text beyond
+            about = NUMBER if w == "10" and a == "<sup>" else ""
+            c = check(f"it has {w} in all", f"so it has {w}{a}{'2' * n}{z} in all of it"); case(f"a number of {n} figures raised by {a} after {w}", c.verdict == "NOT_VERBATIM" and (about in (c.text_note or "") if about else not c.text_note), (c.verdict, c.text_note, c.unreadable))
+def a_pdf(words, font=b"5", more=b""):
+    return (b"%PDF-1.5\n1 0 obj\n<< /Type /Page /Contents 4 0 R /Resources << /Font << /F1 " + font + b" 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 9 >>\nstream\nBT /F1 12 Tf 72 700 Td ("
+            + words.encode() + b") Tj ET\nendstream\nendobj\n" + more + b"%%EOF\n")
+WORDS, STREAM = "The cells were counted twice and the count was the same.", b"9 0 obj\n<< /Type /ObjStm /N %s /First %s >>\nstream\n%s\nendstream\nendobj\n"
+for what, more in (("whose object stream begins with a word", STREAM % (b"1", b"5", b"words <<>>")), ("with an object stream of an endless count", STREAM % (b"9" * 5000, b"5", b"7 0   <<>>")),
+                   ("with an object stream of an endless start", STREAM % (b"1", b"9" * 5000, b"7 0   <<>>")), ("with an endless number in its object stream", STREAM % (b"1", b"5010", b"7 " + b"9" * 5000 + b"        <<>>")), ("with nothing wrong", b"")):
+    served(a_pdf(WORDS, more=more), "application/pdf", None); c = D.check_citation(D.Citation("t", "https://example.test/p.pdf", WORDS, "claim", 1))
+    case(f"a PDF {what} is read", c.verdict == "VERBATIM", (c.verdict, c.unreadable))
+def whole_run(pages, *flags):
+    """The program on a document that quotes the same words from each of the pages: its exit status, and what it says of each."""
+    import contextlib, io, json, tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
+        f.write("".join(f'So it was {k}. [third_party_analysis] https://{k}.test/p — "{WORDS}"\n\n' for k in pages))
+    D.fetch_page = lambda url, timeout=30, retries=2: D.Fetched(200, pages[url[8:].split(".")[0]], "text/html", "utf-8", final_url=url)
+    argv, sys.argv, out = sys.argv, ["dissent", f.name, "--json", *flags], io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out): code = D.main()
+    finally: sys.argv = argv; pathlib.Path(f.name).unlink()
+    return code, [(c["verdict"], c.get("unreadable") or "") for c in json.loads(out.getvalue())["citations"]]
+HTML = f"<html><head><title>T</title></head><body>{FILLER}<p>%s</p></body></html>"
+GOOD, reader = (HTML % WORDS).encode(), D.find_written
+def broken(text, raw):
+    if "BREAKS" in raw: raise (RecursionError if "DEEP" in raw else MemoryError if "WIDE" in raw else ValueError)("the reader broke on it, " + "and more of that " * 30)
+    return reader(text, raw)
+for what, page, name in (("a page that breaks the reader", (HTML % f"BREAKS {WORDS}").encode(), "ValueError"), ("one that is too deep for it", (HTML % f"BREAKS DEEP {WORDS}").encode(), "RecursionError"),
+                         ("one that is too wide for it", (HTML % f"BREAKS WIDE {WORDS}").encode(), "MemoryError"), ("a PDF with a number of 5,000 figures", a_pdf(WORDS, font=b"9" * 5000), "ValueError")):
+    D.find_written = broken; code, said = whole_run({"a": GOOD, "b": page, "c": GOOD}); D.find_written = reader
+    case(f"{what} costs its own citation a verdict, and no other", code == 0 and [v for v, _ in said] == ["VERBATIM", "UNVERIFIABLE", "VERBATIM"] and said[1][1].startswith("dissent failed on this page, which says nothing of the citation (" + name) and len(said[1][1]) <= 200, (code, said))
+code, said = whole_run({"a": GOOD, "b": (HTML % "Other words.").encode()}); case("and a run without one says what it said", (code, [v for v, _ in said]) == (1, ["VERBATIM", "NOT_VERBATIM"]), (code, said))
+def half(words): raise ValueError("nothing to show")
+shown, D._shown = D._shown, half; served((HTML % "It is about 10<sup>6</sup> cells.").encode()); c = D.check_citation(D.Citation("t", "https://example.test/p", "about 106 cells", "claim", 1)); D._shown = shown
+case("nor is anything half said of it", (c.verdict, c.verbatim, c.text_note) == ("UNVERIFIABLE", None, None) and "nothing to show" in c.unreadable, (c.verdict, c.verbatim, c.text_note, c.unreadable))
 
 # ---------------------------------------------------------------- a PDF: no markup, and spaces that say nothing
 def in_pdf(quote, text):
@@ -2713,7 +2766,7 @@ for name, page, quote in [
     c = D.Citation("t", "https://example.test/p", quote, "claim", 1)
     c.declared_meta = {"title": "A title", "date": "2024-01-02", "author": "A. Writer", "publisher": "Someone"}
     t = time.process_time(); D.check_citation(c); print(f"{time.process_time() - t:.2f}", c.verdict, flush=True)
-    assert c.verdict in ("NOT_VERBATIM", "UNVERIFIABLE"), c.verdict
+    assert c.verdict in ("NOT_VERBATIM", "UNVERIFIABLE") and "dissent failed" not in (c.unreadable or ""), (c.verdict, c.unreadable)
 print("done")
 '''
 try:

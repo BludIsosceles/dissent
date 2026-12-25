@@ -74,10 +74,12 @@ The verdict is `UNVERIFIABLE`, with the reason: neither an accusation nor a pass
 so a gate that must not let one through has to read the verdicts and not the exit status alone.
 
 - **A raised figure or letter that may be a note** or part of what is said: `2019<sup>3</sup>`, `χ<sup>2</sup>`,
-  `US<sup>2</sup>`, `5 meters<sup>2</sup>`, `(1 + r)<sup>n</sup>`. Or a figure of one to three digits set flat
-  against a word or a bracket, where the quotation stops right before it: "35 countries" on "35 countries1",
-  "(1 + x)" on "(1 + x)4". (Left out in the middle, "35 countries of", it is accused.) Or one or more raised in the
-  middle of a number and left out: "5.25" on `5<sup>1</sup>.25` or `5<sup>1</sup>,<sup>2</sup>.25`.
+  `US<sup>2</sup>`, `5 meters<sup>2</sup>`, `(1 + r)<sup>n</sup>`. After a number and one word a raised 2 or 3 may be
+  a unit's in any language: "80 metros en" on 80 metros² en, "1,484 किमी है" on 1,484 किमी² है, and with them "35
+  countries said" on 35 countries² said. Or a figure of one to three digits set flat against a word or a bracket,
+  where the quotation stops right before it: "35 countries" on "35 countries1", "(1 + x)" on "(1 + x)4". (Left out in
+  the middle, "35 countries of", it is accused.) Or one or more raised in the middle of a number and left out: "5.25"
+  on `5<sup>1</sup>.25` or `5<sup>1</sup>,<sup>2</sup>.25`.
 - **A fraction or a letter raised after a number** and quoted on the line: `2<sup>1/2</sup>` as "2 1/2", which is
   right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h". Or a single letter raised on a name
   that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N"; or a sign with what follows it, raised on such a word or
@@ -160,8 +162,9 @@ quotation pass.
 
 ### Raised and lowered figures
 
-- **A mark that only looks like a note is taken for one** after a word of four letters or more: "height²" quoted as
-  "height" passes, with the line that says a mark was left out. And a raised sign that is no letter, no figure and
+- **A mark that only looks like a note is taken for one** after a word of four letters or more with no number right
+  before it, or after a stop: "height²" quoted as "height" passes, with the line that says a mark was left out, and so
+  does "2 million metros" on 2 million metros². And a raised sign that is no letter, no figure and
   none of the usual signs of a note (an arrow, a picture after each archived link) is text: a quotation that leaves
   it out is accused. A figure and a star raised side by side, `<sup>4</sup><sup>*</sup>`, are one mark if the page
   does not say that they are two, and a quotation that copies one of them is accused.
@@ -219,7 +222,8 @@ quotation pass.
 ### Words, numbers and signs
 
 - **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a quotation may
-  still begin or stop inside a word.
+  still begin or stop inside a word, or stop right before a figure that is raised on it: one that ends with "1,484
+  किमी" passes where the page says 1,484 किमी².
 - **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said` quoted as
   "Donald said" passes.
 - **Another way of writing a number,** beyond those in part 1, is another number: "10,000" is accused on a page that

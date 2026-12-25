@@ -58,8 +58,8 @@ def archive(snaps, pages, final=None):
             raise html
         if html is None:
             return D.Fetched(503, err="HTTP 503", refused="server error")
-        return D.Fetched(200, html.encode(), "text/html", "utf-8",
-                         final_url=(final or {}).get(ts, url))
+        body, kind = (html, "application/pdf") if isinstance(html, bytes) else (html.encode(), "text/html")
+        return D.Fetched(200, body, kind, "utf-8", final_url=(final or {}).get(ts, url))
     D.wayback_snapshots, D.fetch_page = cdx, fetch
 
 SNAPS = [("20190101000000", "https://bank.example/results"), ("20210101000000", "https://bank.example/results"),
@@ -93,6 +93,15 @@ def unreadable_snapshots_are_not_counted():
     assert c.verdict == "NOT_VERBATIM" and c.archive_note == "no archived copy could be read (2 known; 2 unreadable)", \
         c.archive_note
     assert "absent" not in c.archive_note and "quote in none" not in c.archive_note
+
+def a_copy_that_breaks_the_reader_is_unreadable():
+    broken = b"%PDF-1.4\n" + b"9" * 5000 + b" 0 obj\n<< >>\nendobj\n"      # Python reads no number of so many figures
+    archive(SNAPS, {ts: (broken if ts > "2022" else PAGE_WITH) for ts, _ in SNAPS})
+    c = D.check_archive(cite(resolved=True, verbatim=False))
+    assert c.verdict == "ARCHIVED_ONLY" and c.archived["timestamp"] < "2022", (c.verdict, c.archive_note)
+    D._ARCHIVE_CACHE.clear(); archive(SNAPS[:2], {ts: broken for ts, _ in SNAPS})
+    c = D.check_archive(cite(resolved=True, verbatim=False))
+    assert c.verdict == "NOT_VERBATIM" and c.archive_note == "no archived copy could be read (2 known; 2 unreadable)", c.archive_note
 
 def archive_unreachable_changes_nothing():
     def boom(url, timeout=30):
@@ -277,6 +286,7 @@ for n, f in [("rewritten page: quote found in an older copy", rewritten_page_fou
              ("gone page: quote found in the newest copy", gone_page_found_in_newest_copy),
              ("absent from every copy: accusation stands", absent_everywhere_keeps_accusation),
              ("unreadable snapshots are not evidence", unreadable_snapshots_are_not_counted),
+             ("a copy that breaks the reader is unreadable", a_copy_that_breaks_the_reader_is_unreadable),
              ("archive unreachable: nothing changes", archive_unreachable_changes_nothing),
              ("no snapshots: nothing changes", no_snapshots),
              ("only accused citations are consulted", only_accused_citations_consulted),

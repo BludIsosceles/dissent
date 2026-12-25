@@ -623,6 +623,7 @@ _ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]?|E[rsu]
 _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|yard|mile|volt|amp(?:ere)?|"
                       r"alpha|beta|gamma|delta|epsilon|theta|kappa|lambda|sigma|omega|sinh|cosh|tanh)(?:e?s)?$")
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
+_COUNTED = re.compile(rf"(?:(?<![\w.,'\u2019{_MONEY}])(?<![^\W\d_][-\u2010-\u2012])[.,]?\d[\d.,'\u2019]*|/)\s?$")      # a number by itself, and no $5.5, CD4 or COVID-19; or a slash
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
 _NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_LETTER}['\"\u2019]?{_LETTER})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
@@ -967,6 +968,7 @@ def _raised(left: str, flat: str, beside: str = "") -> str:
         word = word[:1]                                                        # the "eff" of T_eff⁴ is no word that a note follows
     square = _power(left, number) or number in ("2", "3", "4") and (
         _SPELLED.search(word) or _RATE.search(left) or last == "." and _UNIT.search(left[:-1]))
+    square = square or len(flat) == 1 and unicodedata.decimal(flat, 0) in (2, 3) and _measured(left)
     if len(flat) > 60:
         return "part"
     if _SIGN.fullmatch(flat):
@@ -992,6 +994,19 @@ def _raised(left: str, flat: str, beside: str = "") -> str:
             return "unclear"                                                   # (1 + x)²
         return "first" if left.rstrip()[-1:] in _CLOSING else "lead"
     return "part"
+
+
+def _measured(left: str) -> bool:
+    """May a raised 2 or 3 be a unit's, in any language? After one word that a number or a slash stands right before: 80 metros², 1,484 किमी²,
+    490/ಕಿಮೀ². And after a short word with vowel signs, which are no letters to a pattern: 32.9 लाख किमी²."""
+    word = re.search(r"[^\s\d/^]*$", left).group()
+    bare = word.rstrip(".\u0970")
+    letters, signs = sum(map(str.isalpha, bare)), any(unicodedata.category(c)[0] == "M" for c in bare)
+    if not letters or unicodedata.category(bare[-1])[0] not in "LM" or re.search("[\u3040-\u309f\u3400-\u9fff]", bare):      # in Chinese and Japanese no space parts two words
+        return False
+    if bare != word and letters > 2 and word.count(word[-1]) < 2:              # 5 कि.मी.², 5 กม.²; but not in 35 countries.²
+        return False
+    return bool(_COUNTED.search(left[:-len(word)])) or signs and letters < 4
 
 
 def _nearest(left: str, flat: str) -> str:
@@ -2171,9 +2186,12 @@ def _pdf_objects(data: bytes) -> dict[int, tuple[bytes, bytes | None]]:
         first = re.search(rb"/First\s+(\d+)", head)
         if not (n and first):
             continue
-        F = int(first.group(1))
-        nums = [int(x) for x in body[:F].split()]
-        pairs = list(zip(nums[0::2], nums[1::2]))[:int(n.group(1))]
+        try:
+            F, count = int(first.group(1)), int(n.group(1))
+            nums = [int(x) for x in body[:F].split()]
+        except ValueError:                     # a damaged file: what this stream holds is lost, and the rest is read
+            continue
+        pairs = list(zip(nums[0::2], nums[1::2]))[:count]
         for i, (onum, off) in enumerate(pairs):
             nxt = pairs[i + 1][1] if i + 1 < len(pairs) else len(body) - F
             objs.setdefault(onum, (body[F + off:F + nxt], None))
@@ -2668,7 +2686,17 @@ def readability(raw: str, text: str) -> str | None:
 
 
 def check_citation(c: Citation) -> Citation:
-    """L1 + L2. No model involved, no cost, fully deterministic."""
+    """L1 + L2. No model involved, no cost, fully deterministic. A page that breaks the
+    reader costs its own citation a verdict; up to v0.9.0 it ended the check of them all."""
+    try:
+        return _check(c)
+    except Exception as e:  # noqa: BLE001
+        c.verbatim = c.text_note = None
+        c.unreadable = f"dissent failed on this page, which says nothing of the citation ({type(e).__name__}: {e})"[:200]
+        return c
+
+
+def _check(c: Citation) -> Citation:
     f = fetch_page(c.url)
     c.http_status = f.status
     c.fetch_note = f.note
@@ -2913,8 +2941,12 @@ def check_archive(c: Citation) -> Citation:
                             or _page_key(original_url(f.final_url)) != _page_key(orig)):
             elsewhere += 1                     # replay redirected to a different page
             continue
+        try:
+            how = _quote_in(f, c.quote)
+        except Exception:  # noqa: BLE001  -- nor does one that breaks the reader
+            unreadable += 1
+            continue
         read += 1
-        how = _quote_in(f, c.quote)
         if how:
             c.archived = {"snapshot": snap, "timestamp": ts, "snapshots_known": len(snaps)}
             live = (f"live page HTTP {c.http_status}" if c.resolved is False

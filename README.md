@@ -345,12 +345,15 @@ what it still does not see. Read that last list before you rely on it. The four 
 
 A page can no longer stall the check. Its time used to grow with the square of the page's length: an
 eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
-taken minutes. It now grows with the length, and every page takes longer than in v0.9. Nor does a
-character written as a number of more than 4,300 digits end the run with an error, as it did. A quotation
+taken minutes. It now grows with the length, and every page takes longer than in v0.9. A quotation
 that is on the page takes about six times as long: a twentieth of a second on the middle one of 40 real
 pages, and four tenths on the slowest. One that is not there is looked for in more ways: a quarter of a
 second in the middle where it is cut inside a word, and two seconds on the slowest. A page of 15 MB takes
 ten to forty seconds, and a minute or two if it has formulas.
+
+Nor can one page end the check of all the others. Up to v0.9 a character written as a number of more than
+4,300 digits did, and so did some damaged PDFs. Such a page is read now, and one that breaks the reader all
+the same gets `UNVERIFIABLE`, with the error named, for its own citation alone.
 
 No verdict was added or renamed. The JSON has one new field, `text_note`, and only on a citation
 where there is something to say: other output is v0.9's, key for key. The page's closest words, which a
