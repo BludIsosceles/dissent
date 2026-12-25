@@ -296,9 +296,9 @@ _ABROAD = re.compile(rf"(?<=[^\W\d_])(?<!(?<![^\W\d_])us)[{_MONEY}]")           
 # and treating it as one produced false positives against perfectly good sources. The same goes
 # for one sign that has two characters: ∆ and Δ, ∼ and ~, ⋅ and ·, ≧ and ≥, ∘ and °, ∣ and |, ⟹ and ⇒.
 _ALIKE = str.maketrans({c: sign for sign, others in {
-    '"': "`\u00b4\u02b9\u02bb\u02bc\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2032\u2033\u2035\u2036\u275b\u275c\u275d\u275e\u301d\u301e\u301f",
-    "\u0394": "\u2206", "\u03a3": "\u2211", "\u03a0": "\u220f", "~": "\u223c\u02dc\u301c", "\u00b7": "\u22c5\u2219", ":": "\u2236", "/": "\u2215\u141f", "*": "\u2217", "%": "\u066a",
-    "\u2265": "\u2267\u2a7e", "\u2264": "\u2266\u2a7d", "\u00b0": "\u2218\u25e6\u02da", "-": "\u2043",
+    '"': "`\u00b4\u02b9\u02bb\u02bc\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2032\u2033\u2035\u2036\u275b\u275c\u275d\u275e\u301d\u301e\u301f\u05f3\u05f4\u055a",
+    "\u0394": "\u2206", "\u03a3": "\u2211", "\u03a0": "\u220f", "~": "\u223c\u02dc\u301c", "\u00b7": "\u22c5\u2219", ":": "\u2236", "/": "\u2215\u141f\u29f8", "\\": "\u2216", "*": "\u2217", "%": "\u066a",
+    "\u2265": "\u2267\u2a7e", "\u2264": "\u2266\u2a7d", "\u00b0": "\u2218\u25e6\u02da", "-": "\u2043\u2796", "+": "\u2795",
     "|": "\u2223", "\u2016": "\u2225", "\u227c": "\u2aaf", "\u227d": "\u2ab0", "\u22a8": "\u22a7",
     "\u2190": "\u27f5", "\u2192": "\u27f6", "\u2194": "\u27f7", "\u21d0": "\u27f8", "\u21d2": "\u27f9", "\u21d4": "\u27fa"}.items() for c in others})
 
@@ -558,14 +558,17 @@ def _stretch(text: str) -> str:
 # wrongly blamed JavaScript rendering.
 _INLINE = frozenset("a em strong b i u span code sup sub small mark abbr cite q time label var kbd samp dfn s del "
                     "ins font tt big wbr bdi bdo ruby rt rp link meta nobr strike acronym data output".split())
+_SET_BY_STYLE = frozenset("span font small big b strong i em u".split())
 _OFFICE = frozenset("o w st1 st2".split())                                     # Word's own: <st1:metricconverter>5 km</st1:metricconverter><sup>2</sup>
 _BLOCK = frozenset("p div ul ol li dl dt dd table caption tr td th h1 h2 h3 h4 h5 h6 blockquote pre figure hr form "
                    "section article aside nav header footer main body html".split())
 _NAMED = r"(?![^\s/>])"                         # here a tag's name ends: <title-bar> is no title
+_OF_ITS_OWN = {t: re.compile(rf"(?i)<(/?)(?:({t})|(?:{'|'.join(sorted(_BLOCK))})){_NAMED}") for t in _SET_BY_STYLE}      # where such an element ends, or its paragraph
 _UNSHOWN = {t: re.compile(rf"(?i)</{t}{_NAMED}[^<>]*>") for t in ("script", "style", "noscript", "title")}      # no part of the text; the title is kept apart
 _TEXT_META = {"description", "og:description", "og:title", "twitter:description"}
 _TAG = re.compile(r"<(/?)([a-zA-Z][^\s/>]*)|<[/!?]")
 _TAG_END = re.compile(r"""=\s*"[^"]*"|=\s*'[^']*'|>""")       # a ">" inside a quoted attribute ends nothing
+_ITS_TAGS = re.compile(r"""(?s)<!--.*?(?:-->|$)|<(/?\w*)[^<>=]*(?:=\s*(?:"[^"]*"|'[^']*'|(?!\s|"[^"]*"|'[^']*'))[^<>=]*)*>""")      # a value in quotes is one if it can be: with two ways to read each, a tag that never closes would take for ever
 _ATTR = re.compile(r"""(?<![\w:-])([a-zA-Z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
 _LINK_ENDS = re.compile(r"(?i)(?:\s*</(?:span|small|font|b|i|em|strong)\s*>)*\s*</a\b")
 _AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a]")      # what a note is set right against
@@ -586,6 +589,9 @@ _SPACES = re.compile(r"[^\S\v]{2,}|[^\S\v ]")                                  #
 # role="doc-noteref", id="fnref2"; and Wikipedia's [page needed], class="Inline-Template".
 _NOTE = re.compile(r"(?i)reference|footnote|endnote|noteref|fnref|ftn|ednref|citation|inline-template|"
                    r"(?:^|[\s_-])(?:cite|note|ref|fn|xref)(?=[\s\d_:-]|$)")
+# A class that raises or lowers: superscript, sup; oj-super and oj-sub, in all law of the EU.
+# Not sub, nor price-sup: they set the small half of "99.9%" too.
+_BY_NAME = re.compile(r"(?i)(?<!\S)(?:sup|oj-sub|(?:\S*[_-])?(?:super(?:script)?|subscript))(?!\S)")
 # How a mark looks when the page does not say. A mark whatever stands before it:
 # [citation needed], a trademark sign. A mark, or mathematics after a lone letter: (3),
 # (a, b), 3), *, 1,*. A mark, or part of a number, a unit or a name: 3 and 3,5 and 12a and
@@ -890,14 +896,57 @@ def _named_note(a: dict[str, str]) -> bool:
     return any(_NOTE.search(a.get(k, "")) for k in ("class", "id", "role"))
 
 
-def _by_style(attrs: str) -> str:
-    """Is a <span> raised or lowered by its own style or class? "sup", "sub" or ""."""
-    if "&" not in attrs and not re.search("(?i)su[pb]", attrs):
+def _height(style: str) -> str | None:
+    """Where a style sets a figure: "sup", "sub", "" for the line, or None where it does not say."""
+    said = re.search(r"(?i)\bvertical-align\s*:\s*(sup|sub)", style)
+    if said:
+        return said[1].lower()
+    moved = re.search(r"(?i)(?:^|;)\s*top\s*:\s*-(\d{1,4}(?:\.\d{0,30})?|\.\d{1,30})\s*(p[tx]|r?em|ex)", style)
+    if moved and float(moved[1]) >= (1.5 if moved[2][0] in "pP" else 0.15) and re.search(r"(?i)\bposition\s*:\s*relative", style):
+        return "sup"                                                           # position:relative;top:-3.5pt;vertical-align:baseline, in filings to the SEC
+    return "" if re.search(r"(?i)\bvertical-align\s*:\s*baseline", style) else None
+
+
+def _sheet(css: str) -> dict[str, str]:
+    """The classes that a page's own style sheet raises or lowers: .c7{vertical-align:super}, as a published Google document has it."""
+    found = {}
+    for rule in css.split("}"):
+        names, _, style = rule.rpartition("{")
+        height = _height(style)
+        if height:
+            for name in re.split(r"[{;]|\*/", names)[-1].split(","):
+                alone = re.fullmatch(r"\s*(?:span|font)?\.([\w-]+)\s*", name)
+                if alone:
+                    found[alone[1]] = height
+    return found
+
+
+def _by_style(attrs: str, sheet: dict[str, str]) -> str:
+    """Is an element raised or lowered by its own style, its class, or the page's style sheet? "sup", "sub" or ""."""
+    if "&" not in attrs and not sheet and not re.search("(?i)su[pb]|top", attrs):
         return ""
     a = _attrs(attrs)
-    said = (re.search(r"(?i)\bvertical-align\s*:\s*(sup|sub|baseline)", a.get("style", "")) or
-            re.search(r"(?i)(?<![\w-])(sup|sub(?=script))(?:erscript|script)?(?![\w-])", a.get("class", "")))
-    return said[1].lower().replace("baseline", "") if said else ""
+    height, names = _height(a.get("style", "")), a.get("class", "")
+    if height is None:
+        height = next((sheet[name] for name in names.split() if name in sheet), None)
+    named = height is None and _BY_NAME.search(names)
+    return ("sub" if named[0].lower().endswith(("sub", "subscript")) else "sup") if named else height or ""
+
+
+def _is_piece(raw: str, at: int, tag: str) -> bool:
+    """Does the element that opens here hold a figure, a mark or a few words? Not a sentence that a style sets higher, nor a caption with a note of its own."""
+    within, ends = 1, len(raw)
+    for m in _OF_ITS_OWN[tag].finditer(raw, at):
+        within += -1 if m[1] else 1
+        if not m[2] or not within or within > 4:
+            ends = m.start()
+            break
+    held = _ITS_TAGS.sub(lambda m: f"<{m[1]}>" if m[1] else "", raw[at:ends])
+    said = " ".join(_unescape(re.sub(r"<[^<>]*>", "", held)).split())
+    if len(said) > 60:
+        return False
+    noted = re.search(r"(?i)[^\s<>\[(](?:<[^<>]*>)*?<(?:su[pb]|a)\b", held)      # in 2019<sup>1</sup> alone; not note <a href="#n1">1</a>, nor [<a href="#n1">note 1</a>]
+    return not (noted and re.search(r"[^\W\d_]{2}", said))                    # nor 2<sup>n</sup>
 
 
 def _raised(left: str, flat: str, beside: str = "") -> str:
@@ -1026,7 +1075,8 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     flow: list[str] = []                       # ordinary text read and not yet in `out`
     high: list[str] = []                       # the raised or lowered piece being read
     inner: list[tuple[str, int]] = []          # what is open in that, and where it begins: 10<sup>10<sup>100</sup></sup>
-    spans: list[str] = []                      # of each open <span>: is it raised by its style?
+    spans: dict[str, list[str]] = {}           # of each open <span>, <font>, <b>: is it raised by its style?
+    sheet: dict[str, str] = {}                 # the classes that the page's own style sheet raises or lowers
     left, at = "", 0                           # the last characters in `out`; where the scan is
     level, depth, note, linked, wrapped, bare = "", 0, False, False, False, False
     link = False                               # inside a link to a place on a page, and nothing in it yet
@@ -1165,17 +1215,21 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if tag not in ("", "wbr"):
             tagged = 1 if opens and (tagged < 2 or tag == "small" or "frac" in attrs) else 2
         up = tag if tag in ("sup", "sub") else ""
-        if tag == "span":
+        if tag in _SET_BY_STYLE:
+            own = spans.setdefault(tag, [])
             if opens:
-                spans.append(_by_style(attrs))
-            up = spans[-1] if spans else ""
+                height = _by_style(attrs, sheet)
+                own.append(height if height and _is_piece(raw, at, tag) else "")
+            up = own[-1] if own else ""
             if not opens:
-                del spans[-1:]
+                del own[-1:]
         if tag in _UNSHOWN:
             closing = _UNSHOWN[tag].search(raw, at) if opens and tag not in endless else None
             if closing:
                 if tag == "title":
                     metas.append(_marked(_pieces(raw[at:closing.start()])))      # The <i>E. coli</i> genome
+                elif tag == "style":
+                    sheet.update(_sheet(raw[at:closing.start()]))
                 at = closing.end()
             elif opens:
                 endless.add(tag)               # what follows it is read as text

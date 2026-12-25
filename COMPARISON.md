@@ -11,7 +11,8 @@ a release. For what dissent is and how to run it, see the [README](README.md).
 ## 1. Figures keep their size
 
 - **Powers.** 10⁶, `10<sup>6</sup>`, `10^6`, `10^{6}` and `10**6` are one figure, and 106 is another. 10⁽⁻⁶⁾, with
-  raised brackets about a number and its sign, is 10⁻⁶.
+  raised brackets about a number and its sign, is 10⁻⁶. So is a figure that a style raises, as in the law of the EU:
+  "greater than 1025" is not on a page that says greater than 10²⁵. The last part says which styles are known.
 - **Fractions, sums and products.** 3½ is 3 1/2, never 31/2, and so is the 3½ that Wikipedia builds with a plus that
   no screen shows. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and `2<sup>n log n</sup>` is 2^(n log n), never
   2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never 10^10100.
@@ -166,13 +167,20 @@ quotation pass.
   does not say that they are two, and a quotation that copies one of them is accused.
 - **A note's number in round brackets** that stands on the line is text, raised or not: (1), as EUR-Lex sets all of
   its notes, and some journals their references. A quotation that leaves it out is accused. [1] is known for a mark.
-- **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own `style` says
-  `vertical-align: super` or whose class is `sup` or `superscript`, and a link to a place on a page that holds a
-  number of one to three digits and stands right against the text (`15<a href="#fn1">1</a>`). Raised any other way
-  (`vertical-align: top`, `position: relative`, a class of another name) it is read flat: a note mark becomes part
-  of the text, and a power is still 106. So is a plain link after a sign that a figure can belong to
-  (`C#<a href="#fn1">1</a>`, `»so«<a href="#fn1">1</a>`): "C#" is accused there, and passes where the link stands in
-  a `<sup>`. A figure lowered by a class that is only `sub` is read flat too: log₁₀5 is log105 there.
+- **A raised figure typed between backslashes,** `10\26\` for 10²⁶ and `\3\` for a note, as the US government's plain
+  text pages (govinfo.gov) have it, is read as it stands. "10^26" is accused there, and so is a quotation that leaves
+  out the `\3\`, and "greater than 10" passes.
+- **A figure raised by its style alone,** without `<sup>`, is known in a `<span>`, a `<font>`, a `<b>`, an `<i>` or
+  the like that holds 60 characters at most, if the page says it in one of four ways: a `style` with
+  `vertical-align: super`; one with `position: relative` and a `top` that lifts it by 1.5pt or more, as in company
+  filings; the class `sup`, or one that is `super` or `superscript` or ends so (`oj-super`, in the law of the EU);
+  and a rule for its class in the page's own `<style>`, as in a published Google document. Raised any other way
+  (`vertical-align: top` or `0.4em`, a style sheet in a file of its own, a class of another name) it is read flat: a
+  note mark becomes part of the text, and a power is still 106. A figure lowered by its place, or by a class that is
+  only `sub`, is read flat too: log₁₀5 is log105 there.
+- **A note's link that nothing raises** is known by its number of one to three digits, right against the text:
+  `15<a href="#fn1">1</a>`. After a sign that a figure can belong to it is text (`C#<a href="#fn1">1</a>`,
+  `»so«<a href="#fn1">1</a>`): "C#" is accused there, and passes where the link stands in a `<sup>`.
 - **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
   "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
 - **A word raised after a number,** or letters with no space between them, are read on the line: 10<sup>pH</sup> is

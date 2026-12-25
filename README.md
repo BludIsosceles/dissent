@@ -306,10 +306,10 @@ stands.
 
 - **A changed number.** 10⁶ was read as `106`: in every version where the page types it so, and from v0.3
   on where it sets `10<sup>6</sup>` or KaTeX draws it. So a quotation saying "106 cells" was `VERBATIM` on
-  a page that says a million cells. A note mark that stands right against a number was read into it the
-  same way: "15 people" passed on `<sup>1</sup>5 people`, and "51" on 5①. So was one after the point or
-  comma of the sentence, where many journals set it: "it rose to 3.2" passed on
-  `it rose to 3.<sup>2</sup>`.
+  a page that says a million cells. On the EU's own page of the AI Act, whose threshold is 10²⁵ operations,
+  "greater than 1025" passed. A note mark that stands right against a number was read into it the same way:
+  "15 people" passed on `<sup>1</sup>5 people`, and "51" on 5①. So was one after the point or comma of the
+  sentence, where many journals set it: "it rose to 3.2" passed on `it rose to 3.<sup>2</sup>`.
 - **A word or a number cut short.** "effective in most patients" was `VERBATIM` on a page that says
   "ineffective in most patients", "a dose of 10" on one that says 102, and "5 mg" on one that says
   5 mg/kg.
