@@ -144,7 +144,8 @@ quotation pass.
   TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where the page has no formula
   there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$` signs, or `^{14}C`; an
   index with something lowered or raised in it, `$x_{n_1}$` or `$x_{2^n}$`; an index after a power of more than one
-  sign, `$x^{-1}_n$` or `$x^{12}_1$`; and a formula typed between two `$` on each side (`$$n = 5$$`).
+  sign, `$x^{-1}_n$` or `$x^{12}_1$`; and a formula typed between two `$` on each side (`$$n = 5$$`)
+  or with a space inside its `$` signs (`$ x^2 $`).
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
   formula is accused, and one that leaves a gap there passes.
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
@@ -152,6 +153,8 @@ quotation pass.
 - **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
   `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
 - **Text that the page strikes out or hides** (`<del>`, a style sheet, a `<template>`) is read as text.
+- **A printed page's number inside a sentence** is text too, as Project Gutenberg sets it, "His [Pg 130]treatment of
+  heads": a quotation that leaves it out is accused.
 
 ### Raised and lowered figures
 
