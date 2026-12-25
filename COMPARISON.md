@@ -153,8 +153,9 @@ quotation pass.
 - **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
   `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
 - **Text that the page strikes out or hides** (`<del>`, a style sheet, a `<template>`) is read as text.
-- **A printed page's number inside a sentence** is text too, as Project Gutenberg sets it, "His [Pg 130]treatment of
-  heads": a quotation that leaves it out is accused.
+- **What a page sets inside a sentence to find one's place** is text too: a printed page's number, as in Project
+  Gutenberg's "His [Pg 130]treatment of heads" or a court opinion's *153, a time in a transcript, the F1 of an
+  amended British law. A quotation that leaves it out is accused.
 
 ### Raised and lowered figures
 
@@ -163,6 +164,8 @@ quotation pass.
   none of the usual signs of a note (an arrow, a picture after each archived link) is text: a quotation that leaves
   it out is accused. A figure and a star raised side by side, `<sup>4</sup><sup>*</sup>`, are one mark if the page
   does not say that they are two, and a quotation that copies one of them is accused.
+- **A note's number in round brackets** that stands on the line is text, raised or not: (1), as EUR-Lex sets all of
+  its notes, and some journals their references. A quotation that leaves it out is accused. [1] is known for a mark.
 - **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own `style` says
   `vertical-align: super` or whose class is `sup` or `superscript`, and a link to a place on a page that holds a
   number of one to three digits and stands right against the text (`15<a href="#fn1">1</a>`). Raised any other way
