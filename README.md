@@ -366,7 +366,8 @@ accusation nor a pass. As before, it does not make the run exit 1, so a gate tha
 through has to read the verdicts and not the exit status alone.
 - A raised figure or letter that may be a note or part of what is said: `2019<sup>3</sup>`,
   `χ<sup>2</sup>`, `US<sup>2</sup>`, `5 meters<sup>2</sup>`, `(1 + r)<sup>n</sup>`. Or a figure set flat
-  against a word or a bracket: "35 countries1", "(1 + x)4".
+  against a word or a bracket: "35 countries1", "(1 + x)4". Or one raised in the middle of a number and left out: "5.25" on
+  `5<sup>1</sup>.25`.
 - A fraction or a letter raised after a number and quoted on the line: `2<sup>1/2</sup>` as "2 1/2",
   which is right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h". Or a single
   letter raised on a name that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N"; or a sign with what follows it,
@@ -379,8 +380,11 @@ through has to read the verdicts and not the exit status alone.
   `2<sup>n log n</sup>`, "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its
   minus sign: "10-pH" on `10<sup>−pH</sup>`.
 - An index told as a power, or a power as an index: `$R_2$` or R₂ where the page has R² with these words and R₂ nowhere
-  with them, or "log^2 n" where it has log₂ n. A place that sets it on the line, R2, settles nothing. Typed on the line,
-  "R2" and "log2 n" are found on either.
+  with them, "log^2 n" where it has log₂ n, or `$T_i^j$` where it has `T<sub>ij</sub>`. A place that sets it on the line, R2,
+  settles nothing. Typed on the line, "R2" and "log2 n" are found on either.
+- A difference told as a power, or a power as a difference: "x^-1" on x − 1. And a dash told as a number's minus sign, or a
+  minus sign as a dash, wherever it stands: "growth -5%" on "growth – 5%", and "growth – 5%" on "growth −5%". A hyphen with no
+  space on either side, "growth-5%", may be either, and passes on both.
 - One sign between two numbers where the other side has two: "-1.2-0.3" on −1.2–−0.3 or on "-1.2--0.3", and "10--5",
   which may be 10 to −5, on 10–5. In a range that goes up, two hyphens are a dash, as in LaTeX: "2--3 times" is 2–3 times.
 - A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign: "effective"
@@ -390,8 +394,8 @@ through has to read the verdicts and not the exit status alone.
   and "400" on "×400" is taken for a part of a name.
   So do the letters before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
   Or a name cut from the sign raised on it: "CD4" on CD4⁻, "SO42" on SO₄²⁻.
-  Or a word cut from its 's: "the company" on "the company's critics". Or a dash quoted as a minus sign:
-  "-5%" on "Inflation – 5%". Or a comma between two figures: "May 5" on "May 5,2019". Or a number right after a
+  Or a word cut from its 's, or from what an apostrophe joins it to: "the company" on "the company's critics", "Brien said" on
+  "O'Brien said". Or a comma between two figures: "May 5" on "May 5,2019". Or a number right after a
   word's stop, with no space: "13 people" on "they left.13 people", since .13 is a number too. Or a quotation that
   begins or ends with the sign between two figures: "~ 7 mg" on "at 1:1 ~ 7 mg". Or a standard cut from its year:
   "ISO 9001" on "ISO 9001:2015".
@@ -433,7 +437,8 @@ report shows beside an accusation, are now the same in each run.
   and a quotation that holds it can be accused. What stands beside it is compared as usual. So can a
   quotation whose own TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where
   the page has no formula there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$`
-  signs, or `^{14}C`; and a formula typed between two of them on each side (`$$n = 5$$`).
+  signs, or `^{14}C`; an index with something lowered or raised in it, `$x_{n_1}$` or `$x_{2^n}$`; an index after a power of more than
+  one sign, `$x^{-1}_n$` or `$x^{12}_1$`; and a formula typed between two `$` on each side (`$$n = 5$$`).
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
   out the `**` or the backticks inside it is not found there.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds
@@ -478,10 +483,10 @@ report shows beside an accusation, are now the same in each run.
 - **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as "km2"
   is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i). Where the quotation says which (`x^2`, `x_{2}`, x₂), the page
   is asked, and so are its title, its descriptions and the text of a PDF. A page that sets it only on the line, x2, cannot
-  say, and `$x_2$` passes there; nor is an index asked about that `<sub>` sets inside a power,
-  `x<sup>n<sub>1</sub></sup>`. And an index of several parts is read in a row, `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes
-  on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for a word lowered after a figure, k2<sub>off</sub>,
-  where k2off passes.
+  say, and `$x_2$` passes there. So it is with an index inside a power, `x<sup>n<sub>1</sub></sup>`: "x^{n1}" and `$x^n_1$` pass
+  on it, and `$x^{n^1}$` does not. A sign alone is not asked: k₊ passes on k⁺. And an index of several parts is read in a row,
+  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for a word
+  lowered after a figure, k2<sub>off</sub>, where k2off passes.
 - **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a
   stop or a comma that belongs to the writer's own sentence ("effective in most patients." on a page that
   goes on with a comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it
