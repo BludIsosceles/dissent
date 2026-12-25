@@ -263,13 +263,17 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
 _POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
 _A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
-_TIE = re.compile(rf"(?<=[\d%\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+?|[\u2010-\u2015\u2212])[^\S\v]*([-\u2010\u2012\u2013\u2212]?)(?=[{_MONEY}]?\.?\d)|"      # 5–10, and in 10 – −5 the 5's own minus sign
-                  rf"(?:(?<=[\d%\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
-                  rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|"
-                  rf"((?<![\w)\]^{_HIGH}\-])[-\u2010\u2012\u2013](?=[{_MONEY}]?\.?\d)|(?<![\w)\]^{_HIGH}%\u00b0\u2212])\u2212(?=[{_MONEY}]?\.?\d|[^\W\d_]|\()|"      # and −x, where the sign can be no hyphen
-                  rf"(?<=[(\[{{])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?=[{_MONEY}]?\.?\d|[^\W\d_](?!\w))|(?<=[=<>\u2264\u2265\u2248])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?=[{_MONEY}]?\.?\d|[^\W\d_]|\())|"      # f( − x ), n = − 5
-                  r"(?<![^\s(\[{\"=<>\u2264\u2265\u2248,;:|/])([-\u2010\u2012\u2013])(?=[^\W\d_]|\()|"      # -x may have either
-                  rf"(?<=[^\W\d_])([-\u2010\u2012\u2013\u2212])(?=[{_MONEY}]\.?\d|\.\d)")      # and so may growth-$5
+_NUMERAL = rf"(?:(?:(?:[^\W\d_]{{1,3}})?[{_MONEY}]|[~\u2248%][^\S\v]?[{_MONEY}]?)?\.?\d|[\u221a-\u221c\u221e])"      # what a hyphen before it makes negative: 5, $5, US$5, ~5, √2, ∞
+_OWN = r"(?:[(\[{|\u2016\u27e8\u2202\u2207\u222b]|\$(?=[^\W\d_]))"               # and what a minus sign may, beside a letter: −(x + 1), −|x|, −$x$ in TeX
+_QUANTITY = rf"(?:[^\W\d_](?![^\W\d_])|[\u0391-\u03c9](?=[a-zA-Z])|{_OWN})"        # x, x2 or ΔG: no word, which a hyphen may stand before
+_TIE = re.compile(rf"(?<=[\d%\u2030\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+?|[\u2010-\u2015\u2212])[^\S\v]*([-\u2010\u2012\u2013\u2212]?)(?=[{_MONEY}]?\.?\d)|"      # 5–10, and in 10 – −5 the 5's own minus sign
+                  rf"(?:(?<=[\d%\u2030\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
+                  rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
+                  rf"((?<![\w)\]^{_HIGH}\-])[-\u2010\u2012\u2013](?={_NUMERAL})|(?<![\w)\]^{_HIGH}%\u2030\u00b0\u2212])\u2212(?={_NUMERAL}|[^\W\d_]|{_OWN})|"      # and −x, where the sign can be no hyphen
+                  rf"(?<=[(\[{{])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|{_QUANTITY})|(?<=[=<>\u2264\u2265\u2248])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|[^\W\d_]|{_OWN}))|"      # f( − x ), n = − 5
+                  rf"(?<![^\s(\[{{\"\u00ab\u00bb\u2039\u203a=<>\u2264\u2265\u2248,;:|/\u2014\u2015])([-\u2010\u2012\u2013])(?=[^\W\d_]|{_OWN})|"      # -x may have either
+                  rf"(?<=\w)([-\u2010\u2012\u2013\u2212])(?=[{_MONEY}]\.?\d|\.\d)|"      # and so may growth-$5
+                  rf"(?<=[\w)\]%\u2030\u00b0])\u2212(?=\w|{_NUMERAL}|{_OWN})|(?<=[\w)\]])(\u2212)")      # f(x)−5, x−(y); and O−, a blood group, or a charge of 2−, which is no sign of what follows
 _UPWARDS = re.compile(rf"(?<![\w.,/:^\-\u2010-\u2015\u2212])((\d[\d,]*(?:\.\d+)?)[%\u00b0]?)--(?=[{_MONEY}]?(\d[\d,]*(?:\.\d+)?))")
 _ELIDED = re.compile(r"(?i)(?<![^\W_])(?:[^\W\d_]|qu)['\u2019]$")                 # L'Express, O'Brien, qu'Anne: one word with what follows
 _TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
@@ -282,8 +286,9 @@ _TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
 _LONE, _CELL = "\ufdd4", "\ufdd5"                                               # and U+FDD5 a space where a block ends between two figures
 _SUNK, _RISEN, _ENDED = "\ufdd6", "\ufdd7", "\ufdd9"                            # what follows is lowered, or raised, and ends here: for _heights alone
 _MARKS = re.compile(f"[{_SUNK}{_RISEN}{_ENDED}]")
+_BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
-_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻
+_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]|(?<=\b\w)[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
 _ABROAD = re.compile(rf"(?<=[^\W\d_])(?<!(?<![^\W\d_])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
 # character, and so are « and » with the spaces that French sets inside them. A source writing
@@ -382,7 +387,7 @@ def _raised_sum(before: str, power: str) -> str:
     return "" if _HIGH not in high else "^{" + power + "}" if re.search(r"[\w)\]|\u2016\u2225]$", before) else high
 
 
-_POWER = re.compile(r"(?<=[\w)\]|\u2016\u2225])\^(?:\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+)\}|\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+)\))")
+_POWER = re.compile(r"(?<=[\w)\]|\u2016])\^(?:\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+)\}|\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+)\))")
 
 
 def _powers(text: str) -> str:
@@ -391,7 +396,8 @@ def _powers(text: str) -> str:
     def typed(m: re.Match) -> str:
         before, power = text[max(0, m.start() - 24):m.start()], re.sub(r"^\(([-+\u2212\u2013]\d+)\)$", r"\1", m[1] or m[2])
         ends = "^  " * bool(re.search(r"\d[)}]*$", power) and re.match(r"\.?\d", text[m.end():m.end() + 2]))      # 2^(n+1)7 is no 2^(n+17)
-        return "^" * bool(re.search(rf"[\w{_BARS}]", power) and not _gene(before, power)) + _sum(before, _powers(power)) + ends
+        alone = r"[-\u2212\u2013] ?\d" + r"|\+\d" * bool(_BASE.search(before))      # 10^{-}5 is no 10-5
+        return "^" * bool((re.search(rf"[\w{_BARS}]", power) or re.match(alone, power + text[m.end():m.end() + 2])) and not _gene(before, power)) + _sum(before, _powers(power)) + ends
     return _POWER.sub(typed, text)
 
 
@@ -404,25 +410,25 @@ def _plain(text: str) -> str:
     """Without the marks that _tied sets: every hyphen, dash and minus sign is one character, and a table's cell ends in a space."""
     for sign in "\u2010\u2011\u2012\u2013\u2014\u2015":
         text = text.replace(sign, "-")
-    return text.replace(_CELL, " ")
+    return text.replace(_CELL, " ").replace(_BY, "x")
 
 
 def _whose(m: re.Match) -> str:
     """What to write, until the end, for a sign that _TIE has found: U+00AD for a tie, U+2060 for a number's minus sign, U+2061 for a
     tie that is a dash, U+2062 for a letter's hyphen or minus sign, U+2063 for a minus sign that ties. None of the five is left in a text by then."""
-    if m[2] or m[3] or m[4]:
-        return "\u2060" if m[2] else "\u2062"
+    if m[2] or m[3] or m[4] or m[5]:
+        return "\u2060" if m[2] else _LONE if m[5] else "\u2062"
     if m[1]:
         return "\u00ad\u2060"
     before, sign, after = m[0][0].isspace(), m[0].strip(), m[0][-1].isspace()
-    return "\u2061" if before and after or sign in "\u2014\u2015" else "\u2063" if before else "\u00ad"      # 2024 -5%, but 5-10
+    return "\u2061" if after or sign in "\u2014\u2015" else "\u2063" if before else "\u00ad"      # 2024 -5%; but 5-10, and 2024- 5%
 
 
 # Where a long text is cut to be folded in stretches: between two words, with no figure right before them. Across such a
 # space _stretch looks only for the end of a power in brackets, 2^(the number of), and for 37 o C.
 _LONG = 2000                                                                   # the least length of a stretch
 _FIGURE = rf"\d{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}"
-_LETTER = rf"[^\W_{_FIGURE}\u037a\ufc5e-\ufc63\ufe70-\ufe7f]"                      # and none that folds to a space and a mark
+_LETTER = rf"[^\W_{_FIGURE}{_UP}\u037a\ufc5e-\ufc63\ufe70-\ufe7f]"                      # and none that folds to a space and a mark
 _A_CUT = re.compile(rf"(?<=[^{_FIGURE}]{{9}}{_LETTER})\s(?={_LETTER})")
 _OPENS, _CLOSED = re.compile(r"\^[({]"), re.compile(r"\([^(){}]*\)|\{[^(){}]*\}")
 
@@ -446,6 +452,34 @@ def _tied(text: str) -> str:
     return "".join(_stretch(text[i:j]) for i, j in zip(cuts, [*cuts[1:], len(text)])).strip()
 
 
+# Names that have a figure right after a figure, and that everybody writes flat: H₂¹⁸O and Na₂⁵¹CrO₄, with an isotope after a lowered figure, and 1s²2s²2p⁶.
+_ELEMENTS = "A[cglmrstu]|B[aeikr]|C[adeflmorsu]|Dy|E[rsu]|F[emr]|G[ade]|H[efgo]|I[nr]|Kr|L[aiu]|M[gno]|N[abdeip]|Os|P[bdmortu]|R[abehnu]|S[bceimnr]|T[aceihlm]|Xe|Yb|Z[nr]"      # up to fermium; Pa and Tb are units too
+_A_NAME = re.compile(r"(?:(?<=[^\W\d_]\d)|(?<=[^\W\d_]\d\d)|(?<=[^\W\d_]\d\)\d))\^(?=(?:[1-3]H|1[01]B|1[1-4]C|1[3-5]N|1[5-8]O|1[89]F|3[1-3]P|3[2-6]S|(?:39|4[0-3])K|(?:4[89]|5[01])V|(?:8[6-9]|9[01])Y|1(?:2[3-9]|3[0-5])I|"
+                     rf"18\dW|23[2-8]U|[34]He|[67]Li|[79]Be|159Tb|23[13]Pa|\d\d\d?m?(?:{_ELEMENTS}))(?![a-z]))|(?<![\w.,])\d[spdf]\d{{1,2}}(?:\^ +\d[spdf]\d{{1,2}})+")
+# And the groups of crystals that have a screw axis, P2₁/c, Pna2₁ and P2₁2₁2₁, which are set with spaces too, P 21 21 21: those of the International Tables in every setting,
+# the layer groups of flat crystals among them (p42₁2), by their first letter, and without what follows a slash. They are a list, for the 4 of "P2₁ 4 crystals" is none of the name.
+_GROUPS = {"P": """2_1 2_111 12_1/ 12_11 112_1 2_122 22_12 222_1 2_12_12 2_122_1 22_12_1 2_12_12_1 mc2_1 cm2_1 2_1ma 2_1am b2_1m m2_1b ca2_1 bc2_1 2_1ab 2_1ca c2_1b b2_1a mn2_1 nm2_1 2_1mn 2_1nm n2_1m m2_1n
+                   na2_1 bn2_1 2_1nb 2_1cn c2_1n n2_1a 4_1 4_2 4_3 42_12 4_122 4_12_12 4_222 4_22_12 4_322 4_32_12 4_2cm 4_2nm 4_2mc 4_2bc -42_1m -42_1c 3_1 3_2 3_112 3_121 3_212 3_221
+                   6_1 6_2 6_3 6_4 6_5 6_122 6_222 6_322 6_422 6_522 6_3cm 6_3mc 2_13 4_132 4_232 4_332""", "A": "2_1/ 2_122 2_1ma 2_1am", "B": "2_1/ 12_11 22_12 b2_1m m2_1b",
+           "p": "2_111 2_1/ 12_11 12_1/ 2_122 22_12 222_1 2_12_12 22_12_1 2_122_1 m2_1b b2_1m b2_1a m2_1n 2_1am 2_1ma 2_1ab 2_1mn 42_12 -42_1m",
+           "C": "2_1/ 12_11 112_1 222_1 422_1 mc2_1 cm2_1", "F": "4_1/ 4_132", "I": "2_1/ 12_11 2_12_12_1 4_1 4_122 4_1md 4_1cd 2_13 4_132"}
+
+
+def _spelt(names: str) -> str:
+    """The names as a page may set them after their first letter, the longest first: na2₁ with its figure lowered, and n a 2₁ or n a 21. After a lowered figure a space stands before the next: "2_1 2_1"."""
+    both = [(re.sub(r"(?<=_\d)(?=\d)", " ?", name), " ".join(re.findall(r"-?\d(?:_\d/?)?|[a-z]", name)).replace("_", "_?")) for name in sorted(names.split(), key=len, reverse=True)]
+    return "|".join(tight + "|" + spaced for tight, spaced in both).replace("-4", r"[^\w\s]? ?4[^\w\s]?")      # P4̅2₁m, P-42₁m, and TeX's "P - 42_1m"
+
+
+_A_GROUP = re.compile("(?:" + "|".join(rf"{letter}(?<!\w.) ?(?:{_spelt(names)})" for letter, names in _GROUPS.items()) + r")(?:(?<=/)|(?!\w))")
+
+
+def _all_flat(m: re.Match) -> str:
+    """The name of a group with nothing but its letters and figures, from its first axis of two figures on: P 212121, P 1 211."""
+    first = re.search(r"\d_?\d", m[0]).start()
+    return m[0][:first] + re.sub("[_ ]", "", m[0][first:])
+
+
 @functools.lru_cache(maxsize=1024)
 def _stretch(text: str) -> str:
     """One stretch of a text, as _tied gives it.
@@ -461,27 +495,28 @@ def _stretch(text: str) -> str:
     text = _GLYPH.sub(" ", _UNSEEN.sub("", text)).translate(_ALIKE)
     if _ODD.search(text):                                                      # most pages have none, and each pattern reads all of one
         text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
-        text = re.sub(rf"({_TEN}|\d(?=\s+\u207b))\s+(?=[{_SUPER}]+(?![/\u2044]|[^\W\d_{_UP}]))", r"\1", text)      # 10 ⁶, not 10 ¹⁴C; 3 ⁻⁶
+        text = re.sub(rf"({_TEN}|\d(?=\s+\u207b))\s+(?=[{_SUPER}]+(?![{_SUPER}/\u2044]|{_NO_UNIT}))", r"\1", text)      # 10 ⁶, 10 ⁶m, not 10 ¹⁴C; 3 ⁻⁶
         text = _IN_BRACKETS.sub(r"\1", text)                                   # 10⁽⁻⁶⁾
         text = re.sub(rf"[{_SUPER}]{{1,9}}[/\u2044][{_SUPER}]{{1,9}}|[{_SUPER}{_UP}]{{3,}}", lambda m: _raised_sum(      # x²/³, 2ⁿ⁺¹
             text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0])) or m[0], text)
         text = re.sub(rf"(?<=\d)(?!\u207a)(?=[{_SUPER}]+[/\u2044][{_SUPER}])", " ", text)      # 3¹/² is 3 1/2 as well; Brca1⁺/⁻ has no space
-        text = re.sub(rf"(?<=\d)[{_UP}]+", lambda m: _written(text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
-        text = re.sub(rf"(?<=[\d\u2080-\u2089])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\d|[a-z](?!-))|\u207d)", "^", text)      # not CD4⁺T
+        text = re.sub(rf"(?<=[\d{_FRACTIONS}])[{_UP}]+", lambda m: _written(_compat(text[max(0, m.start() - 24):m.start()]), unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
+        text = re.sub(rf"(?<=[\d\u2080-\u2089{_FRACTIONS}])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\s?\d|(?<=\u207b)[a-z](?![\w-]))|\u207d)", "^", text)      # not CD4⁺T, nor NH₄⁺ions; but 10⁻ 6
+        if "^\u207a" in text:
+            text = re.sub(rf"({_TEN}\^)|\^(?=\u207a\d)", r"\1", text)          # 7⁺5: only 10 and 2 have a power whose plus is raised alone
         text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: _after_a_point(text[max(0, m.start() - 24):m.start()], _compat(m[1]), text[m.end(1):m.end(1) + 3])
                       if _AFTER.search(text[max(0, m.start() - 4):m.start()]) else "^", text)
-        text = re.sub(r"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079])(?=[\u2080-\u2089])", "_", text)
+        text = re.sub(rf"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079{_FRACTIONS}])(?<!\u215f)(?=[\u2080-\u2089])", "_", text)      # but ⅟₈ is 1/8
         text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
-        text = re.sub(rf"(?<=[\u2080-\u2089])(?=\.?[\d{_FRACTIONS}])", " ", text)      # log₁₀5
-    text = _compat(text).replace("'", '"')
+        text = re.sub(rf"((?:(?i:log)|(?<![)\]])(?<![^\W\d_\u215f]))[\u2080-\u2089]+)(?=\.\d)|(?<=[\u2080-\u2089])(?=[\d{_FRACTIONS}])", r"\1 ", text)      # log₁₀5 and log₁₀.5; but PM₂.5 is PM2.5
+    text = _compat(text).replace("'", '"').replace("\u2044", "/")
     if "**" in text:                                                           # 10**6
         text = re.sub(r"(?<=\d)\*\*(?=[-+\u2212\u2013]?\d)", "^", text)
     if "\u0301" in text:                                                       # Луна́: Russian marks the stress for its learners alone
         text = re.sub("(?<=[\u0400-\u04ff])\u0301", "", text)
-    if "\u2044" in text:                                                       # "3+1⁄2": how some pages build 3½
-        text = re.sub("(?<=\\d)\\+(?=\\d+\u2044\\d)", " ", text).replace("\u2044", "/")
     # 1.5 x 10^6 is 1.5×10^6; but "5 x1" is no product, nor "10x 31", nor "3 x^10".
     text = re.sub(r"(?<=\d)(?:\s+[\u00d7xX*]\s+|\*|\s*[\u00d7xX*]\s*(?=10))(?=\d)", "\u00d7", text)
+    text = re.sub(r"[xX](?=\d)(?:(?<=\d[\"%\u2030\u00b0m].)|(?<=\d(?:[cdkmn\u03bc]m|in|ft|px| m).)|(?<=\d (?:[cdkmn\u03bc]m|in|ft|px).))", "\u00d7", text)      # 8"x10", 5mmx7mm
     if "^" in text:
         text = _powers(text)
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
@@ -494,8 +529,10 @@ def _stretch(text: str) -> str:
     # "cost‑effective" never matched "cost-effective" before v0.10.
     text = _HYPHENS.sub("-", _TIE.sub(_whose, text))
     if "^" in text:                                                            # CD4^+, Brca1^+/-, 5^*: a sign alone is no power; but 10^- 6 is 10^-6
-        text = re.sub(rf"({_TEN}\^[-+]) (?=\d)|\^(?=[-+*](?:[\s,;:!?)\]\"/-]|\.(?!\d)|$))", r"\1", text)
-        text = re.sub(r"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+])(?!\w)", lambda m: m[1] + m[2] + (_LONE if m[3] == "-" else "+"), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
+        text = re.sub(rf"({_TEN}\^-) (?=\d)|\^(?=[-+*]+(?:[\s,;:!?)\]\"/-]|\.(?!\d)|$))", r"\1", text)
+        text = re.sub(rf"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+{_LONE}])(?!\w)", lambda m: m[1] + m[2] + ("+" if m[3] == "+" else _LONE), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
+        text = _A_NAME.sub(lambda m: re.sub("[ ^]", "", m[0]), text)           # H218O, 1s22s22p6
+    text = _A_GROUP.sub(_all_flat, text)                                       # P21/c, P212121
     text = re.sub(r"\s+", " ", re.sub(r"(?<=\d)[^\S\v]*\v\s*(?=\d)", _CELL, text))      # two cells of a table, 449 and 501, are no 449 501
     text = re.sub(r"(?<=\d)(?: ?[o\u00b0]|\^[o0]| 0) ?(?=[CF](?!\w))", "\u00b0", text)      # 37 <sup>o</sup>C, 37⁰C and 37 ºC are 37°C
     text = re.sub(r"(?<=\d)(?<![^\W\d_]\d)\^?o(?=[NSEOW]?(?![^\W_]|\())", "\u00b0", text)      # 1º de mayo is 1° de mayo; 37º 12′, 12ºN; not h2o or 2^o(n)
@@ -507,6 +544,7 @@ def _stretch(text: str) -> str:
     text = re.sub(r"(?<![\w.,;:!?)\]])[\u00ab\u2039] | [\u00bb\u203a](?![\w(\[])|[\u00ab\u00bb\u2039\u203a]", '"', text)      # « oui », »ja«
     text = re.sub('"{2,}', '"', text)                                          # 5'' and ``so''
     text = re.sub(rf" ?([-\u2060\u2062{_LONE}])[- ]*", r"\1", text)             # word — word, word—word, word -- word
+    text = re.sub(r"(?<!\d)\u00d7|\u00d7(?!10\^)", _BY, text)                   # 800×g, 22×25, 4π×10^-7; but 5×10^6 is one number
     return text.lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011", ord(_LONE): "\u2012", 0x2061: "\u2013", 0x2062: "\u2014", 0x2063: "\u2015"})      # 4πx10^-7
 
 
@@ -535,9 +573,9 @@ _LINKED = re.compile(r"[^\S\v]*(\d{1,3})[^\S\v]*")                              
 _IN_BRACKETS = re.compile("\u207d([\u207a\u207b][\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)\u207e")
 _RAISED = re.compile(rf"([{_RINGED}])|[{_SUPER}{_UP}]+(?:[/\u2044\u141f][{_SUPER}]+)?|[\u2120\u2122]")      # raised by the character itself; ⁽¹⁾, x²/³
 _BARS = "|\u2016\u221a\u221e\u230a\u2308"                                          # what else a power may begin with: 2^|S|, 2^√n
-_A_POWER = re.compile(rf"[-+\u2212\u2013\u00b1\u2213]?(?:[{_POINTS}]?\d|[{_BARS}]|[^\W\d_]+\()")      # 6, -6, ±1, .5, |S|, O(n)
+_A_POWER = re.compile(rf"[-+\u00b1\u2213]?(?:[{_POINTS}]?\d|[{_BARS}]|[^\W\d_]+\()")      # 6, -6, ±1, .5, |S|, O(n)
 _A_FIGURE = re.compile(r"\.?\d")
-_LESS = re.compile(r"[-+\u2212\u2013\u00b1\u2213][^\W\d_]{2}")                               # 10^-pH, 2^-ΔΔCt; and FLT3-ITD, which is a name
+_LESS = re.compile(r"[-+\u00b1\u2213][^\W\d_]{2}")                               # 10^-pH, 2^-ΔΔCt; and FLT3-ITD, which is a name
 _AFTER = re.compile(rf"[\d\u2080-\u2089]\^?{_A_POINT},*$")                                         # "rose to 3." and a raised 2 that is no part of it
 _BRACKETED = re.compile(rf"(\^(?:\([^()]*|\{{[^{{}}]*))[)}}]+((?:{_A_POINT})?)$")            # 2^(n+1) or 2^(n+1). and then a raised 7; not (SO4) and 2-
 _CENTS = re.compile(rf"(?:[{_MONEY}] ?[\d.,]*\d\|[.,]\d+|(?<![\d.,])\d\d?\|:\d\d)$")       # $5|.99, 10|:30: a plain note has not the point before it raised
@@ -562,14 +600,15 @@ _STAR = re.compile(rf"(?:\(?{_LIST}\)[\s,;]*)+|"
 _NUMBERS = re.compile(rf"[,;]?\s?{_LIST}[,.;/]?")
 _LETTERS = re.compile(rf"[,;]?\s?(?=[a-zA-Z]){_LIST}[,.;/]?")
 _BETWEEN = re.compile(r"\s*[,;\u2013\u2014-]\s*")                                # the comma of "nations.3, 4 The"
+_LISTS = frozenset(",;-" + _LONE)                                              # and what stands between two marks in a tag of its own: <sup>1</sup><sup>,</sup><sup>2</sup>
 _BRACKET = r"\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]"
-_IN_TEXT = re.compile(rf"(?<!\b(?<!{_SUNK})[^\W\d_])(\s?{_BRACKET})")                       # "food security [1, 2]."
+_IN_TEXT = re.compile(rf"(?<!\b[^\W\d_])(\s?{_BRACKET})")                                     # "food security [1, 2]."
 _INDEX = re.compile(rf"(?<=[^\W\d_])({_BRACKET})")                               # x[1]: an index, or vitamin C[1] and a note
 # What a raised number belongs to when it is no mark. A base that prose raises to a power
 # (but "$10" is a price, and what follows 5–10 or 1/2 may be a note's); a length, or any unit
 # after a number, "/" or "per"; and, by what follows, an isotope's symbol.
 _BASE = re.compile(r"(?i)(?:\^[-+\u2212\u2013]?\d{1,3}\s?[-\u2010-\u2015\u2212]\s?|(?<=\dx)|(?<=\d x)(?=1)|"
-                   r"(?<![\w.,^$\u00a3\u20ac\u00a5])(?<![\w^][-\u2010-\u2015\u2212~\u223c\u301c])(?<!\d\s[-\u2010-\u2015\u2212~\u223c\u301c]\s))"
+                   r"(?<![\w.,^$\u00a3\u20ac\u00a5])(?<![\w^][-\u2010-\u2013\u2212~\u223c\u301c])(?<!\d[\u2014\u2015])(?<!\d\s[-\u2010-\u2015\u2212~\u223c\u301c]\s))"
                    r"(?:10|(?<!\d[/:\u2044])2)$")
 _UNIT = re.compile(r"(?:(?<![^\W\d_])[kcdmn\u00b5\u03bc]m|(?:\d\s|/\s?|\bper\s|[\u00b7\u22c5]\s?)(?:m|ft|in|yd|mi|s|K))$")
 _ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]?|E[rsu]|F[elmr]?|G[ade]|H[efgos]?|I[nr]?|Kr?|"
@@ -579,6 +618,7 @@ _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|ya
                       r"alpha|beta|gamma|delta|epsilon|theta|kappa|lambda|sigma|omega|sinh|cosh|tanh)(?:e?s)?$")
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
+_NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_LETTER}['\"\u2019]?{_LETTER})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
 _ISOTOPE = re.compile(rf"(?!{_A_WORD_TOO.pattern}){_ELEMENT.pattern}")
 _CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
@@ -589,15 +629,16 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
 _NUMBER = re.compile(r"(?:(?<!\w)(?:\d{1,3}(?:(?:,\d{3})*|(?: \d{3})+)|(?!(?:1[5-9]|20)\d\d )\d{4,9})[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?<!\w)\d{1,3}(?: \d{3})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
                      r"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?\w+(?:[./]\d+)*)*")
-_JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f])|\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; 5 °C
-                    r"(?<=\b\w)#|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#, but not a heading's own link; the company's; n'est, O'Brien
+_JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
+                    r"(?<=\b[^\W\d_])[#\u266d-\u266f](?=\w)|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
-_SIGNED = re.compile(rf"[-\u2011\u2013\u2015][{_MONEY}]?\.?\d|[-\u2011\u2014](?=[^\W\d_]|\()")      # -5 or −x, and any dash there
-_A_MINUS, _NO_MINUS = frozenset("\u2011\u2015"), frozenset("-\u2013")          # of a folded text's signs
+_SIGNED = re.compile("[-\u2011-\u2015](?!$)")                                   # -5 or −x, and any dash; but a last one may be cut
+_A_MINUS, _NO_MINUS = frozenset("\u2011\u2015"), frozenset("-\u2012\u2013")          # of a folded text's signs
 _POINT = re.compile(r"(?<![\w.)\]\"%])\.(?=\d)")                                # .5, but he left|.5 of them stayed
 _RUN_ON = re.compile(r"(?<=[\w)\]\"%])\.(?=\d)")
-# Beside a times sign, folded to an x: 22|x|22 mm, 400|x. But 5 × 10^6 is one number, and so is 0x1F.
-_TIMES = re.compile(r"(?<=\dx)(?<!(?<![\w.])0x)(?=\d)(?!10\^)|(?<=\d)(?<!(?<![\w.])0)(?=x(?!10\^)(?:\d|(?!\w)))")
+# Beside a times sign, _BY or an x: 22|x|22 mm, 400|x. But 5 × 10^6 is one number, and so is 0x1F.
+_TIMES = re.compile(r"(?<=\dx)(?<!(?<![\w.])0x)(?=\d)(?!10)|(?<=\d)(?<!(?<![\w.])0)(?=x(?!10)(?:\d|(?!\w)))|"
+                    rf"(?<={_BY})(?=\w)|(?:(?<=[^\s([{{,;:\"-])|(?<=\w\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
 _FIGURES = r"\d{1,3}(?:[,\u2010\u2013\u2015]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
 
 
@@ -649,12 +690,12 @@ def _whole(text: str, quote: str, ties: bool = True, signed: bool = True) -> int
     one that says 5-10 say -10, or one that says "growth - 5%" say "growth -5%"."""
     signs = [m.start() for m in _SIGNED.finditer(quote)] if ties and signed else []
     return next((i for i in _places(text, quote) if not (_cut(text, i, i + len(quote), ties) or not _same_signs(text, i, quote, signs)
-                                                         or signs[:1] == [0] and text[i] != "\u2011" and re.match(r"[\d%]", text[max(0, i - 1):i]) and not re.match(r".[^\W\d_]", quote))), -1)
+                                                         or signs[:1] == [0] and text[i] not in "-\u2011\u2014" and re.search(r"[\d%\u2030]\"?$", text[max(0, i - 2):i]) and not re.match(r".[^\W\d_]", quote))), -1)
 
 
 def _same_signs(text: str, at: int, quote: str, signs: list[int]) -> bool:
     """Is each minus sign, of a number or a letter, in the one no mere dash in the other? Of the hyphen in "growth-5%" nobody can say, nor of the one in "a -word"."""
-    return not any(bool(two & _A_MINUS and two & _NO_MINUS) or two == {"-", "\u2014"} and re.match(r"[^\W\d_](?!\w)|\(", quote[k + 1:k + 3]) for k in signs for two in ({text[at + k], quote[k]},))
+    return not any(two & _A_MINUS and two & _NO_MINUS or "\u2014" in two and two & {"-", "\u2012"} and re.match(_QUANTITY, quote[k + 1:k + 4]) for k in signs for two in ({text[at + k], quote[k]},))
 
 
 def _parted(text: str) -> str:
@@ -665,7 +706,7 @@ def _parted(text: str) -> str:
 
 def _bare(text: str) -> str:
     """Its letters and figures alone."""
-    return re.sub(r"\W+", "", text)
+    return re.sub(r"\W+", "", text.replace(_BY, "x"))
 
 
 def _by_a_figure(text: str, quote: str) -> bool:
@@ -782,7 +823,7 @@ def _formula(mathml: str, tight: bool = False) -> str:
                 text = sign if sign in "+-\u2212\u00b1\u2213" and before in " ([{" else f" {sign} "      # n = -5
             elif name != "mtext":
                 text = ("\u00a0" if before == _FROM_A_NAME and sign[:1].isdigit() else          # log 2 is not log_2
-                        _FROM_A_NAME if sign[:1].isalnum() and _a_word(was.strip(_TO_A_NAME + _SUNK + _RISEN)) else "") + sign
+                        _FROM_A_NAME if sign[:1].isalnum() and _a_word(was.strip(_TO_A_NAME + _SUNK)) else "") + sign
         if sign and still and still[-1][0] in _SCRIPTS:                          # neither the base nor what is raised
             return _FORMULA_SIGN
         if text and not (shut and not sign):
@@ -796,14 +837,20 @@ def _a_word(text: str) -> bool:
     return len(text) > 1 and text.isalpha()
 
 
+_A_PLUS_UNSEEN = re.compile(r"<(?<=\d<)[^<>]*>\+</[^<>]*>(?=(?:<[^<>]*>)*\d+(?:<[^<>]*>)*(?:[/\u2044]|&(?:frasl|#8260|#x2044);))")
+
+
 def _typed(raw: str) -> Iterator[str]:
     """The page, its formulas as text, in each way that people and programs write them: n = 2 log x,
-    n = 2log x, n = 2logx, and the same with n=2."""
+    n = 2log x, n = 2logx, and the same with n=2. Wikipedia builds 3½ as 3+1/2, with its plus in a tag
+    of its own that no screen shows: such a page is read with that plus, and once more without."""
     raw = _NO_TEXT.sub("", raw)
     for tight in (False, True):
         page = _formulas(raw, tight)
         for before, after in (" ", " "), ("", " "), ("", ""):
             yield _MARKS.sub("", page.replace(_TO_A_NAME, before).replace(_FROM_A_NAME, after))
+    if _A_PLUS_UNSEEN.search(raw):
+        yield from _typed(_A_PLUS_UNSEEN.sub(" ", raw))
 
 
 def _over_a_formula(text: str, quote: str) -> bool:
@@ -902,7 +949,7 @@ def _nearest(left: str, flat: str) -> str:
     """What stands before a raised piece. 10 <sup>6</sup> is a power for all its space, and so is a raised -6 after
     any number or word; but a new block, whose place _pieces marks with a vertical tab, is another matter."""
     near = left.rstrip(" ")
-    return near if re.search(rf"{_TEN}$", near) or re.match(r"[-\u2212\u2013][\w.]", flat) else left
+    return near if re.search(rf"{_TEN}$", near) or re.match(r"-[\w.]", flat) else left
 
 
 def _power(left: str, flat: str) -> bool:
@@ -927,15 +974,15 @@ def _written(left: str, flat: str, level: str, kind: str = "") -> str:
     left = _BRACKETED.sub(r"\1\2", _nearest(left, flat)) if level == "sup" else left
     if kind != "note" and _CENTS.search(f"{left}|{flat}"):
         return flat
-    if level == "sup" and _AFTER.search(left):
+    if level == "sup" and _AFTER.search(left) and flat not in _LISTS:
         return "^" + flat
     if kind in ("part", "unclear") and (high := _raised_sum(left, flat)):
         return high
     index, others = (r"\d*", "aeo") if _BASE.search(left) else ("", "abcdefghmos")
-    letter = re.match(rf"([-+\u2212\u2013\u00b1\u2213]?)([^\W\d_]){index}(?!\w)", flat) if level == "sup" and not _gene(left, flat) else None
+    letter = re.match(rf"([-+\u00b1\u2213]?)([^\W\d_]){index}(?!\w)", flat) if level == "sup" and not _gene(left, flat) else None
     if left[-1:].isdigit() and (letter and (letter[1] or letter[2].lower() not in others) or (_A_POWER if level == "sup" else _A_FIGURE).match(flat) or level == "sup" and _LESS.match(flat)):
         return ("^" if level == "sup" else "_") + flat
-    return re.sub(r"^(\d?)[-\u2212\u2013]$", rf"\1{_LONE}", flat) if level == "sup" and re.search(r"[\w)\]]$", left) else flat      # CD4⁻, O²⁻
+    return re.sub(r"^(\d?)-$", rf"\1{_LONE}", flat) if re.search(r"[\w)\]]$", left) else flat      # CD4⁻, O²⁻, k₋
 
 
 def _script(before: str, said: str, lowered: bool) -> str:
@@ -953,6 +1000,12 @@ def _tag_end(raw: str, at: int) -> int:
     while end and end.group() != ">":
         end = _TAG_END.search(raw, end.end())
     return end.start() if end else -1
+
+
+def _as_a_piece(text: str) -> str:
+    """What a tag raises or lowers, with its spaces and signs as they are compared: 10<sup>- 6</sup> and 10<sup>(-6)</sup> are 10^-6."""
+    text = _SPACES.sub(" ", _SLASH.sub("/", _HYPHENS.sub("-", _compat(text)))).strip()
+    return re.sub(r"^(-|\+(?= \.?\d)) |^\(([-+]\d+)\)$", lambda m: m[1] or m[2], text)
 
 
 def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[str, str]]:
@@ -981,7 +1034,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     lead: tuple[int, bool, str] | None = None  # one that has closed and holds a number: a figure right after it settles it
     tagged = 0                                 # do tags stand between here and the last text? 1, tags that open; 2, others too. A comment and a <wbr> part no word
     endless: set[str] = set()                  # kinds of element that are opened and never closed
-    row = (0, 0, "", "", "")                   # raised pieces side by side: from where to where in `out`; what stands before; height; text
+    row = (0, 0, "", "", "", "")               # raised pieces side by side: from where to where in `out`; what stands before; height; text, and with its marks
 
     def add(text: str) -> None:
         nonlocal link, bare, tagged, lead
@@ -1009,17 +1062,19 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         nonlocal left
         if text:
             was, figure = out[-1] if out else ("", "")
-            if figure == _LONE and not kind and re.match(r"\d|[a-z](?![\w-])", text) or (
-                    figure in (_LONE, "+") and was and kind != "low" and out[1:] and _BASE.search(out[-2][1]) and re.match(r" ?\d", text)):
+            if was != "low" and (figure == _LONE and not kind and re.match(r"\d|[a-z](?![\w-])", text) or
+                                 figure in (_LONE, "+") and was and kind != "low" and out[1:] and _BASE.search(out[-2][1]) and re.match(r" ?\d", text)):
                 out[-1] = (was, "^" + figure.replace(_LONE, "-"))              # 10<sup>-</sup>6 is no 10-6
-            elif figure == _LONE and kind in ("part", "unclear"):
-                out[-1] = (was, "-")                                           # 5 L<sup>-</sup><sup>1</sup> of it: nobody said "1 of it"
+            elif figure == _LONE and (kind in ("part", "unclear") or was == "low" and not kind and text[0].isalnum()):
+                out[-1] = (was, "-")                                           # 5 L<sup>-</sup><sup>1</sup> of it: nobody said "1 of it"; and 10<sub>-</sub>6
             if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and text.lstrip(".")[:1].isnumeric() and not re.match(f"[{_LOWER}]", text):
                 left += " "                                                    # <sup>a</sup>10<sup>6</sup>: that 10 is a base
-                if re.search(rf"\d[{_POINTS}]?$", _MARKS.sub("", figure)):
+                if re.search(rf"\d[{_POINTS}]?$", _MARKS.sub("", figure)) and (was != "low" or text[0] != "." or not re.search(r"(?i)(?:[^\W\d_](?<!log)|[)\]])\^\d+ $", left)):      # but PM<sub>2</sub>.5
                     out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15, nor <sup>1.</sup>5 1.5; two spaces, for 10^ 6 is a power
             out.append((kind, text))
-            if kind not in ("note", "mark"):
+            if kind in ("note", "mark"):
+                left += text if text in _LISTS and left[-1:] != " " else ""      # it parts two marks as one on the line does
+            elif not (was in ("note", "mark") and left[-1:] == " " and _BETWEEN.fullmatch(text)):      # CO2 <sup>1</sup>,<sup>2</sup> has no "2 ,"
                 shown = unicodedata.normalize("NFKC", _MARKS.sub("", text[-48:])[-24:])
                 plain = _powers(shown)                                         # 10^{2}, but no sum: the 2 of 2^{1/2} is no base
                 left = (left + "^" * piece + (shown if _HIGH in plain else plain).rstrip("}"))[-24:]      # (1 + r)^2: nor is that 2
@@ -1039,7 +1094,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         text = _SPACES.sub(" ", re.sub(rf"{_HIGH}(\d[\d{_HIGH}]{{0,9}}[/\u2044](?:\d(?!\d*{_HIGH}?/)|$))", r" \1", text).replace(_HIGH, ""))      # a fraction in a tag of its own is no part of the number
         for m in _RAISED.finditer(text):
             put("", text[k:m.start()])
-            flat = _SLASH.sub("/", unicodedata.normalize("NFKC", _IN_BRACKETS.sub(r"\1", m.group())))
+            flat = _SLASH.sub("/", _HYPHENS.sub("-", unicodedata.normalize("NFKC", _IN_BRACKETS.sub(r"\1", m.group()))))
             kind = _raised(left, flat, out[-1][0] if out else "")
             put("unclear" if kind == "part" and m[1] else kind, _written(left, flat, "sup", kind), True)      # 10② is no power
             k = m.end()
@@ -1052,24 +1107,24 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         high.clear()
         inner.clear()
         level, depth = "", 0
-        flat = _SPACES.sub(" ", _SLASH.sub("/", _compat(body))).strip()
-        flat = re.sub(r"^([-\u2212\u2013]|\+(?= \.?\d)) |^\(([-+\u2212\u2013]\d+)\)$", lambda m: m[1] or m[2], flat)      # 10<sup>- 6</sup> and 10<sup>(-6)</sup>
+        marked = re.sub(rf"([\d{_LOWER}]{_ENDED}*{_RISEN}+)(?=[{_SUPER}{_UP}])", r"\1^", _by_height(marked)) if inner_marks else ""
+        flat, said = _as_a_piece(body), _as_a_piece(marked)                    # and with what is raised or lowered in it
         # Pieces side by side are one where they make one number, 10<sup>-</sup><sup>6</sup>, or
         # one mark, <sup>2</sup><sup>/</sup>. But 10<sup>6</sup><sup>2</sup> may be a power and a note.
-        begins, ends, before, height, so_far = row
+        begins, ends, before, height, so_far, said_so_far = row
         goes_on, alone = False, note or linked or _ODD.search(body)
-        if (flat and ends == len(out) and height == up and not alone and len(so_far) < 60 and not (so_far in ("-", "\u2212", "\u2013") and begins and out[begins - 1][0])
+        if (flat and ends == len(out) and height == up and not alone and len(so_far) < 60 and not (so_far == "-" and begins and out[begins - 1][0])
                 and not any(text.strip() or "\v" in text for text in flow)):
             whole = so_far + flat
-            power = so_far in "-\u2212\u2013" and flat[0].isalnum() and re.search(r"(?<![\d^])\d+$", _nearest(before, whole))      # not NO3-
-            number = re.fullmatch(r"[-\u2212\u2013]?\d+(?:[./] | [./])\d+", f"{so_far} {flat}")
+            power = so_far in "-" and flat[0].isalnum() and re.search(r"(?<![\dA-Z])(?<![^\W\d_]{2})\d+$", _nearest(before, whole))      # not NO3-, nor Fe2-
+            number = re.fullmatch(r"-?\d+(?:[./] | [./])\d+", f"{so_far} {flat}")
             mark = not flat[0].isalpha() and {out[begins][0], _raised(before, whole)} <= {"mark", "lead", "first"}
             sums = re.search(r"\d", whole) and _SEAM.search(f"{so_far}\v{flat}") or (      # 2<i><sup>n</sup></i><sup>+1</sup>
-                before[-1:].isdigit() and so_far[-1:].isdigit() and re.match(r"[-+/\u2010-\u2013\u2212]\d", flat))      # 2<sup>2</sup><sup>+1</sup>
+                before[-1:].isdigit() and so_far[-1:].isdigit() and re.match(r"[-+/]\d", flat))      # 2<sup>2</sup><sup>+1</sup>
             if power or not flow and (number or mark or sums):
                 flow.clear()
                 del out[begins:]
-                flat, left = whole, before
+                flat, said, left = whole, said_so_far + said, before
             else:
                 # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; but no figure goes on from ft.<sup>2</sup>, a raised comma, ^{n+1} or 10^10^6
                 goes_on = not flow and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1])
@@ -1080,17 +1135,14 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             kind = ("low" if up == "sub" else "unclear" if linked and not note and (bare or _power(left, flat) or re.match(r"[-+]\w", flat) and not (out and out[-1][0] in ("note", "mark"))) else
                     "note" if note or linked else _raised(left, flat, out[-1][0] if out else ""))
             text = flat if goes_on else _written(left, flat, up, kind)
-            if inner_marks:
-                marked = re.sub(rf"([\d{_LOWER}]{_ENDED}*{_RISEN})(?=[{_SUPER}{_UP}])", r"\1^", _by_height(marked))
-                marked = _SPACES.sub(" ", _SLASH.sub("/", _compat(marked))).strip()
-                if flat == _MARKS.sub("", marked):
-                    text = text.replace(flat, marked, 1)
+            if flat == _MARKS.sub("", said):
+                text = text.replace(flat, said, 1)
             if body[0].isspace() and (kind in ("note", "mark", "lead", "first") or re.match(r"[^\W\d_]{2}", flat)):
                 put("", " ")                                                   # 10<sup> pm</sup>
             if not goes_on:
-                begins, before, so_far = len(out), left, ""
+                begins, before, so_far, said_so_far = len(out), left, "", ""
             put(kind, text, True)
-            row = (begins, 0 if alone else len(out), before, up, so_far + flat)
+            row = (begins, 0 if alone else len(out), before, up, so_far + flat, said_so_far + said)
         if body[-1:].isspace():
             flow.append(" ")
 
@@ -1151,7 +1203,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                                 break
                     if re.search(r"[\w)]$", before) and plain[:1] != "[":       # [1] is a note
                         said = _script(before, plain, name == "sub").replace(plain, said, 1)
-                    high += [_marked([("low" if name == "sub" else "part", said)]) if inner_marks else said] if said else []
+                    high += [_marked([("low" if name == "sub" else "part", said)])] if said else []
                 if depth <= 0:
                     # A link that holds the raised piece and nothing else makes it a note.
                     # Not one that holds more: <a href="/Electronvolt#Mass">GeV/c<sup>2</sup></a>.
@@ -1196,9 +1248,9 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if kind in ("", "note"):
             continue
         if re.match(rf"\u2044|/[{_LOWER}]", after[0][1]) or after[0][1].strip() == "/" and after[1:] and after[1][0] == "low":
-            out[i] = ("part", text.replace("^", " "))
+            out[i] = ("low" if kind == "low" else "part", text.replace("^", " "))      # but the 1 of t<sub>1</sub>/<sub>2</sub> is as low as the 2
         elif text[0] == "^" and out[i - 1][1][-1].isspace():
-            if not after[0][0] and (_ELEMENT.match(after[0][1]) or re.match(r"\d|[^\W_]['\u2019]?[^\W_]", after[0][1])):      # 10 ¹of them, 10 ᵗBuOH, but 10 ⁶m
+            if not after[0][0] and re.match(_NO_UNIT, after[0][1]):            # 10 ¹of them, 10 ᵗBuOH, but 10 ⁶m
                 out[i] = ("unclear", text.strip("^{}"))
             else:
                 out[i - 1] = (out[i - 1][0], out[i - 1][1].rstrip())
@@ -1212,11 +1264,13 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     # between it and a mark: 10<sup>6</sup><sup>,</sup><sup>7</sup>.
     prior = ""
     for i, (kind, text) in enumerate(out):
-        beside = out[i + 1][0] if i + 1 < len(out) else ""
-        if prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or beside in ("note", "mark")) or kind and prior == beside == "note" and not re.search(r"\w", text):
-            out[i] = (prior, text)
-        elif not kind and prior == "unclear" and beside in ("note", "mark", "unclear") and _BETWEEN.fullmatch(text) or kind and prior in ("part", "unclear") and re.fullmatch(rf"\s*[{_POINTS};/&\u2013{_LONE}-]\s*", text):
-            out[i] = ("unclear", text)
+        beside, comma = out[i + 1][0] if i + 1 < len(out) else "", text + _ENDED if kind and text in (",", ";") else text      # raised, it is none of the text's
+        if kind == "low" and re.search(f"[{_LONE}-]", text):
+            pass                                                               # x<sup>n</sup><sub>-</sub>: a lowered dash stands between no two marks
+        elif prior in ("note", "mark") and _BETWEEN.fullmatch(text) and (kind or beside in ("note", "mark")) or kind and prior == beside == "note" and not re.search(r"\w", text):
+            out[i] = (prior, comma)
+        elif prior == "unclear" and beside in ("note", "mark", "unclear") and _BETWEEN.fullmatch(text) or kind and prior in ("part", "unclear") and re.fullmatch(rf"\s*[{_POINTS};/&{_LONE}-]\s*", text):
+            out[i] = ("unclear", comma)
         if text and not text.isspace():
             prior = out[i][0]
     begins = 0
@@ -1235,9 +1289,9 @@ def _beside(parts: list[tuple[str, str]], far: int) -> list[tuple[str, str]]:
     and 2 has a letter's power, though "R2.3" on R<sup>2</sup>.<sup>3</sup> might be R^2.3."""
     out, clear = list(parts), False
     for i, (kind, text) in enumerate(parts):
-        if not kind or text in _POINTS:
+        if not kind or text.rstrip(_ENDED) in _POINTS:
             continue
-        before, beside = parts[i - 1][1], parts[i - 2][0] if i > 1 else ""
+        before, beside = parts[i - 1][1].rstrip(_ENDED), parts[i - 2][0] if i > 1 else ""
         if not (before.strip() in set(_POINTS) and beside):                     # else it is of a list, or after an index or a power
             index = re.search(rf"(?<![/\u2044\u215f\u2080-\u2089\d])[\u2080-\u2089]+{_A_POINT}$", before)
             named = re.search(r"[^\W\d_]{2}$", before) or _UNIT.search(before) or beside == "low" and before.isalpha()      # H<sub>2</sub>O<sup>1</sup>,<sup>2</sup>
@@ -1307,7 +1361,7 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     if not tight:                                                              # n = +5, 10^{±1}, Ca^{2+}, H^+ + Cl^-; no space about a minus says anything
         text = re.sub(rf"(?<!^)(?<![(\[{{^,])(?<!(?<!\^){_OPERATOR}){_OPERATOR}(?!\}})|^(?![+\u00b1\u2213]){_OPERATOR}", r" \g<0> ", text)
     text = re.sub(r"_([^\W_]|[\u2299\u221e])", r"_{\1}", text.replace("{,}", ",").replace("\\|", "\u2016").replace("\t", " "))      # CO$_2$
-    return text if after.isdigit() else re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^\W\d_]|[^\w^\\{}]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
+    return text if after.isdigit() else re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
 
 
 _TAGS = re.compile(r"(?i)<(/?)(a|abbr|b|cite|code|em|i|mark|small|span|strong|u)(?!\w)[^<>]{0,300}>(?=(\s*</\2)?)")
@@ -1372,11 +1426,12 @@ def left_out(parts: list[tuple[str, str]], *without: str, quote: str = "", asked
             split = [(kind, [text] if kind in (*without, "low") else bracket.split(text)) for kind, text in parts]
             parts = [("mark" if n % 2 or 0 < n < len(texts) - 1 and _BETWEEN.fullmatch(t) else kind, t) for kind, texts in split for n, t in enumerate(texts) if t]
     for i, (kind, text) in enumerate(parts):
-        out = kind in without
+        out, raised = kind in without, text[1:2] == _ENDED                     # a comma that the page raises
+        text = text[:1] if raised else text
         left = "".join(k[-9:] for _, k in kept[-9:]) if gap else ""
-        if kind and re.match(r"[-\u2212]?\w" if kind in ("unclear", "part") else r"\d", text) and re.search(rf"\d(?:{_A_POINT})?$", left):
+        if kind and re.match(r"-?\w" if kind in ("unclear", "part") else r"\d", text) and re.search(rf"[\d\u2080-\u2089](?:{_A_POINT})?$", left):
             text = ("_" if kind == "low" else "^") + text                      # of 5<sup>1</sup>–<sup>2</sup> the 2 alone makes no 52, nor 5.2 of 5.<sup>1</sup>,<sup>2</sup>
-        if out and (kind == "unclear" or _plain(text.lower() if re.fullmatch(r"[\w\[\](),.*#^]+", text, re.A) else normalize(text)).strip("^") in said) and not (gap and not re.search(rf"[\w{_STARS}]", text)):      # nor the comma of [4],[5] without the [4]
+        if out and (kind == "unclear" or _plain(text.lower() if re.fullmatch(r"[\w\[\](),.*#^]+", text, re.A) else normalize(text)).strip("^") in said) and not (gap and (raised or not re.search(rf"[\w{_STARS},;]", text))):      # nor the dash of 10[4]–[5] 20 without the [4], which makes 10–20
             ahead = [(k, t[:40]) for k, t in parts[i + 1:i + 12] if t.strip()] + [("", "")]
             words = next(n for n, (k, _) in enumerate(ahead) if k not in without)               # the marks beside it, and then these
             this = tuple(_MARKS.sub("", t) for t in ("".join(k[-40:] for _, k in kept[-5:])[-40:], text, *(t for _, t in ahead[:words + 1])))
@@ -1387,13 +1442,13 @@ def left_out(parts: list[tuple[str, str]], *without: str, quote: str = "", asked
             gap = True
         else:
             kept.append((kind, " " + text if not kind and _run_in(left, text) else text))
-            gap = False
+            gap = gap and bool(_BETWEEN.fullmatch(text))                       # 5 <sup>1</sup>,<sup>2</sup> without its 1 is no 5,2
     return kept
 
 
 _PRICE = re.compile(rf"([{_MONEY}] ?\d[\d.,]*[.,]|(?<![\d.,])\d\d?:)\^(?=\d\d(?!\d))")          # $5.^99, 10:^30: cents and minutes, or a note
-_HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
-_ON_THE_LINE = re.compile("(?<=[\\w)\\]])\\(((?:[^()]{1,24})?[-+/\u00d7\u2010-\u2015][^()]{1,24})\\)")
+_HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|h[0-5]\d(?!\d)|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
+_ON_THE_LINE = re.compile("(?<=[\\w)\\]])\\(((?:[^()]{1,24})?[-+/\u2010-\u2015][^()]{1,24})\\)")
 _ON_A_NAME = re.compile(r"((?:[^\W\d_]{2}(?<!(?<![^\W\d_])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{1,3}(?=\^[^\W\d_])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
                         r"(?:[^\W\d_x]|[^\W\d_]{2}[-\u2010x])\d{1,3}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
 _SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?[{_POINTS}]?[\w\u221e])|\^ (?=\.?\d))|(?<=\d[{_POINTS}])\^(?=\d)|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
@@ -1476,7 +1531,7 @@ def find_quote(quote: str, raw: str, made: dict | None = None) -> tuple[str | No
     "raised"    only by reading a raised fraction, an h or a price's cents as a part of the number before it;
                 or 2^(n+1) as 2^n + 1
     "joined"    only by parting a word or a number where a tag stands in it, or by leaving
-                the spaces out of account: a menu copied as "HomePricesContact"
+                the spaces out of account: a menu copied as "HomeProductsPricesContact"
     "tied"      only by cutting a compound, a range or a unit at its hyphen or slash, or a number
                 from its sign
     "formula"   only by passing over a formula that cannot be read: a fraction, a root
@@ -1600,15 +1655,20 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
 # this asks the page, once the words are found.
 _RAISES, _LOWERS = re.compile(rf"[{_SUPER}{_UP}]+"), re.compile(f"[{_LOWER}\u2090-\u209c\u1d62-\u1d6a\u2c7c]+")
 _HEIGHT, _DEEPER = re.compile(rf"[\^_{_SUNK}{_RISEN}{_ENDED})}}]"), {"^^": "u", "^_": "d", "_^": "U", "__": "D"}
-_UNLIKE = {"^": "_=D", "_": "^=u", "=": "^_udUD", "u": "_=dD", "d": "=uU", "U": "=dD", "D": "^=uU"}      # x^n1 may have its 1 lowered in the power; x_n^1 may be x_{n^1}, but no x_{n_1}
-_BEGINS = re.compile(r"[(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w)")              # but not of x^*, whose star is no word
+_UNLIKE = {"^": "_s=D", "_": "^r=u", "=": "^_udUD", "u": "_s=dD", "d": "=uU", "U": "=dD", "D": "^r=uU",      # x^n1 may have its 1 lowered in the power; x_n^1 may be x_{n^1}, but no x_{n_1}
+           "r": "_sD", "s": "^ru"}                                             # and a dash by itself, but CD4 <sup>-</sup> cells are CD4 - cells too
+_BY_ITSELF = "+*#\u00a7\u00b1\u00b6\u2020\u2021\u2213\u221e\u2296\u2299\u22a4\u22a5\u22c6\u2609\u29b5"      # what may stand raised or lowered by itself: R^+, x_*, M_\u2609
+_BEGINS = re.compile(rf"([(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w))|[-\u2010-\u2013\u2212{_BY_ITSELF}](?!\w)")      # x^-2, or x^- and no more
 _A_BASE = re.compile(r"(?<=\d)-|(?<=\b\w)-|-(?=\d|\w\b)")                      # x - 1, e - kT; but not the dash of a sentence
-_A_LESS = re.compile(rf"[\^_{_SUNK}{_RISEN}][{{(]?\s?[-\u2010-\u2015\u2212]|[\u207b\u208b]")      # a dash that is raised or lowered
+_A_LESS = re.compile(rf"[\^{_SUNK}{_RISEN}][{{(]?\s?[-\u2010-\u2015\u2212]|\u208b")      # a dash that is raised or lowered
 
 
 def _by_height(text: str) -> str:
     """A text with its raised and lowered characters between two marks, as what a tag raises is."""
     return _LOWERS.sub(_SUNK + r"\g<0>" + _ENDED, _RAISES.sub(_RISEN + r"\g<0>" + _ENDED, text))
+
+
+_DEGREE = re.compile("(?<=\\d)(?: ?[o\u00ba]| 0|\\^[o0\u00ba]|\u2070) ?(?=[CF](?!\\w))|(?<=\\d)(?<![^\\W\\d_]\\d)\\^?[o\u00ba](?=(?: ?[NSEOW])?(?![^\\W_]))")      # 37oC, 37 0C, 12o N and 12o; not H2O
 
 
 def _partners(text: str) -> dict[int, int]:
@@ -1623,28 +1683,33 @@ def _partners(text: str) -> dict[int, int]:
 
 
 def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
-    """The words, numbers and dashes of a text in a row, with one space or nothing for all else that stands between two of them; and
-    a second row, with "^" under what is raised, "_" under what is lowered, "=" under a dash with a space on either side, x - 1, "u"
-    and "d" under what is raised or lowered in a raised piece, x^{n_1}, "U" and "D" in a lowered one, and spaces under all else.
+    """The words, numbers and dashes of a text in a row, with "*" for any sign that may stand raised by itself, and one space or nothing for
+    all else that stands between two of them; and a second row, with "^" under what is raised, "_" under what is lowered, "=" under a dash with
+    a space on either side, x - 1, "u" and "d" under what is raised or lowered in a raised piece, x^{n_1}, "U" and "D" in a lowered one, "r"
+    and "s" under a dash that is raised or lowered by itself, and spaces under all else.
     Where nothing says how far a piece goes, in 10^-16 or x_ij, only its sign and its first character have the height."""
-    line, under, last = [], [], "-"
+    line, under, last = [], [], "*"
     opened: list[tuple[str, int]] = []                                         # what is open here: raised or lowered, and where the bracket is that closes it, or -1
 
-    def put(piece: str, height: str, whole: bool) -> None:
+    def put(piece: str, height: str, so_far: str) -> None:                     # so_far: a pattern, of as much of it as has the height
         nonlocal last
-        words = _HYPHENS.sub("-", _compat(re.sub("[{}=]", lambda m: " " * (m[0] == "="), piece).translate(_ALIKE).replace("\u00d7", "x"))).casefold()
-        words = re.sub(r" ?([-=])[-= ]*", r"\1", re.sub(r"[^\w=-]+", gap, re.sub(r"\s-+(?=\s)", " =", words)))
-        words = words[last in " -" and words[:1] == " ":]                      # one space, and not two, and none beside a dash
-        if last == " " and words[:1] in ("-", "="):
+        words = _HYPHENS.sub("-", re.sub("[{}=]", lambda m: " " * (m[0] == "="), _compat(piece.translate(_ALIKE).replace("\u00d7", "x").replace(_LONE, "-")))).casefold()
+        words = re.sub(r"[^\w*=-]+", gap, re.sub(r"\s-+(?=\s)", " =", re.sub(f"[{_BY_ITSELF}]", "*", words)))
+        words = re.sub(r" ?\* ?", "*", re.sub(r" ?([-=])[-= ]*", r"\1", words))
+        words = words[words[:1] in {" ": (" ",), "*": (" ",), "-": (" ", "-", "=")}.get(last, ()):]      # one space, and not two, none beside a sign, and one dash
+        if last == " " and words[:1] in ("-", "=", "*"):
             line[-1], under[-1] = line[-1][:-1], under[-1][:-1]
         if words:
-            height = height if re.search(r"\w", words) else " "                # CD4⁻ cells
-            far = len(words) if whole else len(re.match(r" ?[-=]?\w?", words)[0]) if height != " " else 0
+            far = len(re.match(so_far, words)[0]) if height != " " else 0
+            if words[:far] in ("-", "="):                                      # CD4⁻ cells; and the dash of Eᵃ – ¹⁴C is on the line
+                height = "=" if words[0] == "=" else {"^": "r", "_": "s"}.get(height, height)
             line.append(words.replace("=", "-"))
             under.append(re.sub(r"\S", height, words[:far]) + (" " * len(words[far:]) if opened else re.sub(r"[^=]+", lambda m: " " * len(m[0]), words[far:])))
             last = line[-1][-1]
-    for kind, text in parts:
-        text, at, bare, outside = _by_height(text.lstrip("^_") if kind else text), 0, "", len(opened)
+    for n, (kind, text) in enumerate(parts):
+        if kind not in ("", "low") and n and _DEGREE.search(parts[n - 1][1][-3:].rstrip() + "^" + text.lstrip("^") + "".join(t for _, t in parts[n + 1:n + 2])[:3]):      # 37<sup>o</sup>C is 37 °C
+            kind, text = "", "\u00b0"
+        text, at, bare, outside = _by_height(text.lstrip("^_") if kind else _DEGREE.sub("\u00b0", text)), 0, "", len(opened)
         closes = _partners(text)
         opened += [("_" if kind == "low" else "^", -1)] if kind else []
         for m in itertools.chain(_HEIGHT.finditer(text), (None,)):
@@ -1652,7 +1717,8 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
             if end < at or sign in (")", "}") and (not opened or opened[-1][1] != end):
                 continue                                                       # read already, or a bracket like any other
             names, known = "".join(up for up, _ in opened[-2:]) + bare, sign == _ENDED if bare else bool(opened)
-            put(text[at:end], _DEEPER.get(names[-2:], names or " ") if known or _BEGINS.match(text[at:end]) else " ", known)
+            begins = _BEGINS.match(text[at:end])
+            put(text[at:end], _DEEPER.get(names[-2:], names or " ") if known or begins else " ", ".*" if known else "." if begins and begins[1] is None else r" ?[-*]?\w?")
             at, its_own, bare = end + 1, bool(bare) and known and (not opened or opened[-1][1] >= 0), ""      # but the end in x_{n_max} of a formula is the index's
             if sign in (_RISEN, _SUNK):
                 opened.append(("^" if sign == _RISEN else "_", -1))
@@ -1666,15 +1732,14 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
                 del opened[-1:]
                 while opened and -1 < opened[-1][1] < end:                     # ^(a<sub>b)</sub>
                     opened.pop()
-        opened = [piece for piece in opened[:outside if kind else None] if piece[1] < 0]
-    return "".join(line), "".join(under)
+        opened = opened[:outside if kind else None]
+    return "".join(line), "".join(under).replace("r^", "^^").replace("s_", "__")      # x<sup>-</sup><sup>1</sup>
 
 
 def _told_otherwise(quote: str, under: str, texts: list[tuple[str, str]], alone: bool) -> bool | None:
     """Do the texts have something of these words at the other height, and nowhere all of it as `under` says? None, if they have
     not these words; `alone`, as whole words. What they set on the line, R2, says neither."""
-    words = quote.strip()
-    under = under[quote.find(words):]
+    words = quote.rstrip()
     there = {row[at:at + len(words)] for text, row in texts for at in itertools.islice(_places(text, words), 10_000_000 // len(words))      # one of 30,000 letters that stands there over and over: enough
              if not alone or not (words[0].isalnum() and text[max(0, at - 1):at].isalnum() or words[-1].isalnum() and text[at + len(words):at + len(words) + 1].isalnum())}
     other = [at for at, height in enumerate(under) if height != " " and any(row[at] in _UNLIKE[height] for row in there)]
@@ -1702,7 +1767,7 @@ def _at_another_height(said: str, page: Callable[[], list[list[tuple[str, str]]]
     if alone and not any(under[m.start()] == "=" for m in _A_BASE.finditer(quote)):
         return False
     pages = page()
-    if alone and not any(_A_LESS.search(text) or kind and re.match(r"[\^_ ]*[-\u2010-\u2015\u2212]", text) for parts in pages for kind, text in parts):
+    if alone and not any(_A_LESS.search(text) or text[:1] in ("-", _LONE) for parts in pages for _, text in parts):
         return False                                                           # x - 1, and no x^-1 on the page
     marks, readings = ("note", "mark"), []
     for title, *parts in pages:
@@ -1712,7 +1777,7 @@ def _at_another_height(said: str, page: Callable[[], list[list[tuple[str, str]]]
     if told is None:                                                           # a formula typed with other spaces than the page's
         told = _told_otherwise(*_heights(typed, ""), [_heights(text, "") for text in readings], False)
     if told is None:                                                           # or a sign of its own, 1.5*10^6 or 37 0C: what is raised, with as many of the words about it as the page has
-        words = [m.span() for m in re.finditer(r"-?[^ -]+", quote)]
+        words = [m.span() for m in re.finditer(r"[^ *]+|[*]", quote)]
         high = [k for k, (i, j) in enumerate(words) if under[i:j].strip()]
         told = len(high) > 100 or any(_told_nearby(quote, under, texts, words, k) for k in high)      # more are too many to ask
     return bool(told)
@@ -1722,7 +1787,8 @@ _OWN = re.compile(r"(?<=[^\W\d_])\^(\(\w+\))")                                  
 _SCRIPT = r"(?:\{(?:[^{}]|\{[^{}]*\})*\}|\\[^\W\d_]+(?:\{[^{}]*\})?|[^\W_])"
 _LISTED = re.compile("[\u207a\u207b]?{0}(?:[-,.:\u00b7\u2010-\u2013\u2212]{0})+".format("[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]+"))
 _TWO_SCRIPTS = re.compile(rf"(\^{_SCRIPT})(_{_SCRIPT})|(_{_SCRIPT})(\^{_SCRIPT})")      # x^2_i is x_i^2, and pages have either
-_AT_A_SIGN = re.compile(r"^\s*[~\u223c\u301c\u00d7*]\s*|\s*[~\u223c\u301c\u00d7*]\s*$")      # "~ 7 mg", of 1:1 ~ 7 mg: the two figures are folded into one there
+_A_MARK_TOO = re.compile("(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079][.,:])(?=\\d)")                 # km².1, of km<sup>2</sup>.<sup>1</sup>
+_AT_A_SIGN = re.compile(r"^\s*(?:[~\u223c\u301c\u00d7*]|[xX]\s)\s*|\s*(?:[~\u223c\u301c\u00d7*]|\s[xX])\s*$")      # "~ 7 mg", of 1:1 ~ 7 mg, or "x 7 mm": the two figures are folded into one there
 
 
 def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
@@ -1738,10 +1804,10 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
         page = made[1, 0, -1]
         high: list[str] = []                                                   # as the page writes such lists, in one piece or in several
         for kinds in (("note", "mark"), ("note", "mark", "unclear", "part")):
-            high += "".join(t if k in kinds or t.strip() in _POINTS else "|" for k, t in page).split("|")
-        lists = {normalize(re.sub("[{^}]", "", t).strip(_POINTS + " ")): "^" + t.strip(_POINTS + "^ ") for t in high if t.strip()}
-        listed = _LISTED.sub(lambda m: lists.get(normalize(_compat(m[0])), m[0]), text)
-    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((text, listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", text))) for bare in (False, True) for tight in (False, True)]
+            high += "".join(t.rstrip(_ENDED) if k in kinds or t.strip() in _POINTS else "|" for k, t in page).split("|")
+        lists = {normalize(re.sub("[{^}]", "", t).strip(_POINTS + " ")).replace("\u00b7", "."): "^" + t.strip(_POINTS + "^ ") for t in high if t.strip()}
+        listed = _LISTED.sub(lambda m: lists.get(normalize(_compat(m[0])).replace("\u00b7", "."), m[0]), text)
+    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", text), _A_MARK_TOO.sub("^", text))) for bare in (False, True) for tight in (False, True)]
     for other in dict.fromkeys((*forms, *(_OWN.sub(_RISEN + r"\1" + _ENDED, form) for form in forms), unmarked(text.replace("<", "&lt;")))):
         if other != text and found[0] not in _FOUND:
             again = find_quote(quoted(other), raw, made)
@@ -1759,7 +1825,7 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
         return "level", found[1], None
     if found[0] is None and (at := _AT_A_SIGN.search(text)):
         edge = "".join((text[:9] if at.start() == 0 else text[-9:]).split())
-        if edge in "".join(_unescape(raw).split()) and find_quote(quoted(_AT_A_SIGN.sub("", text)), raw, made)[0] == "tied":
+        if (edge in "".join(_unescape(raw).split()) or squash(quoted(text)) in squash(found[1])) and find_quote(quoted(_AT_A_SIGN.sub("", text)), raw, made)[0] == "tied":
             return "tied", found[1], None
     return found
 

@@ -1,0 +1,243 @@
+# How dissent compares a quotation with a page
+
+The second layer asks one thing: are the quoted words on the page? This page says what it takes for the same, what
+it refuses, when it abstains, and what it does not see. It describes v0.10; the examples are run on the code before
+a release. For what dissent is and how to run it, see the [README](README.md).
+
+- `VERBATIM`: the words are there.
+- `NOT_VERBATIM`: they are not. This accuses the citation.
+- `UNVERIFIABLE`: it could not tell, and says why. This neither accuses nor verifies.
+
+## 1. Figures keep their size
+
+- **Powers.** 10⁶, `10<sup>6</sup>`, `10^6`, `10^{6}` and `10**6` are one figure, and 106 is another. 10⁽⁻⁶⁾, with
+  raised brackets about a number and its sign, is 10⁻⁶.
+- **Fractions, sums and products.** 3½ is 3 1/2, never 31/2, and so is the 3½ that Wikipedia builds with a plus that
+  no screen shows. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and `2<sup>n log n</sup>` is 2^(n log n), never
+  2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never 10^10100.
+- **Note marks.** A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. Nor is one after it,
+  with a point, a comma or a colon between them, and a space before that sign or none: `rose to 3.<sup>2</sup>` is
+  3, or 3.², and never 3.2, and `en 1850 :<sup>3</sup>` is no 1850:3.
+- **Unseen characters.** A space, or a character nobody can see, between a figure and what is raised beside it,
+  changes nothing.
+- **The page's title or description,** which a program often makes and a search engine shows, does not decide: where
+  it says "106 cells" and the text says 10⁶, the text decides. Words that only the title or the description has are
+  still found there.
+- **A formula** of letters, numbers and signs with their powers and indices is read from its MathML, as a person
+  types it, with spaces about its signs or without: 10^6, v0, E = mc^2, p<0.05, n log n. The copy that KaTeX or
+  MathJax draws of it for the eye is not read.
+
+## 2. Whole words and whole numbers
+
+A number is whole with its point or comma, its thousands, its fraction and its power: "a rate of 3" is not on a page
+that says 3.5.
+
+In parts 1 and 2, where the words are on the page and the quotation changes or cuts them, the verdict is
+`NOT_VERBATIM`, and the report says so, with the page's own words:
+
+```
+  !! the words are on the page only inside a longer word or number: the quotation begins or stops in the middle of it
+  page  : ...after a year the drug was ineffective in most patients over sixty...
+```
+
+## 3. Honest quotations are not accused for typography
+
+- **A note mark left out** in the middle of a sentence. `VERBATIM`, with a line that says the quotation leaves it
+  out, and whether the page itself calls it a note or it only looks like one. A comma that stands on the line
+  between two marks may go with them or stay: "in and" and "in, and" are both on "in [27], [28] and". So are some
+  marks left out where others are copied along: "it binds PKR19,29 and not RNA", where RNA has a linked mark of its
+  own.
+- **A sign or an allele raised on a name,** typed on the line or with a `^`: Foxp3⁺ is Foxp3+, `Foxp3^+` and
+  `Foxp3^{+}`, p53⁻/⁻ is p53-/-, `Stat3<sup>f/f</sup>` is Stat3f/f, and `BRAF<sup>V600E</sup>` BRAFV600E. So are a
+  charge and a unit's power after a formula: SO₄⁻² is SO4-2, and kg CO₂⁻¹ is kg CO2-1.
+- **An index or a power after a letter, typed on the line:** CO₂ is CO2, kg m⁻² is kg m-2, and PM₂.₅, PM₂.5 and
+  `PM<sub>2.5</sub>` are PM2.5. So are three kinds of names that have one figure right after another, for everybody
+  writes them flat: the groups of crystals, P212121 for P2₁2₁2₁ and P 21/c for P 2₁/c; an isotope after a lowered
+  figure, H218O for H₂¹⁸O and Na251CrO4 for Na₂⁵¹CrO₄; and the shells of an atom, 1s22s2 for 1s²2s².
+- **Hyphens, dashes and quotation marks:** a non-breaking hyphen, which language models often write; a hyphen typed
+  for a true minus sign; primes; a dash with or without spaces; « » and »ja«, typed as other quotation marks.
+- **One sign that has two characters:** ∆ and Δ, ∼ and ~, ⋅ and ·. A degree sign set as a raised o or a raised 0:
+  `37<sup>o</sup>C` is 37 °C, and n° 5 is nº 5. So is one typed as an o, or as a 0 after a space: "37 0C". Russian
+  with or without its stress marks.
+- **The signs that Markdown, HTML and TeX add** to a quotation, where the page does not have them: `*E. coli*`,
+  `**very**`, `` `print` ``, `[the UN](https://un.org)`, `<em>E. coli</em>`, `\$5`, `$3 \times 10^6$`, `CO$_2$`,
+  `$^{14}$C`, `$R^2_{adj}$`, `\(CO_2\)`. A tag goes only with its partner: `<b>` alone is a word, as a page on HTML
+  has it.
+- **Characters that nobody sees** inside a page's words: soft hyphens, zero-width characters, direction marks.
+- **A `>` inside an attribute** of a page's tags. Wikipedia's have it, and template source used to spill into the
+  middle of the sentence.
+
+## 4. Where it cannot tell, it abstains
+
+The verdict is `UNVERIFIABLE`, with the reason: neither an accusation nor a pass. It does not make the run exit 1,
+so a gate that must not let one through has to read the verdicts and not the exit status alone.
+
+- **A raised figure or letter that may be a note** or part of what is said: `2019<sup>3</sup>`, `χ<sup>2</sup>`,
+  `US<sup>2</sup>`, `5 meters<sup>2</sup>`, `(1 + r)<sup>n</sup>`. Or a figure of one to three digits set flat
+  against a word or a bracket, where the quotation stops right before it: "35 countries" on "35 countries1",
+  "(1 + x)" on "(1 + x)4". (Left out in the middle, "35 countries of", it is accused.) Or one or more raised in the
+  middle of a number and left out: "5.25" on `5<sup>1</sup>.25` or `5<sup>1</sup>,<sup>2</sup>.25`.
+- **A fraction or a letter raised after a number** and quoted on the line: `2<sup>1/2</sup>` as "2 1/2", which is
+  right in a recipe and wrong for a square root, or `10<sup>h</sup>` as "10h". Or a single letter raised on a name
+  that ends in a figure: `Cas9<sup>N</sup>` as "Cas9N"; or a sign with what follows it, raised on such a word or
+  letter: `n2<sup>−n</sup>` as "n2-n", which may be a number's power.
+- **Two figures raised after a price's point or an hour's colon,** which may be cents, minutes or a note:
+  `$5.<sup>99</sup>` as "$5.99", `10:<sup>30</sup>` as "10:30". (With the point raised too, `$5<sup>.99</sup>`, they
+  are cents.) And a note's figure told flat after a letter's power and a stop: "with R2.3 of it" on
+  `with R<sup>2</sup>.<sup>3</sup> of it`.
+- **A sum, a product or a fraction that is raised,** told without its brackets or with brackets that the page does
+  not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on `2<sup>n log n</sup>`,
+  "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its minus sign: "10-pH" on
+  `10<sup>−pH</sup>`.
+- **A power told on the line in brackets of its own,** as PubMed's abstracts have it, or the other way round:
+  "10(-6) M" on 10⁻⁶ M, "kg(-1)" on kg⁻¹, "x(n+1)" on x⁽ⁿ⁺¹⁾, and 10⁻⁶ on a page that types 10(-6). One with no
+  plus, minus or slash in it is still accused: "10(6)" on 10⁶.
+- **An index told as a power, or a power as an index:** `$R_2$` or R₂ where the page has R² with these words and R₂
+  nowhere with them, "log^2 n" where it has log₂ n, `$T_i^j$` where it has `T<sub>ij</sub>`, or `$R_+$` where it has
+  R⁺. A place that sets it on the line, R2, settles nothing. Typed on the line, "R2" and "log2 n" are found on
+  either.
+- **A difference told as a power, or a power as a difference:** "x^-1" on x − 1, and "x − 1" on x⁻¹. On x−1, with no
+  spaces, "x^-1" passes, for that may be the power copied flat.
+- **A dash told as a minus sign, or a minus sign as a dash:** "growth -5%" on "growth – 5%", "in 2024 — $5" on
+  "in 2024 −$5", "so −x" on "so – x", "-√2" on "— √2". A sign with a space before it and none after is read as a
+  minus sign, one with a space after it as a dash, and so is an em dash wherever it stands. After an opening bracket
+  or after =, < or > a sign is a minus sign, with a space after it or none: "n = - 5" is n = −5. A sign right
+  between two letters or figures, "growth-5%", or between a word and a price, "growth-$5", may be either, as may a
+  hyphen before a word or before letters set side by side, "the -ed form" and "-kT": these pass on both.
+- **One sign between two numbers where the other side has two:** "-1.2-0.3" on −1.2–−0.3 or on "-1.2--0.3", and
+  "10--5", which may be 10 to −5, on 10–5. In a range that goes up, two hyphens are a dash, as in LaTeX:
+  "2--3 times" is 2–3 times.
+- **A compound, a range or a unit cut at its hyphen or slash, or a number cut from its sign:** "effective" on
+  "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of 5%",
+  "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5. So do the letters
+  before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
+- **One side of a size or a product:** "22 mm" on "22 × 22 mm", "400" on "400×", or "at 800" on "800×g", where no
+  space parts the ×. But "10⁶ cells" is no part of "5 × 10⁶ cells", and "400" on "x400", with a letter x, is taken
+  for a part of a name.
+- **A name cut from its sign,** raised, lowered or on the line: "CD4" on CD4⁻, "SO42" on SO₄²⁻, "k" on k₋,
+  "blood group O" on "O−" (with a true minus sign), "in C" on "in C♯".
+- **A word cut from its 's,** or from what an apostrophe joins it to: "the company" on "the company's critics",
+  "Brien said" on "O'Brien said".
+- **A number cut from what stands right against it:** at a comma between two figures, "May 5" on "May 5,2019"; at a
+  word's stop with no space, "13 people" on "they left.13 people", since .13 is a number too; or a standard from its
+  year, "ISO 9001" on "ISO 9001:2015".
+- **A quotation that begins with the sign between two figures,** "– 7 mg" on "5 – 7 mg" or "~ 7 mg" on "5 ~ 7 mg",
+  or that ends with a ~ or a × there; one that ends with the dash, "at 5 –", shows its cut and is found.
+- **Words that differ only in where their spaces stand,** in a quotation of twenty letters or more: a menu copied as
+  "HomeProductsPricesContact". And a word that a tag cuts in two, however short the quotation: "able" on
+  `<em>un</em>able`.
+- **A formula that holds more than powers and indices:** a fraction, a root, an accent. "a value of x/2 was found"
+  is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it.
+
+## What it still does not see
+
+Each of these is known and left. Some make dissent accuse or abstain where it need not, and some let a changed
+quotation pass.
+
+### Where the page's text comes from
+
+- **PDFs come as flat text.** 10⁶ is 106 there, and a note mark is a figure set against a word, so a quotation that
+  stops right before one is `UNVERIFIABLE`. dissent never accuses on a PDF. Where the extracted text has a stray
+  space inside a word or beside a hyphen, as some PDFs do throughout, a cut word or compound can still pass.
+- **A formula that a script draws from TeX** once the page is open is read as the TeX in the page's source, and a
+  quotation that holds it can be accused. What stands beside it is compared as usual. So can a quotation whose own
+  TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where the page has no formula
+  there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$` signs, or `^{14}C`; an
+  index with something lowered or raised in it, `$x_{n_1}$` or `$x_{2^n}$`; an index after a power of more than one
+  sign, `$x^{-1}_n$` or `$x^{12}_1$`; and a formula typed between two `$` on each side (`$$n = 5$$`).
+- **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
+  formula is accused, and one that leaves a gap there passes.
+- **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
+  out the `**` or the backticks inside it is not found there.
+- **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
+  `5 <font face="Symbol">m</font>g` shows 5 µg, and "5 mg" passes.
+- **Text that the page strikes out or hides** (`<del>`, a style sheet, a `<template>`) is read as text.
+
+### Raised and lowered figures
+
+- **A mark that only looks like a note is taken for one** after a word of four letters or more: "height²" quoted as
+  "height" passes, with the line that says a mark was left out. And a raised sign that is no letter, no figure and
+  none of the usual signs of a note (an arrow, a picture after each archived link) is text: a quotation that leaves
+  it out is accused. A figure and a star raised side by side, `<sup>4</sup><sup>*</sup>`, are one mark if the page
+  does not say that they are two, and a quotation that copies one of them is accused.
+- **A figure raised by its style alone,** without `<sup>`, is known in two cases: a `<span>` whose own `style` says
+  `vertical-align: super` or whose class is `sup` or `superscript`, and a link to a place on a page that holds a
+  number of one to three digits and stands right against the text (`15<a href="#fn1">1</a>`). Raised any other way
+  (`vertical-align: top`, `position: relative`, a class of another name) it is read flat: a note mark becomes part
+  of the text, and a power is still 106. So is a plain link after a sign that a figure can belong to
+  (`C#<a href="#fn1">1</a>`, `»so«<a href="#fn1">1</a>`): "C#" is accused there, and passes where the link stands in
+  a `<sup>`. A figure lowered by a class that is only `sub` is read flat too: log₁₀5 is log105 there.
+- **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
+  "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
+- **A word raised after a number,** or letters with no space between them, are read on the line: 10<sup>pH</sup> is
+  10pH, 2<sup>nk</sup> is 2nk, and so is 2<sup>n</sup>k, and 10<sup>n2</sup>k is 10n2k. So is a fraction of letters
+  after a word: size<sup>qV/kT</sup> is sizeqV/kT, as a gene and its alleles are. And so is a letter that a number
+  may have as an ordinal's, an hour's or a note's: 10<sup>a</sup> is 10a (a, e and o after any number), and
+  3<sup>m</sup> is 3m (a to h, m, o and s after a number that is not 2 or 10). And so is a power whose sign is not
+  raised with it, 10-<sup>6</sup>.
+- **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
+  "x^(2y)" on x²y.
+- **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as
+  "km2" is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i), and 10⁽⁶⁾ is 10(6). Where the quotation says
+  which (`x^2`, `x_{2}`, x₂), the page is asked, and so are its title, its descriptions and the text of a PDF. So it
+  is for a sign by itself: k₊ is not on k⁺. A page that sets it only on the line, x2 or k+, cannot say, and `$x_2$`
+  passes there. And a minus raised by itself passes where the page has a dash between two words, "CD4⁻ cells" on
+  "CD4 - cells", and the other way round. So it is with an index inside a power, `x<sup>n<sub>1</sub></sup>`:
+  "x^{n1}" and `$x^n_1$` pass on it, and `$x^{n^1}$` does not. And an index of several parts is read in a row,
+  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for
+  a word lowered after a figure, k2<sub>off</sub>, where k2off passes.
+- **A figure raised or lowered right after another figure** makes another number when it is told flat, in a name
+  too: "χ21" is accused on χ²₁, "x12" on x₁², and "CO21" on `CO<sub>2</sub><sup>1</sup>`, a note's mark copied flat.
+  So is a mark copied flat after the stop of a number, "in 2019.1 It", or of a name whose last figure stands on the
+  line, "IL-6.1 It". Left out, or typed as the mark it is, ¹ or `^1`, each is found. Part 3 has the names that are
+  written flat all the same.
+- **A raised letter that is a link to a place on the page** is taken for a table's note, after a number too: "10"
+  passes, with the line that says a mark was left out, on `10<sup><a href="#n">n</a></sup>`. A figure there, or
+  anything with a minus sign, is not: see part 4.
+- **A charge that the page's source sets before the index beside it,** `SO<sup>2−</sup><sub>4</sub>`, as Wikipedia's
+  template for formulas does, is read in that order: "SO₄²⁻" is accused there.
+- **A letter's tenth power after a number and a space** is taken for a number times ten: on a page that says 3 x¹⁰,
+  "3 x^10" is accused. So is "3 x^100" on 3 x¹⁰⁰. "3x^10" and "3 x^12" pass on theirs.
+- **A fraction set as one line over another** without MathML, by its style or with `<sup>` and `<sub>`, is read in a
+  row. (n+1)/2 is "n+1/2" there. And one that stands right after a tag that closes, `<b>3</b><span>1/2</span>`, is
+  read as one number with what is in that tag, 31/2.
+
+### Words, numbers and signs
+
+- **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a quotation may
+  still begin or stop inside a word.
+- **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said` quoted as
+  "Donald said" passes.
+- **Another way of writing a number,** beyond those in part 1, is another number: "10,000" is accused on a page that
+  says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "5 ug" on 5 µg, "2.5 mg" on 2·5 mg, as The Lancet prints
+  it, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
+  beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on
+  `18.<sup>30</sup> Uhr`: they may as well be a note. And so is "cost effective" for "cost-effective".
+- **A year and a number are told apart by their size.** From 1500 to 2099, a number with a fraction right after it
+  is taken for a year: "in 2000" passes on 2000½, and "a rate of 1000" does not on 1000½.
+- **A letter without its accent** is another letter: "Sao Paulo" is accused on São Paulo and "resume" on résumé, and
+  so are "oeuvre" on œuvre and "Strasse" on Straße.
+- **Spaces about a sign** count, unless the sign is a dash, %, ‰ or °C, or a × between two figures with a space on
+  both sides or on neither, or the quotation types a formula in TeX, or the page's is in MathML: "n=5" is accused on
+  a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€. In a quotation of twenty letters or
+  more, it is UNVERIFIABLE.
+- **What stands between two `$` is taken for a formula,** and the signs are left out, unless its words say that it
+  is money, as in `$5 to 10$` or `$50 million$`: `a $50 fee$` passes on a page that says "a 50 fee".
+- **Letter case is not compared, nor the kind of quotation mark,** nor how many stand side by side. "10 mW" passes
+  on a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double
+  one, except between two numbers (part 4), or the two signs of a sum, ∑ and Σ, or of a product.
+
+### The quotation itself
+
+- **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote whole
+  sentences.
+- **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a stop or
+  a comma that belongs to the writer's own sentence ("effective in most patients." on a page that goes on with a
+  comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it is
+  never found.
+- **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do "pre" on
+  "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on "Node.js". A note's
+  figure that a space parts from a number is copied with it, and may look like its thousands: "1 250 patients"
+  passes on a footnote that begins `<sup>1</sup> 250 patients`.
+- **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer words more
+  often than that can be accused.
