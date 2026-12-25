@@ -228,9 +228,10 @@ quotation pass.
   "Donald said" passes.
 - **Another way of writing a number,** beyond those in part 1, is another number: "10,000" is accused on a page that
   says 10 000, "0.5" on one that says .5, ">= 5" on ≥ 5, "5 ug" on 5 µg, "2.5 mg" on 2·5 mg, as The Lancet prints
-  it, and "$19.99" on one that sets `$19<sup>99</sup>`. So are raised cents after a point with no currency's sign
-  beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised minutes after one, "18.30 Uhr" on
-  `18.<sup>30</sup> Uhr`: they may as well be a note. And so is "cost effective" for "cost-effective".
+  it, "1484" on १४८४, the same in another script's digits, and "$19.99" on one that sets `$19<sup>99</sup>`. So are
+  raised cents after a point with no currency's sign beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised
+  minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as well be a note. And so is "cost effective"
+  for "cost-effective".
 - **A year and a number are told apart by their size.** From 1500 to 2099, a number with a fraction right after it
   is taken for a year: "in 2000" passes on 2000½, and "a rate of 1000" does not on 1000½.
 - **A letter without its accent** is another letter: "Sao Paulo" is accused on São Paulo and "resume" on résumé, and
