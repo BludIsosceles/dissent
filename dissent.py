@@ -255,7 +255,9 @@ _NO_TEXT = re.compile("[\0\ufdd0-\ufdef\ufffe\uffff]")
 _HIGH, _SIGNS = "\ufdd0", r"-+\u00b1\u2213=<>\u2264\u2265\u2248\u2260~\u00b7/*"
 _TERMS = re.compile(rf"(?<=[\w)])({_HIGH}*)(?: ?([{_SIGNS}\u2010-\u2013\u2212\u00d7]) ?| [xX] |( )(?={_FACTOR}(?!\w))(?![^()]{{0,80}}\)))(?=[\w(])")
 _AFTER_A_FACTOR = re.compile(rf"(?:(?<![^\W_]){_FACTOR}|\))$")
-_SEAM = re.compile(r"(?:[^\W\d_]|\))(?:\v[-+/\u2010-\u2013\u2212]|[-+/\u2010-\u2013\u2212]\v)|\d\v[-+/\u2010-\u2013\u2212]\d*[^\W\d_]")      # n and +1, or n+ and 1, or 1 and -n; not 2+ and 1,a
+_AT_A_SEAM = re.compile(rf"(?!\*)[{_SIGNS}\u00d7(]\v|\v(?!\*)[{_SIGNS}\u00d7)]|\v(?:{_NAMES})|(?:{_NAMES})\v")      # 2<sup>n</sup><sup>+k</sup> is one power; a star is a mark
+_A_LIST = re.compile("[\\d\\s()\u00b7-]+")                                         # 7-9, in pieces, may be notes
+_SEAM = re.compile(r"[^\W\d_](?:\v[-+/]|[-+/]\v)|\d\v[-+/]\d*[^\W\d_]")          # rank<sup>n</sup><sup>/2</sup>, rank<sup>n/</sup><sup>2</sup>, (1 + r)<sup>1</sup><sup>-n</sup>; not 2+ and 1,a
 _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 10, x, 2e or (1 + r); not Trp53, Dnmt3a, Lep or nations
 # A hyphen between two words, a dash between two figures and a minus sign tie what stands on
 # their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
@@ -1177,22 +1179,29 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         # Pieces side by side are one where they make one number, 10<sup>-</sup><sup>6</sup>, or
         # one mark, <sup>2</sup><sup>/</sup>. But 10<sup>6</sup><sup>2</sup> may be a power and a note.
         begins, ends, before, height, so_far, said_so_far = row
-        goes_on, alone = False, note or linked or _ODD.search(body)
+        goes_on, alone, gap = False, note or linked or _ODD.search(body), " " * bool(flow or body[:1].isspace())
         if (flat and ends == len(out) and height == up and not alone and len(so_far) < 60 and not (so_far == "-" and begins and out[begins - 1][0])
                 and not any(text.strip() or "\v" in text for text in flow)):
-            whole = so_far + flat
-            power = so_far in "-" and flat[0].isalnum() and re.search(r"(?<![\dA-Z])(?<![^\W\d_]{2})\d+$", _nearest(before, whole))      # not NO3-, nor Fe2-
-            number = re.fullmatch(r"-?\d+(?:[./] | [./])\d+", f"{so_far} {flat}")
+            whole, told = so_far + flat, so_far + gap + flat
+            near = _nearest(before, whole)
+            number_alone = re.search(r"(?<![\dA-Z])(?<![^\W\d_]{2})\d+$", near)      # not NO3-, nor Fe2-
+            power = number_alone and (so_far in "-\u00b1\u2213" and _raised(before, flat) != "mark" or so_far == "+" and _raised(before, flat) == "part")      # 10<sup>-</sup><sup>(n+1)</sup>
+            number = re.fullmatch(r"\d+(?:[./] | [./])\d+", f"{so_far} {flat}")
             mark = not flat[0].isalpha() and {out[begins][0], _raised(before, whole)} <= {"mark", "lead", "first"}
+            charge = re.fullmatch(r"\d*[-+]", so_far) and (len(flat) < 2 or _raised(before, flat) != "part") and (out[begins - 1][0] or not number_alone and not re.search(r"(?<![^\W_])[a-z]$", near))      # SO4<sup>2-</sup><sup>a</sup>: that a is a note
             sums = re.search(r"\d", whole) and _SEAM.search(f"{so_far}\v{flat}") or (      # 2<i><sup>n</sup></i><sup>+1</sup>
-                before[-1:].isdigit() and so_far[-1:].isdigit() and re.match(r"[-+/]\d", flat))      # 2<sup>2</sup><sup>+1</sup>
-            if power or not flow and (number or mark or sums):
+                before[-1:].isdigit() and (so_far[-1:].isdigit() and re.match("[-\u00b7]\\d", flat) or not charge and re.search(r"\d-$", out[-1][1])))      # 2<sup>2</sup><sup>-1</sup>, 2<sup>2-</sup><sup>1</sup>
+            seam = _AT_A_SEAM.search(f"{so_far}\v{flat}")
+            split = (seam and not charge and (so_far[0] == "(" or out[begins][0] in ("part", "unclear")) and not _A_LIST.fullmatch(told)      # 2<sup>n </sup><sup>+ k</sup>; but notes a to c are none
+                     and _raised_sum(near, told))
+            if power or split or not flow and (number or mark or sums):
+                gap = gap if split else ""
                 flow.clear()
                 del out[begins:]
-                flat, said, left = whole, said_so_far + said, before
+                flat, said, left = so_far + gap + flat, said_so_far + gap + said, before
             else:
                 # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; but no figure goes on from ft.<sup>2</sup>, a raised comma, ^{n+1} or 10^10^6
-                goes_on = not flow and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1])
+                goes_on = (not flow or seam and len(flat) == 1) and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1])
         settle()
         if up == "unseen":
             return
@@ -1863,7 +1872,7 @@ def _at_another_height(said: str, page: Callable[[], list[list[tuple[str, str]]]
 
 _OWN = re.compile(r"(?<=[^\W\d_])\^(\(\w+\))")                                  # x^(i): to group one letter nobody needs a bracket
 _SCRIPT = r"(?:\{(?:[^{}]|\{[^{}]*\})*\}|\\[^\W\d_]+(?:\{[^{}]*\})?|[^\W_])"
-_LISTED = re.compile("[\u207a\u207b]?{0}(?:[-,.:\u00b7\u2010-\u2013\u2212]{0})+".format("[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]+"))
+_LISTED = re.compile("(?:[\u207a\u207b]|(?<![{0}]))[{0}]+(?:[-,.:\u00b7\u2010-\u2013\u2212][{0}]+)+".format("\u00b2\u00b3\u00b9\u2070\u2074-\u2079"))
 _TWO_SCRIPTS = re.compile(rf"(\^{_SCRIPT})(_{_SCRIPT})|(_{_SCRIPT})(\^{_SCRIPT})")      # x^2_i is x_i^2, and pages have either
 _A_MARK_TOO = re.compile("(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079][.,:])(?=\\d)")                 # km².1, of km<sup>2</sup>.<sup>1</sup>
 _BY_ITS_NAME, _ANY_TAG = re.compile(r"&#?\w{2,9};"), re.compile("<[^<>]*>")
@@ -1919,7 +1928,7 @@ def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str |
         found = find_quote(_tied(_as_text(said)), raw, made)
     if found[0] in _FOUND and _at_another_height(said, pieces):
         return "level", found[1], None
-    if found[0] is None and (at := _AT_A_SIGN.search(form := unmarked(plain))):
+    if found[0] is None and (at := _AT_A_SIGN.search(form := _SPACES.sub(" ", unmarked(plain)))):
         edge = "".join((form[:9] if at.start() == 0 else form[-9:]).split())
         shown = _unescape(_ANY_TAG.sub("", raw)), "".join(words for _, words in made[1, 0, -1])     # the page's source, or its text: a tag may stand beside the sign
         if (any(edge in "".join(page.split()) for page in shown) or squash(quoted(form)) in squash(found[1])) and find_quote(quoted(_AT_A_SIGN.sub("", form)), raw, made)[0] == "tied":

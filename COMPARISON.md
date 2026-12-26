@@ -15,7 +15,8 @@ a release. For what dissent is and how to run it, see the [README](README.md).
   "greater than 1025" is not on a page that says greater than 10²⁵. The last part says which styles are known.
 - **Fractions, sums and products.** 3½ is 3 1/2, never 31/2, and so is the 3½ that Wikipedia builds with a plus that
   no screen shows. `2<sup>n+1</sup>` is 2^(n+1), never 2^n + 1, and `2<sup>n log n</sup>` is 2^(n log n), never
-  2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never 10^10100.
+  2^n log n. `10<sup>10<sup>100</sup></sup>` is 10^(10^100), never 10^10100. A power that a page writes in two tags
+  or more, `2<sup>n + </sup><sup>1</sup>`, is one power all the same.
 - **Note marks.** A mark before a number is no figure of it: `<sup>1</sup>5 people` are five. Nor is one after it,
   with a point, a comma or a colon between them, and a space before that sign or none: `rose to 3.<sup>2</sup>` is
   3, or 3.², and never 3.2, and `en 1850 :<sup>3</sup>` is no 1850:3.
