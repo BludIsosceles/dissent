@@ -329,6 +329,7 @@ earlier versions accused honest writers. Where it cannot tell, it says so:
 | CO₂ levels rose | `CO$_2$ levels rose` | `VERBATIM` |
 | cost-effective care | "effective care" | `UNVERIFIABLE`: cut at the hyphen |
 | growth — 5% of it | "growth -5% of it" | `UNVERIFIABLE`: a dash told as a minus sign |
+| effective in most patients, but not in all | "effective in most patients." | `UNVERIFIABLE`: the page's sentence may go on there |
 | 2ⁿ⁺¹ ways | "2^n + 1 ways" | `UNVERIFIABLE`: the page raises the whole sum |
 
 As before, `UNVERIFIABLE` does not make the run exit 1. A gate that must not let one through has to read

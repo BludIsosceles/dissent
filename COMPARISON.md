@@ -131,6 +131,10 @@ so a gate that must not let one through has to read the verdicts and not the exi
   `<em>un</em>able`.
 - **A formula that holds more than powers and indices:** a fraction, a root, an accent. "a value of x/2 was found"
   is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it.
+- **A stop or a comma at the end that the page does not have there:** "effective in most patients." on a page that
+  goes on, "effective in most patients, but not in all". In print that stop stands inside the quotation marks,
+  whosever it is, so it may be the writer's own. But it may also hide that the page's sentence has a second half.
+  Up to v0.9.0 such a quotation was accused.
 
 ## What it still does not see
 
@@ -251,10 +255,11 @@ quotation pass.
 
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote whole
   sentences.
-- **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and a stop or
-  a comma that belongs to the writer's own sentence ("effective in most patients." on a page that goes on with a
-  comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it is
-  never found.
+- **A quotation has to be the page's words and nothing else.** An ellipsis, a word in square brackets, and quotation
+  marks left out inside it ("fully solved" on: fully "solved") are accused, as they always were. The ellipsis is what
+  honest writers meet most. Of 167 quotations that reports of our own made of public pages, 56 are accused; 16 of
+  these hold an ellipsis, and in 11 of the 16 every part stands on the page. And a quotation of dots, dashes or
+  brackets alone says nothing: it is never found.
 - **Bold or italics for a part of a word** are not taken away: "`**5**M` men" is accused on "5M men", and so is
   "`un*able*` to go" on "unable to go".
 - **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do "pre" on

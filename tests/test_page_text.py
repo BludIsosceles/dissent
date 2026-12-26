@@ -76,6 +76,7 @@ RAISED = "the page raises a fraction, a letter or two figures after a number, an
 SUM = "or what is raised is not told the same way (2^(n+1) and 2^n + 1)"
 TIED = "a hyphen, a dash, a slash, a comma, an apostrophe or a sign (5%, $5, -5) stands right beside them"
 LEVEL = "what the quotation raises there is lowered on it, or the other way round"
+STOP = "it is the writer's own, and the page's sentence may go on there"
 
 # Used in more than one of the sections below, each of which can be run by itself.
 Z, Y = "z " * 40, " y" * 40
@@ -806,6 +807,21 @@ rows("an isotope at the start of a sentence", "UNVERIFIABLE",
 rows("a verse number there, or the initial of a name", "VERBATIM",
      *[(f"he wept. {w} it was so", f"he wept. <sup>6</sup>{w} it was so") for w in ("He", "I", "In", "As", "At", "No", "Be", "Am", "O", "Er", "Es", "La", "Si", "Se", "Ne", "Ni", "Al", "Ce", "The", "C. Smith said", "U.S. law said")], note=MARKS)
 rows("2 to the x is not two x", "NOT_VERBATIM", ("about 2x of it", "about 2ˣ of it"), ("about 2i of it", "about 2ⁱ of it"), note=NUMBER)
+# "patients." where the page goes on: in print the stop stands inside the quotation marks, whosever it is, and a writer may hide so that the sentence has a second half
+WORDS_OF = "effective in most patients"
+rows("a stop or a comma of the writer's own", "UNVERIFIABLE", *[(f"{WORDS_OF}{s}", f"it was {WORDS_OF}{on}") for s, on in ((".", ", but not in all"), (".", " unless they smoked"), (".", "! The next"), (".", " (so far)"),
+     (".", "</p><p>The next"), (",", ". The next"), (",", " and in others"), (" .", ", but not in all"), (". ", ", but not in all"), (" , ", "; the next"), (",.", ", but not in all"))],
+     (f"**{WORDS_OF}**.", f"it was {WORDS_OF}, but"), ("about 10^6 cells.", "about 10<sup>6</sup> cells and"), ("the report says.", "the report<sup>[3]</sup> says so"), ("at 5 p.m.", "at 5 p.m on Monday"), ("a price of $5.", "a price of $5 each"), note=STOP)
+rows("in other scripts too", "UNVERIFIABLE", *[(f"{words}{s}", f"{words}{on}") for words, on, signs in (("药物是安全的", "但是有例外", "。，、．."), ("この薬は安全です", "が、例外がある", "。、"), ("यह दवा सुरक्षित है", " और सस्ती है", "।."), ("یہ دوا محفوظ ہے", " اور سستی ہے", "۔،"),
+     ("الدواء آمن", " إلا إذا", ".،"), ("դեղը անվտանգ է", " բայց թանկ", "։,"), ("መድኃኒቱ ደህና ነው", " ግን ውድ ነው", "።፣"), ("ဆေးသည် ဘေးကင်းသည်", " သို့သော်", "။၊"), ("ថ្នាំមានសុវត្ថិភាព", " ប៉ុន្តែ", "។"), ("སྨན་འདི་ཉེན་ཁ་མེད", " འོན་ཀྱང", "།")) for s in signs], note=STOP)
+rows("the words are there, though another number is where the stop is", "UNVERIFIABLE", ("it rose to 10.", "it rose to 10<sup>6</sup>. The next year it rose to 10 and fell"), ("it rose to 3.", "it rose to 3.5 and then it rose to 3 again"), note=STOP)
+rows("what is to be said of the words is said: a mark", "UNVERIFIABLE", ("it fell in 2019.", "it fell in 2019<sup>3</sup> and rose"), ("it fell in 2019.", "it fell in 2019<sup>3</sup>. The next year it fell in 2019 again"), note=DOUBT)
+rows("a range", "UNVERIFIABLE", ("a rise of 10.", "a rise of 10–20 percent"), ("a rise of 10.", "a rise of 10<sup>6</sup>. Then a rise of 10–20 percent"), note=TIED)
+rows("another number", "NOT_VERBATIM", ("it rose to 10.", "it rose to 10<sup>6</sup> cells"), ("it rose to 106.", "it rose to 10<sup>6</sup> cells"), note=NUMBER)
+rows("a part of a word or a number", "NOT_VERBATIM", (f"{WORDS_OF}.", f"it was in{WORDS_OF}, but"), ("it rose to 3.", "it rose to 3.5 in all"), ("it rose to 3,", "it rose to 3,000 in all"), ("a price of $5.", "a price of $5.99 each"), note=INSIDE)
+c = check(f"{WORDS_OF}.", f"it was effective in most of the patients{Y}. {Z}it was in{WORDS_OF}, but{Y}"); case("and the longer word is shown", f"it was in{WORDS_OF}, but y" in c.near_miss, c.near_miss)
+rows("other words, and any other sign", "NOT_VERBATIM", (f"{WORDS_OF}.", "it was effective in many patients, but"), *[(f"{WORDS_OF}{s}", f"it was {WORDS_OF}, but not in all") for s in (";", ":", "!", "?", "…", "...", "..")], (".", "it rose. The next"), (",", "it rose, and"), (". .", "it rose. . The next"))
+rows("the page's own stop is the page's", "VERBATIM", (f"{WORDS_OF}.", f"it was {WORDS_OF}. The next"), (f"{WORDS_OF},", f"it was {WORDS_OF}, but"), ("it rose to 3.", "it rose to 3. The next"), ("药物是安全的。", "药物是安全的。但是"))
 
 # ---------------------------------------------------------------- letters and fractions raised after a number, and letters after a word
 LETTERED = (("la {} fois", "1ère", "1<sup>ère</sup>"), ("la {} fois", "2ème", "2<sup>ème</sup>"), ("la {} vez", "1ra", "1<sup>ra</sup>"), ("de {} keer", "1ste", "1<sup>ste</sup>"), ("open at {} daily", "8am", "8<sup>am</sup>"),

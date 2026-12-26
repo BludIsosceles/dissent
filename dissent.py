@@ -1568,9 +1568,9 @@ def _around(page: str, cut: re.Pattern, i: int, j: int, margin: int = 60) -> str
     return _plain(page[max(0, a - margin):b + margin]).strip()
 
 
-# What is said of a quotation that is not simply there. The first two verify it, the next six
+# What is said of a quotation that is not simply there. The first two verify it, the next seven
 # abstain, the last two accuse.
-_FOUND, _DOUBTS = ("as set", "notes", "marks"), ("unclear", "raised", "level", "joined", "tied", "formula")
+_FOUND, _DOUBTS = ("as set", "notes", "marks"), ("unclear", "raised", "level", "joined", "tied", "formula", "stop")
 _SAID = {
     "notes": "found once the page's note marks are left out, as the quotation leaves them out",
     "marks": "found once what looks like a note mark is left out, as the quotation leaves it out; "
@@ -1587,6 +1587,8 @@ _SAID = {
             "(5%, $5, -5) stands right beside them, and the quotation leaves it out or reads it another way",
     "formula": "the words are on the page, but where the quotation has a part of its own the page has a formula "
                "that holds more than powers and indices, and this program cannot read it",
+    "stop": "the words are on the page, but not the stop or the comma at their end: it is the writer's own, "
+            "and the page's sentence may go on there",
     "figure": "the words are on the page, but a number is not the same there: a raised figure "
               "(a power, written here with ^) was changed, set flat or left out",
     "inside": "the words are on the page only inside a longer word or number: "
@@ -1868,14 +1870,29 @@ _BY_ITS_NAME, _ANY_TAG = re.compile(r"&#?\w{2,9};"), re.compile("<[^<>]*>")
 _AT_A_SIGN = re.compile(r"^\s*(?:[~\u223c\u301c\u00d7*]|[xX]\s)\s*|\s*(?:[~\u223c\u301c\u00d7*]|\s[xX])\s*$")      # "~ 7 mg", of 1:1 ~ 7 mg, or "x 7 mm": the two figures are folded into one there
 
 
+# In print a stop or a comma stands inside the quotation marks, whosever it is; so in Chinese and Japanese, Hindi, Urdu and
+# Arabic, Armenian, Amharic, Burmese, Khmer and Tibetan.
+_STOPS = tuple(".,\u3001\u3002\uff0c\uff0e\u0964\u06d4\u060c\u0589\u1362\u1363\u104a\u104b\u17d4\u0f0d")
+
+
 def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
+    """How a quotation as it was written stands to a page. Where the page does not have it with the stop or the comma
+    at its end, it is asked without: "stop" if the words are there, and else what is to be said of the words."""
+    made: dict = {}
+    found, words = _as_written(text, raw, made), text.rstrip()
+    if found[0] in (*_FOUND, *_DOUBTS) or not words.endswith(_STOPS):
+        return found
+    how, page, seen = _as_written(words[:-1], raw, made)
+    return "stop" if how in _FOUND else how, page, seen
+
+
+def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str | None]:
     """find_quote for a quotation as it was written. The page may hold its signs too, so it is
     looked for as it stands first; and where it is not there, as Markdown shows it, a formula with
     its spaces and without, and with x^2_i as x_i^2; then with the brackets of a power, x^(i), as the page's own; and last
     with each tag as text, x<sup>2</sup>, for a page that shows how HTML is written. What people type with raised and lowered
     characters is read as they mean it, 10\u207b6 as 10^-6; but where the very same characters stand on the page, as the page is.
     "level": it is found, and says that something is raised, x^2, which the page has lowered, or sets on the line after a dash."""
-    made: dict = {}
     found, said = find_quote(quoted(text), raw, made), text
     listed = plain = _BY_ITS_NAME.sub(lambda m: sign if (sign := _unescape(m[0])) > "\x7f" else m[0], _UNSEEN.sub("", text))      # no &lt;, for a tag would begin there
     if found[0] not in _FOUND and _LISTED.search(plain):                        # 5¹,² is typed so for want of a raised comma
