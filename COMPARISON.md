@@ -176,8 +176,9 @@ quotation pass.
   before it, or after a stop: "height²" quoted as "height" passes, with the line that says a mark was left out, and so
   does "2 million metros" on 2 million metros². And a raised sign that is no letter, no figure and
   none of the usual signs of a note (an arrow, a picture after each archived link) is text: a quotation that leaves
-  it out is accused. A figure and a star raised side by side, `<sup>4</sup><sup>*</sup>`, are one mark if the page
-  does not say that they are two, and a quotation that copies one of them is accused.
+  it out is accused. Marks side by side, `<sup>[1]</sup><sup>[2]</sup>`, `<sup>1,2</sup>` or `<sup>4</sup><sup>*</sup>`,
+  are one mark unless each has a tag of its own that says it is a note, by a link or a class: a quotation that copies
+  only one of them can be accused. So can one that keeps the second alone after a number, "2017[2]" on 2017[1],[2].
 - **A note's number in round brackets** that stands on the line is text, raised or not: (1), as EUR-Lex sets all of
   its notes, and some journals their references. A quotation that leaves it out is accused. [1] is known for a mark.
 - **A raised figure typed between backslashes,** `10\26\` for 10²⁶ and `\3\` for a note, as the US government's plain
