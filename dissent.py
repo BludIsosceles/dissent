@@ -521,7 +521,7 @@ def _stretch(text: str) -> str:
         text = _powers(text)
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
-        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d ?[{_MONEY}](?! ?\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
+        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
         text = re.sub(r"(?<=\d)\^(?=[-+\u2212\u2013])", lambda m: "^" * (not _named(text[max(0, m.start() - 24):m.start()], text[m.end():m.end() + 24])), text)
     if "--" in text:                                                           # 2--3 is 2–3 in LaTeX, for a range goes up; but -1.2--0.3 is −1.2–−0.3, and 10--5 is 10–−5
         text = _UPWARDS.sub(lambda m: m[1] + "-" * (1 + (float(m[2].replace(",", "")) >= float(m[3].replace(",", "")))), text)
@@ -1395,7 +1395,7 @@ def quoted(text: str) -> str:
 
 # What Markdown, HTML and TeX add to a quotation's words: `print`, [the UN](https://un.org "UN"),
 # <em>E. coli</em>, $3 \times 10^6$ and \(CO_2\), x_{max}, *E. coli*, **very**, _very_, and the
-# backslash of \$5. A pair holds 200 characters at most, so that no long quotation can stall this.
+# backslash of \$5. A pair holds 1,000 characters at most, and TeX's 200, so that no quotation can stall this.
 # TeX's own names where HTML has none for the sign, or has the name for another: &cdot; is ċ, &circ; is ˆ.
 _TEX = {"cdot": "\u00b7", "circ": "\u2218", "star": "\u22c6", "infty": "\u221e", "neq": "\u2260", "to": "\u2192", "gets": "\u2190", "partial": "\u2202", "exists": "\u2203",
         "neg": "\u00ac", "lnot": "\u00ac", "implies": "\u21d2", "impliedby": "\u21d0", "asymp": "\u224d", "land": "\u2227", "lor": "\u2228", "ldots": "\u2026", "dots": "\u2026", "cdots": "\u22ef", "quad": " ", "qquad": " ", "left": "", "right": "", "rm": ""}
@@ -1410,6 +1410,8 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     backslash of Markdown."""
     text, before = m[1] or m[2], m.string[max(0, m.start() - 1):m.start()]
     after = re.sub(r"^\**\\?\.?", "", m.string[m.end():m.end() + 6])[:1]          # the figure of $**10** and $.10 too
+    if re.match(r"[\s*\\(\u2212-]{0,3}\.?\d", m.string[m.end():m.end() + 5]) and re.fullmatch(r"[^\w\\^]*\d.*[^\w}]", text):      # $10^6-$10^7, $(5)-$ (10)
+        return m[0]
     if not re.search(r"\\(?![-+=~./])|[\^_]", text) and (after.isdigit() or m[1] and (
             before.isdigit() and text[-1].isdigit() or after.isalpha() and re.fullmatch(r"\d[\d.,]*[/:+]", text)
             or re.match(rf"\d.*\s(?:(?!(?:{_NAMES})\s)[^\W\d_]{{4,}}\s.|[mbtr]{{1,2}}illion$|(?:and|or|to|up|for|per|in|at|of|by|off|on|vs|is|was|but|as|the)\s[\w$])", text))):      # but $5 mg / kg$, $1 if x > 0$
@@ -1437,13 +1439,13 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
 
 _TAGS = re.compile(r"(?i)<(/?)(a|abbr|b|cite|code|em|i|mark|small|span|strong|u)(?!\w)[^<>]{0,300}>(?=(\s*</\2)?)")
 _MARKDOWN = [(re.compile(p), r) for p, r in (
-    (r"`([^`]{1,200})`", r"\1"),
-    (r"\[((?:[^\[\]]|\[[^\[\]]{1,60}\]){1,200})\]\((?:[^()\s]|\([^()\s]{0,99}\)){1,500}(?: \"[^\"]{0,200}\")?\)", r"\1"),
+    (r"`([^`]{1,1000})`", r"\1"),
+    (r"\[((?:[^\[\]]|\[[^\[\]]{1,60}\]){1,1000})\]\((?:[^()\s]|\([^()\s]{0,99}\)){1,500}(?: \"[^\"]{0,200}\")?\)", r"\1"),
     (r"(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,200}?)(?<![\s(\[])\$(?!\^|_[^\W_]|_[{\\])|\\\((.{1,200}?)\\\)", _tex),      # not "$50 for CO$" in "$50 for CO$_2$", nor "$5 ("
     (rf"(?:(?<=[^\W\d_]|[)\]'|\u2016\u00b0{_ENDED}])|(?<=\^\d)(?=_\{{(?:\(|[^\W\d])))_\{{([-+\u2212\u00b1]?\w+(?:[.,] ?\w+)*|\d+[/\u2013-]\d+|\(\w+\)|[\u2299\u221e*+\u2212-])\}}", _SUNK + r"\1" + _ENDED),      # PM_{2.5}, x^2_{max}, t_{1/2}
     (r"(?<=\d)_\{(\w+)\}", r"_\1" + _ENDED),
-    (r"(?<![\w*\\])(\*{1,3})(?=[^\s*])(.{1,200}?)(?<=[^\s*\\])\1(?![\w*])", r"\2"),
-    (r"(?<![\w\\])(_{1,3})(?=[^\s_{])(.{1,200}?)(?<=[^\s_\\])\1(?!\w)", r"\2"),
+    (r"(?<![\w*\\])(\*{1,3})(?=[^\s*])(.{1,1000}?)(?<=[^\s*\\])\1(?![\w*])", r"\2"),
+    (r"(?<![\w\\])(_{1,3})(?=[^\s_{])(.{1,1000}?)(?<=[^\s_\\])\1(?!\w)", r"\2"),
     (r"\\([!-/:-@\[-`{-~])", r"\1"))]
 
 

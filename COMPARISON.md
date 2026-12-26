@@ -63,7 +63,7 @@ In parts 1 and 2, where the words are on the page and the quotation changes or c
 - **The signs that Markdown, HTML and TeX add** to a quotation, where the page does not have them: `*E. coli*`,
   `**very**`, `` `print` ``, `[the UN](https://un.org)`, `<em>E. coli</em>`, `\$5`, `$3 \times 10^6$`, `CO$_2$`,
   `$^{14}$C`, `$R^2_{adj}$`, `\(CO_2\)`. A tag goes only with its partner: `<b>` alone is a word, as a page on HTML
-  has it.
+  has it. A pair of Markdown's signs may hold 1,000 characters, and one of TeX's 200.
 - **Characters that nobody sees** inside a page's words: soft hyphens, zero-width characters, direction marks.
 - **A `>` inside an attribute** of a page's tags. Wikipedia's have it, and template source used to spill into the
   middle of the sentence.
@@ -240,8 +240,9 @@ quotation pass.
   both sides or on neither, or the quotation types a formula in TeX, or the page's is in MathML: "n=5" is accused on
   a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€. In a quotation of twenty letters or
   more, it is UNVERIFIABLE.
-- **What stands between two `$` is taken for a formula,** and the signs are left out, unless its words say that it
-  is money, as in `$5 to 10$` or `$50 million$`: `a $50 fee$` passes on a page that says "a 50 fee".
+- **What stands between two `$` is taken for a formula,** and the signs are left out, unless its words or what
+  follows it say that it is money, as in `$5 to 10$`, `$50 million$` or `$10^6–$10^7`: `a $50 fee$` passes on a page
+  that says "a 50 fee".
 - **Letter case is not compared, nor the kind of quotation mark,** nor how many stand side by side. "10 mW" passes
   on a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double
   one, except between two numbers (part 4), or the two signs of a sum, ∑ and Σ, or of a product.
