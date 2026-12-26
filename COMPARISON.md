@@ -132,6 +132,11 @@ so a gate that must not let one through has to read the verdicts and not the exi
   `<em>un</em>able`.
 - **A formula that holds more than powers and indices:** a fraction, a root, an accent. "a value of x/2 was found"
   is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it.
+- **A formula that the quotation types in more TeX than is read here:** a fraction, a root, an accent, an index of
+  several parts or with an index of its own, or two `$` on each side: `$\frac{1}{2}$`, `$\bar{x}$`, `$x_{n+1}$`,
+  `$x_{n_1}$`, `$$n = 5$$`. The verdict then says that the words are on the page and that the formula was not
+  compared. The quotation needs eight letters or figures of its own beside the formula, and the page has to have
+  them all, about something short: with one word changed it is accused. Up to v0.9.0 every one was accused.
 - **A stop or a comma at the end that the page does not have there:** "effective in most patients." on a page that
   goes on, "effective in most patients, but not in all". In print that stop stands inside the quotation marks,
   whosever it is, so it may be the writer's own. But it may also hide that the page's sentence has a second half.
@@ -148,12 +153,12 @@ quotation pass.
   stops right before one is `UNVERIFIABLE`. dissent never accuses on a PDF. Where the extracted text has a stray
   space inside a word or beside a hyphen, as some PDFs do throughout, a cut word or compound can still pass.
 - **A formula that a script draws from TeX** once the page is open is read as the TeX in the page's source, and a
-  quotation that holds it can be accused. What stands beside it is compared as usual. So can a quotation whose own
-  TeX is more than letters, figures, signs and units (`\frac`, `\sqrt`, `\bar`), where the page has no formula
-  there, or has a comma and no space (`$[0,1]$` for [0, 1]); `CO_2` typed without its `$` signs, or `^{14}C`; an
-  index with something lowered or raised in it, `$x_{n_1}$` or `$x_{2^n}$`; an index after a power of more than one
-  sign, `$x^{-1}_n$` or `$x^{12}_1$`; and a formula typed between two `$` on each side (`$$n = 5$$`)
-  or with a space inside its `$` signs (`$ x^2 $`).
+  quotation that holds it can be accused. What stands beside it is compared as usual.
+- **TeX that is right and is accused all the same.** A formula that is not read (part 4), with fewer than eight letters
+  or figures of the quotation's own beside it: "in $\bar{x}$". One without its `$` signs: `CO_2`, `^{14}C`. One with a
+  space inside them, `$ x^2 $`, or between `\[` and `\]`. An index that is a figure, typed after a power of two
+  figures or more: `$x^{12}_1$`. A letter after a number's power that is a letter: `$2^n k$` for 2ⁿk. And one that
+  leaves out a space which the page has: `$[0,1]$` for [0, 1], or `$x_\theta J$` for x<sub>θ</sub> J.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
   formula is accused, and one that leaves a gap there passes.
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
@@ -199,7 +204,9 @@ quotation pass.
   3<sup>m</sup> is 3m (a to h, m, o and s after a number that is not 2 or 10). And so is a power whose sign is not
   raised with it, 10-<sup>6</sup>.
 - **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
-  "x^(2y)" on x²y.
+  "x^(2y)" on x²y. Nor is it asked whether a raised sum has brackets of its own, since 2^(n+1) is how people type
+  `2<sup>n+1</sup>`: `$x^{(n+1)}$` passes on x<sup>n+1</sup>, and `$x^{n+1}$` on x<sup>(n+1)</sup>. A number or a
+  letter in raised brackets is told apart: "x^2" is accused on x<sup>(2)</sup>.
 - **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as
   "km2" is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i), and 10⁽⁶⁾ is 10(6). Where the quotation says
   which (`x^2`, `x_{2}`, x₂), the page is asked, and so are its title, its descriptions and the text of a PDF. So it
@@ -207,8 +214,8 @@ quotation pass.
   passes there. And a minus raised by itself passes where the page has a dash between two words, "CD4⁻ cells" on
   "CD4 - cells", and the other way round. So it is with an index inside a power, `x<sup>n<sub>1</sub></sup>`:
   "x^{n1}" and `$x^n_1$` pass on it, and `$x^{n^1}$` does not. And an index of several parts is read in a row,
-  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused. So is `k2_{off}` for
-  a word lowered after a figure, k2<sub>off</sub>, where k2off passes.
+  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused, or undecided with its
+  `$` signs. So `k2_{off}` is accused for a word lowered after a figure, k2<sub>off</sub>, where k2off passes.
 - **A figure raised or lowered right after another figure** makes another number when it is told flat, in a name
   too: "χ21" is accused on χ²₁, "x12" on x₁², and "CO21" on `CO<sub>2</sub><sup>1</sup>`, a note's mark copied flat.
   So is a mark copied flat after the stop of a number, "in 2019.1 It", or of a name whose last figure stands on the

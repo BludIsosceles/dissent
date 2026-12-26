@@ -383,14 +383,19 @@ def _sum(before: str, power: str) -> str:
     return high if _HIGH in high else power
 
 
+# Arrows and signs of mathematics have an index or a power as a letter has: ∇⁻¹, ∂_μ, ⟨x⟩_t. Not the minus sign.
+_CARRIES = "\u2190-\u2211\u2213-\u22ff\u27e9\u2a00-\u2aff"
+_HAS_POWERS = rf"[\w)\]}}|\u2016{_CARRIES}]"                                      # km, (1 + x), [Cu], {0, 1}, |x|, ‖x‖, ∇
+
+
 def _raised_sum(before: str, power: str) -> str:
     """The same as 2^{n+1}, or "" if it is no sum. After no word and no bracket, where nobody
     would type it so, its signs are marked at once."""
     high = _sum(before, _powers(power))
-    return "" if _HIGH not in high else "^{" + power + "}" if re.search(r"[\w)\]|\u2016\u2225]$", before) else high
+    return "" if _HIGH not in high else "^{" + power + "}" if re.search(rf"{_HAS_POWERS}$", before) else high
 
 
-_POWER = re.compile(r"(?<=[\w)\]|\u2016])\^(?:\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+)\}|\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+)\))")
+_POWER = re.compile(rf"(?<={_HAS_POWERS})\^(?:\{{((?:[^{{}}]|\{{(?:[^{{}}]|\{{[^{{}}]*\}})*\}})+)\}}|\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))+)\))")
 
 
 def _powers(text: str) -> str:
@@ -752,6 +757,7 @@ _FUNCTION = re.compile(r"(?:arc)?(?:sin|cos|tan)h?|log|ln|exp|lim|max|min|sqrt")
 _WORDY = re.compile(rf"(?!(?i:{_NAMES}|sqrt)\b)[^\W\d_]{{2,}}[.,;:]?")      # no part of a formula as it is typed
 _APART = "\ufdd1"                                                              # between a page's title and its descriptions: they are no one sentence
 _TO_A_NAME, _FROM_A_NAME = "\ufdd2", "\ufdd3"                                   # 2|log|n, in a formula alone: see _typed
+_IN_WORDS = re.compile(rf"(?:(?<!\S)(?:{_WORDY.pattern})\s+){{2}}(?:{_WORDY.pattern})(?!\S)")
 _FORMULA_SIGN = "\ufdd8"                                                       # in place of a formula that cannot be read: no quotation has it
 
 
@@ -887,6 +893,28 @@ def _over_a_formula(text: str, quote: str) -> bool:
                 if said > 7 and not _inside(right, len(quote) - begins) and not any(_WORDY.fullmatch(word) for word in gaps.split()):
                     return True
                 break
+    return False
+
+
+def _about_formulas(words: tuple[str, ...], page: str) -> bool:
+    """Has the page these words, whole, and something short in the place of each formula that stood between them?
+    Three words in a row are no formula."""
+    most = max(range(len(words)), key=lambda k: len(words[k]))
+    for begins in itertools.islice(_places(page, words[most]), 200):
+        ends, gaps = begins + len(words[most]), []
+        for part in words[most + 1:]:
+            gaps.append((ends, at := page.find(part, ends, ends + 200 + len(part))))
+            ends = at + len(part)
+            if at < 0:
+                break
+        for part in words[:most][::-1]:
+            at = page.rfind(part, max(0, begins - 200 - len(part)), begins)
+            gaps.append((at + len(part), begins if at >= 0 else -1))
+            begins = at
+            if at < 0:
+                break
+        if all(i <= j and not _IN_WORDS.search(page[i:j]) for i, j in gaps) and not (words[0] and _inside(page, begins) or words[-1] and _inside(page, ends)):
+            return True
     return False
 
 
@@ -1482,11 +1510,11 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
                   lambda k: f" {k[1] or k[2]} " if k[1] or k[2] else k[3] or k[4], text)      # x -5 is x - 5, and y = - 5 is y = -5
     text = re.sub(r"\\[,;: ]|~", "\t", text)
     if bare:                                                                   # 10^6 k is not 10^6k
-        text = re.sub(r"((?<![^\W\d_])[\^_](?:\{[^{}]*\}|[-+]?\w+)) ", "\\1\t", text)
+        text = re.sub(r"((?<=\d)(?<![\^_]\d)[\^_](?:\{[^{}]*\}|[-+]?\w+)) ", "\\1\t", text)
         text = re.sub(r"(?<=[\w)\]}'!]) (?=[^\W\d]|[(\[^])", "", re.sub(r",(?=[^\W\d_])", ",\t", text))
     text = re.sub(rf"[ \t]*({_OPERATOR})[ \t]*", r"\1", text)
     if not tight:                                                              # n = +5, 10^{±1}, Ca^{2+}, H^+ + Cl^-; no space about a minus says anything
-        text = re.sub(rf"(?<!^)(?<![(\[{{^,])(?<!(?<!\^){_OPERATOR}){_OPERATOR}(?!\}})|^(?![+\u00b1\u2213]){_OPERATOR}", r" \g<0> ", text)
+        text = re.sub(rf"(?:(?<!^)(?<![(\[{{^,])(?<!(?<!\^){_OPERATOR}){_OPERATOR}(?!\}})|^(?![+\u00b1\u2213]){_OPERATOR})(?:[_^](?:\{{[^{{}}]*\}}|[\w*+]))*", r" \g<0> ", text)      # a \to^* b
     text = re.sub(r"_([^\W_]|[\u2299\u221e])", r"_{\1}", text.replace("{,}", ",").replace("\\|", "\u2016").replace("\t", " "))      # CO$_2$
     return text if after.isdigit() else re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
 
@@ -1496,7 +1524,7 @@ _MARKDOWN = [(re.compile(p), r) for p, r in (
     (r"`([^`]{1,1000})`", r"\1"),
     (r"\[((?:[^\[\]]|\[[^\[\]]{1,60}\]){1,1000})\]\((?:[^()\s]|\([^()\s]{0,99}\)){1,500}(?: \"[^\"]{0,200}\")?\)", r"\1"),
     (r"(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,200}?)(?<![\s(\[])\$(?!\^|_[^\W_]|_[{\\])|\\\((.{1,200}?)\\\)", _tex),      # not "$50 for CO$" in "$50 for CO$_2$", nor "$5 ("
-    (rf"(?:(?<=[^\W\d_]|[)\]'|\u2016\u00b0{_ENDED}])|(?<=\^\d)(?=_\{{(?:\(|[^\W\d])))_\{{([-+\u2212\u00b1]?\w+(?:[.,] ?\w+)*|\d+[/\u2013-]\d+|\(\w+\)|[\u2299\u221e*+\u2212-])\}}", _SUNK + r"\1" + _ENDED),      # PM_{2.5}, x^2_{max}, t_{1/2}
+    (rf"(?:(?<=[^\W\d_]|[)\]'|\u2016\u00b0{_ENDED}{_CARRIES}])|(?<=\^\d)(?=_\{{(?:\(|[^\W\d])))_\{{([-+\u2212\u00b1]?\w+(?:[.,] ?\w+)*|\d+[/\u2013-]\d+|\(\w+\)|[\u2299\u221e*+\u2212-])\}}", _SUNK + r"\1" + _ENDED),      # PM_{2.5}, x^2_{max}, t_{1/2}
     (r"(?<=\d)_\{(\w+)\}", r"_\1" + _ENDED),
     (r"(?<![\w*\\])(\*{1,3})(?=[^\s*])(.{1,1000}?)(?<=[^\s*\\])\1(?![\w*])", r"\2"),
     (r"(?<![\w\\])(_{1,3})(?=[^\s_{])(.{1,1000}?)(?<=[^\s_\\])\1(?!\w)", r"\2"),
@@ -1622,9 +1650,9 @@ def _around(page: str, cut: re.Pattern, i: int, j: int, margin: int = 60) -> str
     return _plain(page[max(0, a - margin):b + margin]).strip()
 
 
-# What is said of a quotation that is not simply there. The first two verify it, the next seven
+# What is said of a quotation that is not simply there. The first two verify it, the next eight
 # abstain, the last two accuse.
-_FOUND, _DOUBTS = ("as set", "notes", "marks"), ("unclear", "raised", "level", "joined", "tied", "formula", "stop")
+_FOUND, _DOUBTS = ("as set", "notes", "marks"), ("unclear", "raised", "level", "joined", "tied", "formula", "tex", "stop")
 _SAID = {
     "notes": "found once the page's note marks are left out, as the quotation leaves them out",
     "marks": "found once what looks like a note mark is left out, as the quotation leaves it out; "
@@ -1641,6 +1669,8 @@ _SAID = {
             "(5%, $5, -5) stands right beside them, and the quotation leaves it out or reads it another way",
     "formula": "the words are on the page, but where the quotation has a part of its own the page has a formula "
                "that holds more than powers and indices, and this program cannot read it",
+    "tex": "the words are on the page, but the quotation has a formula typed in more TeX than this program reads, "
+           "so that formula was not compared with what the page has there",
     "stop": "the words are on the page, but not the stop or the comma at their end: it is the writer's own, "
             "and the page's sentence may go on there",
     "figure": "the words are on the page, but a number is not the same there: a raised figure "
@@ -1915,6 +1945,23 @@ def _at_another_height(said: str, page: Callable[[], list[list[tuple[str, str]]]
     return bool(told)
 
 
+_IN_TEX = re.compile(r"\$\$[^$]{1,1000}\$\$|(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,1000}?)(?<![\s(\[])\$|\\\((.{1,1000}?)\\\)", re.S)
+_NOT_READ = re.compile(r"[\\{}]|\$\$")                                        # what is left of a formula that _tex and the fold have not taken in
+
+
+def _words_about(text: str) -> list[tuple[str, ...]]:
+    """A quotation's words between those of its formulas that are typed in more TeX than is read here, x_{n_1} or \\sqrt{2} or {\\cal H}:
+    folded, in each way of typing its other formulas. None if there is no such formula, or hardly a word."""
+    parts, at = [], 0
+    for m in _IN_TEX.finditer(text):
+        base = re.search(r"[^\s$]*$", text[max(0, m.start() - 24):m.start()])[0]      # PM$_{2.5}$
+        if (m[0][:2] == "$$" or _tex(m, False, False) != m[0]) and _NOT_READ.search(quoted(unmarked(base + re.sub(r"\\[{}]", "\u27e7", m[0])))):      # not "$5 {net} to $10"; and the braces of a set, \{0, 1\}, are signs like any other
+            parts.append(text[at:m.start()])
+            at = m.end()
+    ways = [tuple(_plain(quoted(unmarked(part, tight, bare))) for part in (*parts, text[at:])) for tight in (False, True) for bare in (False, True)] if parts else []
+    return [way for way in dict.fromkeys(ways) if len(re.findall(r"\w", "".join(way))) > 7]
+
+
 _OWN = re.compile(r"(?<=[^\W\d_])\^(\(\w+\))")                                  # x^(i): to group one letter nobody needs a bracket
 _SCRIPT = r"(?:\{(?:[^{}]|\{[^{}]*\})*\}|\\[^\W\d_]+(?:\{[^{}]*\})?|[^\W_])"
 _LISTED = re.compile("(?:[\u207a\u207b]|(?<![{0}]))[{0}]+(?:[-,.:\u00b7\u2010-\u2013\u2212][{0}]+)+".format("\u00b2\u00b3\u00b9\u2070\u2074-\u2079"))
@@ -1946,7 +1993,8 @@ def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str |
     its spaces and without, and with x^2_i as x_i^2; then with the brackets of a power, x^(i), as the page's own; and last
     with each tag as text, x<sup>2</sup>, for a page that shows how HTML is written. What people type with raised and lowered
     characters is read as they mean it, 10\u207b6 as 10^-6; but where the very same characters stand on the page, as the page is.
-    "level": it is found, and says that something is raised, x^2, which the page has lowered, or sets on the line after a dash."""
+    "level": it is found, and says that something is raised, x^2, which the page has lowered, or sets on the line after a dash.
+    "tex": its words are there, about something short where it has a formula typed in more TeX than is read here."""
     found, said = find_quote(quoted(text), raw, made), text
     listed = plain = _BY_ITS_NAME.sub(lambda m: sign if (sign := _unescape(m[0])) > "\x7f" else m[0], _UNSEEN.sub("", text))      # no &lt;, for a tag would begin there
     if found[0] not in _FOUND and _LISTED.search(plain):                        # 5¹,² is typed so for want of a raised comma
@@ -1978,6 +2026,11 @@ def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str |
         shown = _unescape(_ANY_TAG.sub("", raw)), "".join(words for _, words in made[1, 0, -1])     # the page's source, or its text: a tag may stand beside the sign
         if (any(edge in "".join(page.split()) for page in shown) or squash(quoted(form)) in squash(found[1])) and find_quote(quoted(_AT_A_SIGN.sub("", form)), raw, made)[0] == "tied":
             return "tied", found[1], None
+    if found[0] is None and (ways := _words_about(plain)):
+        for without in ((), ("note",), ("note", "mark"), ("note", "mark", "unclear")):
+            page = _plain(reading(made[1, 0, -1][1:], *without, quote=quoted(forms[0])))
+            if any(_about_formulas(words, page) for words in ways):
+                return "tex", found[1], None
     return found
 
 
