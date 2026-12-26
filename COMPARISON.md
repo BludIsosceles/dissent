@@ -180,12 +180,13 @@ quotation pass.
   out the `\3\`, and "greater than 10" passes.
 - **A figure raised by its style alone,** without `<sup>`, is known in a `<span>`, a `<font>`, a `<b>`, an `<i>` or
   the like that holds 60 characters at most, if the page says it in one of four ways: a `style` with
-  `vertical-align: super`; one with `position: relative` and a `top` that lifts it by 1.5pt or more, as in company
-  filings; the class `sup`, or one that is `super` or `superscript` or ends so (`oj-super`, in the law of the EU);
-  and a rule for its class in the page's own `<style>`, as in a published Google document. Raised any other way
-  (`vertical-align: top` or `0.4em`, a style sheet in a file of its own, a class of another name) it is read flat: a
-  note mark becomes part of the text, and a power is still 106. A figure lowered by its place, or by a class that is
-  only `sub`, is read flat too: log₁₀5 is log105 there.
+  `vertical-align: super`; one with `position: relative` and a `top` that lifts it by 2pt or 3px or more, as in
+  company filings; the class `sup`, or one that is `super` or `superscript` or ends so (`oj-super`, in the law of the
+  EU); and a rule for its class in the page's own `<style>`, as in a published Google document. Raised any other way
+  (`vertical-align: top` or `0.4em`, a style sheet in a file of its own, a class of another name, a class whose rule
+  holds for some widths of the window alone or inside another element alone) it is read flat: a note mark becomes part
+  of the text, and a power is still 106. A figure lowered by its place, or by a class that is only `sub`, is read flat
+  too: log₁₀5 is log105 there.
 - **A note's link that nothing raises** is known by its number of one to three digits, right against the text:
   `15<a href="#fn1">1</a>`. After a sign that a figure can belong to it is text (`C#<a href="#fn1">1</a>`,
   `»so«<a href="#fn1">1</a>`): "C#" is accused there, and passes where the link stands in a `<sup>`.

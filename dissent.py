@@ -255,7 +255,8 @@ _NO_TEXT = re.compile("[\0\ufdd0-\ufdef\ufffe\uffff]")
 _HIGH, _SIGNS = "\ufdd0", r"-+\u00b1\u2213=<>\u2264\u2265\u2248\u2260~\u00b7/*"
 _TERMS = re.compile(rf"(?<=[\w)])({_HIGH}*)(?: ?([{_SIGNS}\u2010-\u2013\u2212\u00d7]) ?| [xX] |( )(?={_FACTOR}(?!\w))(?![^()]{{0,80}}\)))(?=[\w(])")
 _AFTER_A_FACTOR = re.compile(rf"(?:(?<![^\W_]){_FACTOR}|\))$")
-_AT_A_SEAM = re.compile(rf"(?!\*)[{_SIGNS}\u00d7(]\v|\v(?!\*)[{_SIGNS}\u00d7)]|\v(?:{_NAMES})|(?:{_NAMES})\v")      # 2<sup>n</sup><sup>+k</sup> is one power; a star is a mark
+_AT_A_SEAM = re.compile(rf"(?!\*)[{_SIGNS}\u00d7(]\v|\v(?!\*)[{_SIGNS}\u00d7)]|\v(?:{_NAMES})|(?:{_NAMES})\v|(?<= )\*\v|\v\*(?= )|\v\(+(?=[^()]*[i-zA-Z\u0391-\u03c9])[^()]*[-+/]")      # 2<sup>n</sup><sup>+k</sup> is one power, and <sup>n</sup><sup>(k+1)</sup>; a star with no space is a mark
+_AT_A_SPACE = re.compile(rf"[^\W_]\v(?![A-Ha-ivx](?!\w))\d*(?:[^\W\d_]|{_NAMES})\d*(?!\w)")      # 2<sup>n </sup><sup>k</sup>; but an a, an i or a 2 may be a note
 _A_LIST = re.compile("[\\d\\s()\u00b7-]+")                                         # 7-9, in pieces, may be notes
 _SEAM = re.compile(r"[^\W\d_](?:\v[-+/]|[-+/]\v)|\d\v[-+/]\d*[^\W\d_]")          # rank<sup>n</sup><sup>/2</sup>, rank<sup>n/</sup><sup>2</sup>, (1 + r)<sup>1</sup><sup>-n</sup>; not 2+ and 1,a
 _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 10, x, 2e or (1 + r); not Trp53, Dnmt3a, Lep or nations
@@ -267,7 +268,7 @@ _POINTS = ".,:\u00b7"                                                           
 _A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
 _NUMERAL = rf"(?:(?:(?:[^\W\d_]{{1,3}})?[{_MONEY}]|[~\u2248%][^\S\v]?[{_MONEY}]?)?\.?\d|[\u221a-\u221c\u221e])"      # what a hyphen before it makes negative: 5, $5, US$5, ~5, √2, ∞
 _OWN = r"(?:[(\[{|\u2016\u27e8\u2202\u2207\u222b]|\$(?=[^\W\d_]))"               # and what a minus sign may, beside a letter: −(x + 1), −|x|, −$x$ in TeX
-_QUANTITY = rf"(?:[^\W\d_](?![^\W\d_])|[\u0391-\u03c9](?=[a-zA-Z])|{_OWN})"        # x, x2 or ΔG: no word, which a hyphen may stand before
+_QUANTITY = rf"(?:(?:[^\W\d_]|{_NAMES})(?![^\W\d_])|[\u0391-\u03c9](?=[a-zA-Z])|{_OWN})"        # x, x2 or ΔG: no word, which a hyphen may stand before
 _TIE = re.compile(rf"(?<=[\d%\u2030\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+?|[\u2010-\u2015\u2212])[^\S\v]*([-\u2010\u2012\u2013\u2212]?)(?=[{_MONEY}]?\.?\d)|"      # 5–10, and in 10 – −5 the 5's own minus sign
                   rf"(?:(?<=[\d%\u2030\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
                   rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
@@ -426,12 +427,11 @@ def _whose(m: re.Match) -> str:
     return "\u2061" if after or sign in "\u2014\u2015" else "\u2063" if before else "\u00ad"      # 2024 -5%; but 5-10, and 2024- 5%
 
 
-# Where a long text is cut to be folded in stretches: between two words, with no figure right before them. Across such a
-# space _stretch looks only for the end of a power in brackets, 2^(the number of), and for 37 o C.
+# Where a long text is cut to be folded in stretches: between two words of two letters and more, so not in P n a 2_1 or in 37 o C. Across such a space
+# _stretch looks only for the end of a power in brackets, 2^(the number of).
 _LONG = 2000                                                                   # the least length of a stretch
-_FIGURE = rf"\d{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}"
-_LETTER = rf"[^\W_{_FIGURE}{_UP}\u037a\ufc5e-\ufc63\ufe70-\ufe7f]"                      # and none that folds to a space and a mark
-_A_CUT = re.compile(rf"(?<=[^{_FIGURE}]{{9}}{_LETTER})\s(?={_LETTER})")
+_LETTER = r"[^\W\d_\u037a\ufc5e-\ufc63\ufe70-\ufe7f]"                           # and none that folds to a space and a mark
+_A_CUT = re.compile(rf"(?<={_LETTER}{_LETTER})\s(?={_LETTER}{_LETTER})")
 _OPENS, _CLOSED = re.compile(r"\^[({]"), re.compile(r"\([^(){}]*\)|\{[^(){}]*\}")
 
 
@@ -572,6 +572,9 @@ _TAG = re.compile(r"<(/?)([a-zA-Z][^\s/>]*)|<[/!?]")
 _TAG_END = re.compile(r"""=\s*"[^"]*"|=\s*'[^']*'|>""")       # a ">" inside a quoted attribute ends nothing
 _ITS_TAGS = re.compile(r"""(?s)<!--.*?(?:-->|$)|<(/?\w*)[^<>=]*(?:=\s*(?:"[^"]*"|'[^']*'|(?!\s|"[^"]*"|'[^']*'))[^<>=]*)*>""")      # a value in quotes is one if it can be: with two ways to read each, a tag that never closes would take for ever
 _ATTR = re.compile(r"""(?<![\w:-])([a-zA-Z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
+_NO_CSS = re.compile(r"""(?s)/\*.*?(?:\*/|$)|"[^"\n]*"|'[^'\n]*'""")              # a style sheet's comments, and its strings: a "}" in one ends no rule
+_FOR_SCREENS = re.compile("(?i)@media (?:[^()]*, ?)?(?:only )?(?:screen|all)(?: ?,.*)?")
+_FOR_PAPER = re.compile("(?i)@media (?:only )?(?:print|speech)(?: [^,]*)?")
 _LINK_ENDS = re.compile(r"(?i)(?:\s*</(?:span|small|font|b|i|em|strong)\s*>)*\s*</a\b")
 _AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a]")      # what a note is set right against
 _LINKED = re.compile(r"[^\S\v]*(\d{1,3})[^\S\v]*")                                  # a link of a number alone
@@ -627,7 +630,8 @@ _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|ya
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
 _COUNTED = re.compile(rf"(?:(?<![\w.,'\u2019{_MONEY}])(?<![^\W\d_][-\u2010-\u2012])[.,]?\d[\d.,'\u2019]*|/)(?: ?\v)? ?$")      # a number by itself, and no $5.5, CD4 or COVID-19; or a slash
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
-_NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_LETTER}['\"\u2019]?{_LETTER})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
+_PLAIN = rf"[^\W\d_{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}{_UP}]"
+_NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_PLAIN}['\"\u2019]?{_PLAIN})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
 _ISOTOPE = re.compile(rf"(?!{_A_WORD_TOO.pattern}){_ELEMENT.pattern}")
 _CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
@@ -704,7 +708,7 @@ def _whole(text: str, quote: str, ties: bool = True, signed: bool = True) -> int
 
 def _same_signs(text: str, at: int, quote: str, signs: list[int]) -> bool:
     """Is each minus sign, of a number or a letter, in the one no mere dash in the other? Of the hyphen in "growth-5%" nobody can say, nor of the one in "a -word"."""
-    return not any(two & _A_MINUS and two & _NO_MINUS or "\u2014" in two and two & {"-", "\u2012"} and re.match(_QUANTITY, quote[k + 1:k + 4]) for k in signs for two in ({text[at + k], quote[k]},))
+    return not any(two & _A_MINUS and two & _NO_MINUS or "\u2014" in two and two & {"-", "\u2012"} and re.match(_QUANTITY, quote[k + 1:k + 9]) for k in signs for two in ({text[at + k], quote[k]},))
 
 
 def _parted(text: str) -> str:
@@ -846,7 +850,7 @@ def _a_word(text: str) -> bool:
     return len(text) > 1 and text.isalpha()
 
 
-_A_PLUS_UNSEEN = re.compile(r"<(?<=\d<)[^<>]*>\+</[^<>]*>(?=(?:<[^<>]*>)*\d+(?:<[^<>]*>)*(?:[/\u2044]|&(?:frasl|#8260|#x2044);))")
+_A_PLUS_UNSEEN = re.compile(r"<(?<=\d<)(?=[^<>]*(?i:\bsr-only|visually-?hidden|screen-?reader|display\s*:\s*none))[^<>]*>\+</[^<>]*>(?=(?:<[^<>]*>)*\d+(?:<[^<>]*>)*(?:[/\u2044]|&(?:frasl|#8260|#x2044);))")
 
 
 def _typed(raw: str) -> Iterator[str]:
@@ -899,39 +903,71 @@ def _named_note(a: dict[str, str]) -> bool:
     return any(_NOTE.search(a.get(k, "")) for k in ("class", "id", "role"))
 
 
-def _height(style: str) -> str | None:
-    """Where a style sets a figure: "sup", "sub", "" for the line, or None where it does not say."""
-    said = re.search(r"(?i)\bvertical-align\s*:\s*(sup|sub)", style)
-    if said:
-        return said[1].lower()
-    moved = re.search(r"(?i)(?:^|;)\s*top\s*:\s*-(\d{1,4}(?:\.\d{0,30})?|\.\d{1,30})\s*(p[tx]|r?em|ex)", style)
-    if moved and float(moved[1]) >= (1.5 if moved[2][0] in "pP" else 0.15) and re.search(r"(?i)\bposition\s*:\s*relative", style):
-        return "sup"                                                           # position:relative;top:-3.5pt;vertical-align:baseline, in filings to the SEC
-    return "" if re.search(r"(?i)\bvertical-align\s*:\s*baseline", style) else None
+# What a style sheet says of a class: how much the rule counts, its tag, its other classes, and its words, or None where only the drawn page shows whether it counts.
+_Rule = tuple[tuple[int, bool, int], str, list[str], dict[str, str] | None]
 
 
-def _sheet(css: str) -> dict[str, str]:
-    """The classes that a page's own style sheet raises or lowers: .c7{vertical-align:super}, as a published Google document has it."""
-    found = {}
-    for rule in css.split("}"):
-        names, _, style = rule.rpartition("{")
-        height = _height(style)
-        if height:
-            for name in re.split(r"[{;]|\*/", names)[-1].split(","):
-                alone = re.fullmatch(r"\s*(?:span|font)?\.([\w-]+)\s*", name)
+def _declared(style: str) -> dict[str, str]:
+    """What a style says of where a figure stands. Said twice, the last word counts, unless the first is !important."""
+    said: dict[str, str] = {}
+    for part in _NO_CSS.sub(" ", style).lower().split(";"):
+        name, _, value = part.partition(":")
+        name, value = name.strip(), "".join(value.split())
+        if name in ("vertical-align", "position", "top") and value.endswith("!important") >= said.get(name, "").endswith("!important"):
+            said[name] = value
+    return said
+
+
+def _height(said: dict[str, str]) -> str | None:
+    """Where this sets a figure: "sup", "sub", "" for the line, or None where it does not say. A browser draws super 0.4 of the letters' size higher
+    and sub 0.26 lower. position:relative;top:-3.5pt lifts it too, in filings to the SEC, and may take either back; but 2px set an icon right, and are no height."""
+    align = said.get("vertical-align", "").partition("!")[0]
+    up = {"super": 0.4, "sub": -0.26}.get(align, 0.0)
+    moved = re.match(r"(-?(?:\d{1,4}(?:\.\d{0,30})?|\.\d{1,30}))(p[tx]|r?em|ex)", said.get("top", "")) if said.get("position", "").startswith("relative") else None
+    if moved:
+        up -= float(moved[1]) * {"px": 1 / 16, "pt": 1 / 12, "ex": 1 / 2}.get(moved[2], 1)
+    return "sup" if up >= 0.149 else "sub" if align == "sub" and up <= -0.149 else "" if align in ("super", "sub", "baseline") else None
+
+
+def _sheet(css: str, media: str) -> list[tuple[str, _Rule]]:
+    """What a page's own style sheet says of where its classes stand, each rule under its first class: .c7{vertical-align:super}, as a published Google
+    document has it. A rule for paper is passed over; one for some widths of the window, or for what stands inside something else, may count or not."""
+    css, at, found = _NO_CSS.sub(" ", css), 0, []
+    counts = lambda names: 2 if _FOR_SCREENS.fullmatch(names) else 0 if _FOR_PAPER.fullmatch(names) else 1
+    around = [("", counts("@media " + (" ".join(media.split()) or "all")))]
+    for m in re.finditer("[{}]", css):
+        if m[0] == "}" and len(around) == 1:                                   # one too many, and a part of the next rule's name
+            continue
+        body, at = css[at:m.start()], m.end()
+        if m[0] == "{":
+            names = " ".join(body.rpartition(";")[2].split())
+            around.append((names, min(around[-1][1], counts(names))))
+        else:
+            names, within, style = around.pop()[0], around[-1][1], _declared(body)
+            for name in names.split(",") if within and style else ():
+                alone = re.fullmatch(r" ?(\w*)\.([\w.-]+) ?", name) if within > 1 else None
                 if alone:
-                    found[alone[1]] = height
+                    first, *others = alone[2].split(".")                       # b.c7, and .c7.c8 for what has both
+                    found.append((first, ((len(others), bool(alone[1]), at), alone[1].lower(), others, style)))
+                else:
+                    found += [(first, ((0, False, at), "", [], None)) for first in re.findall(r"\.([\w-]+)", re.split("[ >+~]", name.strip())[-1])]
     return found
 
 
-def _by_style(attrs: str, sheet: dict[str, str]) -> str:
+def _by_style(tag: str, attrs: str, rules: dict[str, list[_Rule]], raising: set[str]) -> str:
     """Is an element raised or lowered by its own style, its class, or the page's style sheet? "sup", "sub" or ""."""
-    if "&" not in attrs and not sheet and not re.search("(?i)su[pb]|top", attrs):
+    if "&" not in attrs and not raising and not re.search("(?i)su[pb]|top", attrs):
         return ""
     a = _attrs(attrs)
-    height, names = _height(a.get("style", "")), a.get("class", "")
-    if height is None:
-        height = next((sheet[name] for name in names.split() if name in sheet), None)
+    names, said = a.get("class", ""), _declared(a.get("style", ""))
+    own = set(names.split())
+    if said or not raising.isdisjoint(own):                                    # of its rules the one that asks for more counts more, then the last; and its own style more than any
+        found = sorted((rule for name in own for rule in rules.get(name, ()) if rule[1] in ("", tag) and own.issuperset(rule[2])), key=lambda rule: rule[0])
+        styles = [rule[3] for rule in found]
+        if None in styles:
+            styles.clear()
+        said = {k: v for loud in (False, True) for style in (*styles, said) for k, v in style.items() if v.endswith("!important") == loud}
+    height = _height(said)
     named = height is None and _BY_NAME.search(names)
     return ("sub" if named[0].lower().endswith(("sub", "subscript")) else "sup") if named else height or ""
 
@@ -1093,7 +1129,9 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     high: list[str] = []                       # the raised or lowered piece being read
     inner: list[tuple[str, int]] = []          # what is open in that, and where it begins: 10<sup>10<sup>100</sup></sup>
     spans: dict[str, list[str]] = {}           # of each open <span>, <font>, <b>: is it raised by its style?
-    sheet: dict[str, str] = {}                 # the classes that the page's own style sheet raises or lowers
+    rules: dict[str, list[_Rule]] = {}         # what the page's own style sheets say of its classes
+    raising: set[str] = set()                  # and which of them they raise or lower
+    inert = 0                                  # inside a <template>, whose style sheet no page has
     left, at = "", 0                           # the last characters in `out`; where the scan is
     level, depth, note, linked, wrapped, bare = "", 0, False, False, False, False
     link = False                               # inside a link to a place on a page, and nothing in it yet
@@ -1191,7 +1229,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             charge = re.fullmatch(r"\d*[-+]", so_far) and (len(flat) < 2 or _raised(before, flat) != "part") and (out[begins - 1][0] or not number_alone and not re.search(r"(?<![^\W_])[a-z]$", near))      # SO4<sup>2-</sup><sup>a</sup>: that a is a note
             sums = re.search(r"\d", whole) and _SEAM.search(f"{so_far}\v{flat}") or (      # 2<i><sup>n</sup></i><sup>+1</sup>
                 before[-1:].isdigit() and (so_far[-1:].isdigit() and re.match("[-\u00b7]\\d", flat) or not charge and re.search(r"\d-$", out[-1][1])))      # 2<sup>2</sup><sup>-1</sup>, 2<sup>2-</sup><sup>1</sup>
-            seam = _AT_A_SEAM.search(f"{so_far}\v{flat}")
+            seam = _AT_A_SEAM.search(f"{so_far}\v{flat}") or gap and not raw[at:at + 1].isalpha() and _AT_A_SPACE.search(f"{so_far}\v{flat}")      # nor the t of <sup>t</sup>BuOH
             split = (seam and not charge and (so_far[0] == "(" or out[begins][0] in ("part", "unclear")) and not _A_LIST.fullmatch(told)      # 2<sup>n </sup><sup>+ k</sup>; but notes a to c are none
                      and _raised_sum(near, told))
             if power or split or not flow and (number or mark or sums):
@@ -1239,10 +1277,12 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if tag not in ("", "wbr"):
             tagged = 1 if opens and (tagged < 2 or tag == "small" or "frac" in attrs) else 2
         up = tag if tag in ("sup", "sub") else ""
+        if tag == "template":
+            inert = max(0, inert + (1 if opens else -1))
         if tag in _SET_BY_STYLE:
             own = spans.setdefault(tag, [])
             if opens:
-                height = _by_style(attrs, sheet)
+                height = _by_style(tag, attrs, rules, raising)
                 own.append(height if height and _is_piece(raw, at, tag) else "")
             up = own[-1] if own else ""
             if not opens:
@@ -1252,8 +1292,13 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             if closing:
                 if tag == "title":
                     metas.append(_marked(_pieces(raw[at:closing.start()])))      # The <i>E. coli</i> genome
-                elif tag == "style":
-                    sheet.update(_sheet(raw[at:closing.start()]))
+                elif tag == "style" and not inert:
+                    for name, ((others, with_tag, place), *what, style) in _sheet(raw[at:closing.start()], _attrs(attrs).get("media", "")):
+                        said = rules.setdefault(name, [])
+                        said.append(((others, with_tag, at + place), *what, style))
+                        del said[:-99]                                         # no page has more; and each element of the class asks them all
+                        if style and (style.get("vertical-align", "")[:2] == "su" or style.get("top", "")[:1] == "-"):
+                            raising.add(name)
                 at = closing.end()
             elif opens:
                 endless.add(tag)               # what follows it is read as text
@@ -1352,9 +1397,9 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if text and not text.isspace():
             prior = out[i][0]
     begins = 0
-    for i, (kind, text) in enumerate(out):                                     # 5<sup>1</sup>.25 and 5<sup>1</sup>,<sup>2</sup>.25 are 5.25, or two numbers
-        if kind not in ("note", "mark"):
-            if 0 < begins < i and re.match(rf"[{_POINTS}/]\d", text) and out[begins - 1][1][-1:].isdigit():
+    for i, (kind, text) in enumerate(out):                                     # 5<sup>1</sup>.25 and 5 <sup>1</sup> <sup>2</sup> ,250 are 5.25 and 5,250, or two numbers each
+        if kind not in ("note", "mark") and text != " ":
+            if 0 < begins < i and re.match(rf" ?[{_POINTS}/]\d", text) and re.search(r"\d ?$", out[begins - 1][1][-2:]):
                 out[begins:i] = [("unclear", mark) for _, mark in out[begins:i]]
             begins = i + 1
     return [("", f" {_APART} ".join(metas) + " ")] + out
@@ -1423,7 +1468,7 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
         return m[0]
     if not re.search(r"\\(?![-+=~./])|[\^_]", text) and (after.isdigit() or m[1] and (
             before.isdigit() and text[-1].isdigit() or after.isalpha() and re.fullmatch(r"\d[\d.,]*[/:+]", text)
-            or re.match(rf"\d.*\s(?:(?!(?:{_NAMES})\s)[^\W\d_]{{4,}}\s.|[mbtr]{{1,2}}illion$|(?:and|or|to|up|for|per|in|at|of|by|off|on|vs|is|was|but|as|the)\s[\w$])", text))):      # but $5 mg / kg$, $1 if x > 0$
+            or re.match(rf"\d.*\s(?:(?!(?:{_NAMES})\s)[^\W\d_]{{4,}}\s.|(?i:[mbtr]{{1,2}}illions?$|(?:and|or|to|up|for|per|in|at|of|by|off|on|vs|is|was|but|as|the)\s[\w$]))", text))):      # but $5 mg / kg$, $1 if x > 0$
         return m[0]
     text = re.sub(r"_([*+\u2212-])", r"_{\1}", re.sub(r" ?\^\{?\\circ\}?|\\degree", "\u00b0", text))      # x_+
     # HTML took its names from TeX: \times, \leq, \mu. The space after \mu in "\mu g" is not shown.
