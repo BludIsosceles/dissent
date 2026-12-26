@@ -254,6 +254,8 @@ quotation pass.
   a comma that belongs to the writer's own sentence ("effective in most patients." on a page that goes on with a
   comma) are accused, as they always were. And a quotation of dots, dashes or brackets alone says nothing: it is
   never found.
+- **Bold or italics for a part of a word** are not taken away: "`**5**M` men" is accused on "5M men", and so is
+  "`un*able*` to go" on "unable to go".
 - **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do "pre" on
   "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on "Node.js". A note's
   figure that a space parts from a number is copied with it, and may look like its thousands: "1 250 patients"

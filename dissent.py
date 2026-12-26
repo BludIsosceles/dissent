@@ -623,7 +623,7 @@ _ELEMENT = re.compile(r"(?:A[cglmrstu]|B[aehikr]?|C[adeflmnorsu]?|D[bsy]?|E[rsu]
 _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|yard|mile|volt|amp(?:ere)?|"
                       r"alpha|beta|gamma|delta|epsilon|theta|kappa|lambda|sigma|omega|sinh|cosh|tanh)(?:e?s)?$")
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
-_COUNTED = re.compile(rf"(?:(?<![\w.,'\u2019{_MONEY}])(?<![^\W\d_][-\u2010-\u2012])[.,]?\d[\d.,'\u2019]*|/)\s?$")      # a number by itself, and no $5.5, CD4 or COVID-19; or a slash
+_COUNTED = re.compile(rf"(?:(?<![\w.,'\u2019{_MONEY}])(?<![^\W\d_][-\u2010-\u2012])[.,]?\d[\d.,'\u2019]*|/)(?: ?\v)? ?$")      # a number by itself, and no $5.5, CD4 or COVID-19; or a slash
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
 _NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_LETTER}['\"\u2019]?{_LETTER})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
@@ -1406,11 +1406,13 @@ _OPERATOR = r"[=<>+*\u00b1\u2213\u00d7\u00f7\u00b7\u2022\u2208\u2209\u220b\u2216
 def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     """A formula as TeX shows it, with a space about each of its operators, or `tight`. Between two of
     its signs it shows none, as in 2 x, and `bare` leaves out those typed there; but many write $5 mg$.
-    A tab is a space that is shown. And "$5-$10" is money, as 5$-10$ is and $5/$kg and $5 up to 10$."""
-    text, before, after = m[1] or m[2], m.string[max(0, m.start() - 1):m.start()], m.string[m.end():m.end() + 1]
-    if not re.search(r"[\\^_]", text) and (after.isdigit() or m[1] and (
+    A tab is a space that is shown. And "$5-$10" is money, as 5$-10$ is and $5/$kg and $5 up to 10$, and $5\\-$10 with the
+    backslash of Markdown."""
+    text, before = m[1] or m[2], m.string[max(0, m.start() - 1):m.start()]
+    after = re.sub(r"^\**\\?\.?", "", m.string[m.end():m.end() + 6])[:1]          # the figure of $**10** and $.10 too
+    if not re.search(r"\\(?![-+=~./])|[\^_]", text) and (after.isdigit() or m[1] and (
             before.isdigit() and text[-1].isdigit() or after.isalpha() and re.fullmatch(r"\d[\d.,]*[/:+]", text)
-            or re.match(rf"\d.* (?:(?!(?:{_NAMES}) )[^\W\d_]{{4,}} .|[mbtr]{{1,2}}illion$|(?:and|or|to|up|for|per|in|at|of|by|off|on|vs|is|was|but|as|the) [\w$])", text))):      # but $5 mg / kg$, $1 if x > 0$
+            or re.match(rf"\d.*\s(?:(?!(?:{_NAMES})\s)[^\W\d_]{{4,}}\s.|[mbtr]{{1,2}}illion$|(?:and|or|to|up|for|per|in|at|of|by|off|on|vs|is|was|but|as|the)\s[\w$])", text))):      # but $5 mg / kg$, $1 if x > 0$
         return m[0]
     text = re.sub(r"_([*+\u2212-])", r"_{\1}", re.sub(r" ?\^\{?\\circ\}?|\\degree", "\u00b0", text))      # x_+
     # HTML took its names from TeX: \times, \leq, \mu. The space after \mu in "\mu g" is not shown.
@@ -1665,6 +1667,7 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
     """find_quote for one part of the page, folded and in pieces; `again` reads it with its words parted at the tags."""
     page = _plain(tied)
     texts: list[str] = []
+    parted: list[str] = []                     # the same with a space at every tag
     for apart in (0, 1) if known else (0, 1, 2):
         if apart == 1 and not any(squash(quote) in squash(text) for text in texts):
             break                              # its letters are not there in this order, whatever the spaces
@@ -1686,8 +1689,8 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
                 for read in (text, reading(parts, *without)) if any(asked.values()) else (text,):
                     if _whole(read, quote) >= 0:
                         return "joined" if apart == 2 else how, None
-                    if not apart:
-                        texts.append(read)
+                    if apart != 1:
+                        (parted if apart else texts).append(read)
     else:
         if not known and any(in_plain(_parted(quote), _parted(text)) in ("as set", "tied") for text in texts):
             return "joined", None
@@ -1716,6 +1719,8 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
                 return "figure", _around(text, cut, i, i + len(want))
     for text in all_texts:
         for i in _places(text, quote):
+            if any(in_plain(quote, read, 1) in ("as set", "tied") for read in parted):
+                return "joined", None          # <a>Newton</a>'s law of 2019<a>5</a>: from tag to tag, though one parts its own words
             return "inside", _plain(text[max(0, i - 60):i + len(quote) + 60]).strip()
     return None, None
 
@@ -1857,6 +1862,7 @@ _SCRIPT = r"(?:\{(?:[^{}]|\{[^{}]*\})*\}|\\[^\W\d_]+(?:\{[^{}]*\})?|[^\W_])"
 _LISTED = re.compile("[\u207a\u207b]?{0}(?:[-,.:\u00b7\u2010-\u2013\u2212]{0})+".format("[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]+"))
 _TWO_SCRIPTS = re.compile(rf"(\^{_SCRIPT})(_{_SCRIPT})|(_{_SCRIPT})(\^{_SCRIPT})")      # x^2_i is x_i^2, and pages have either
 _A_MARK_TOO = re.compile("(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079][.,:])(?=\\d)")                 # km².1, of km<sup>2</sup>.<sup>1</sup>
+_BY_ITS_NAME, _ANY_TAG = re.compile(r"&#?\w{2,9};"), re.compile("<[^<>]*>")
 _AT_A_SIGN = re.compile(r"^\s*(?:[~\u223c\u301c\u00d7*]|[xX]\s)\s*|\s*(?:[~\u223c\u301c\u00d7*]|\s[xX])\s*$")      # "~ 7 mg", of 1:1 ~ 7 mg, or "x 7 mm": the two figures are folded into one there
 
 
@@ -1868,16 +1874,17 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
     characters is read as they mean it, 10\u207b6 as 10^-6; but where the very same characters stand on the page, as the page is.
     "level": it is found, and says that something is raised, x^2, which the page has lowered, or sets on the line after a dash."""
     made: dict = {}
-    found, listed, said = find_quote(quoted(text), raw, made), text, text
-    if found[0] not in _FOUND and _LISTED.search(text):                        # 5¹,² is typed so for want of a raised comma
+    found, said = find_quote(quoted(text), raw, made), text
+    listed = plain = _BY_ITS_NAME.sub(lambda m: sign if (sign := _unescape(m[0])) > "\x7f" else m[0], _UNSEEN.sub("", text))      # no &lt;, for a tag would begin there
+    if found[0] not in _FOUND and _LISTED.search(plain):                        # 5¹,² is typed so for want of a raised comma
         page = made[1, 0, -1]
         high: list[str] = []                                                   # as the page writes such lists, in one piece or in several
         for kinds in (("note", "mark"), ("note", "mark", "unclear", "part")):
             high += "".join(t.rstrip(_ENDED) if k in kinds or t.strip() in _POINTS else "|" for k, t in page).split("|")
         lists = {normalize(re.sub("[{^}]", "", t).strip(_POINTS + " ")).replace("\u00b7", "."): "^" + t.strip(_POINTS + "^ ") for t in high if t.strip()}
-        listed = _LISTED.sub(lambda m: lists.get(normalize(_compat(m[0])).replace("\u00b7", "."), m[0]), text)
-    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", text), _A_MARK_TOO.sub("^", text))) for bare in (False, True) for tight in (False, True)]
-    for other in dict.fromkeys((*forms, *(_OWN.sub(_RISEN + r"\1" + _ENDED, form) for form in forms), unmarked(text.replace("<", "&lt;")))):
+        listed = _LISTED.sub(lambda m: lists.get(normalize(_compat(m[0])).replace("\u00b7", "."), m[0]), plain)
+    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", plain), _A_MARK_TOO.sub("^", plain))) for bare in (False, True) for tight in (False, True)]
+    for other in dict.fromkeys((*forms, *(_OWN.sub(_RISEN + r"\1" + _ENDED, form) for form in forms), unmarked(_unescape(plain).replace("<", "&lt;")))):
         if other != text and found[0] not in _FOUND:
             again = find_quote(quoted(other), raw, made)
             if found[0] is None or again[0] in _FOUND or again[0] in _DOUBTS and found[0] not in _DOUBTS:
@@ -1887,14 +1894,16 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
         page = _formulas(_NO_TEXT.sub("", raw))
         return [_pieces(page, apart, True) if _ENDED in page or any(kind and len(text.strip("^_")) > 1 for kind, text in parts) else parts      # x<sup>n<sub>1</sub></sup>, x<sup>n₁</sup>
                 for apart in (0, 1) if (parts := made.get((1, apart, -1)))]
-    if found[0] not in _FOUND and _ODD.search(text) and _SPACES.sub(" ", text) in _SPACES.sub(" ", _unescape(raw)):
-        said = html.escape(text, quote=False)                                  # copied sign by sign, x\u00bd\u00b2 or 2\u207a5, it is read as the page is, and a tag in it is one that is shown
+    exact = _SPACES.sub(" ", _unescape(text))
+    if found[0] not in _FOUND and _ODD.search(exact) and any(exact in _SPACES.sub(" ", _unescape(page)) for page in (raw, _ANY_TAG.sub("", raw))):
+        said = html.escape(exact, quote=False)                                 # copied sign by sign, x\u00bd\u00b2 or 2\u207a5, it is read as the page is, and a tag in it is one that is shown
         found = find_quote(_tied(_as_text(said)), raw, made)
     if found[0] in _FOUND and _at_another_height(said, pieces):
         return "level", found[1], None
-    if found[0] is None and (at := _AT_A_SIGN.search(text)):
-        edge = "".join((text[:9] if at.start() == 0 else text[-9:]).split())
-        if (edge in "".join(_unescape(raw).split()) or squash(quoted(text)) in squash(found[1])) and find_quote(quoted(_AT_A_SIGN.sub("", text)), raw, made)[0] == "tied":
+    if found[0] is None and (at := _AT_A_SIGN.search(form := unmarked(plain))):
+        edge = "".join((form[:9] if at.start() == 0 else form[-9:]).split())
+        shown = _unescape(_ANY_TAG.sub("", raw)), "".join(words for _, words in made[1, 0, -1])     # the page's source, or its text: a tag may stand beside the sign
+        if (any(edge in "".join(page.split()) for page in shown) or squash(quoted(form)) in squash(found[1])) and find_quote(quoted(_AT_A_SIGN.sub("", form)), raw, made)[0] == "tied":
             return "tied", found[1], None
     return found
 
@@ -2587,17 +2596,17 @@ def squash(text: str) -> str:
     return re.sub(r"\s+", "", _plain(text))
 
 
-def in_plain(quote: str, page: str) -> str | None:
+def in_plain(quote: str, page: str, least: int = 20) -> str | None:
     """How a folded quotation stands in text that carries no markup: "as set", in whole
-    words, though the spaces may stand elsewhere; "tied", with a number's minus sign for a dash;
-    "inside" a longer word or number; or None."""
+    words, though the spaces may stand elsewhere if it has the letters for it; "tied", with a
+    number's minus sign for a dash; "inside" a longer word or number; or None."""
     if not re.search(r"\w", quote):
         return None
     if _whole(page, quote) >= 0 or _whole(page, quote, signed=False) >= 0:
         return "as set" if _whole(page, quote) >= 0 else "tied"
     page, quote = page.replace(_CELL, " "), quote.replace(_CELL, " ")
     text, want = squash(page), squash(quote)
-    if len(want) < 20 or want not in text:
+    if len(want) < least or want not in text:
         return "inside" if _plain(quote) in _plain(page) else None
     there, said = (re.sub(r"\s+", "", tied) for tied in (page, quote))
     signs = [m.start() for m in _SIGNED.finditer(said)]
