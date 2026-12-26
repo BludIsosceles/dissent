@@ -347,10 +347,10 @@ what it still does not see. Read that last list before you rely on it. The four 
 A page can no longer stall the check. Its time used to grow with the square of the page's length: an
 eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
 taken minutes. It now grows with the length, and every page takes longer than in v0.9. A quotation
-that is on the page takes about six times as long: a twentieth of a second on the middle one of 40 real
-pages, and four tenths on the slowest. One that is not there is looked for in more ways: a quarter of a
-second in the middle where it is cut inside a word, and two seconds on the slowest. A page of 15 MB takes
-ten to forty seconds, and a minute or two if it has formulas.
+that is on the page takes about eight times as long: less than a tenth of a second on the middle one of 40
+real pages, and half a second on the slowest. One that is not there is looked for in more ways: four tenths
+of a second in the middle where it is cut inside a word, and two and a half seconds on the slowest. A page
+of 15 MB takes up to a minute, and up to four if it has formulas.
 
 Nor can one page end the check of all the others. Up to v0.9 a character written as a number of more than
 4,300 digits did, and so did some damaged PDFs. Such a page is read now, and one that breaks the reader all

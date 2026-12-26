@@ -2745,7 +2745,7 @@ def counting(name, pick=lambda *a: True):
         return true(*a, **kw)
     setattr(D, name, ask); return asked, lambda: setattr(D, name, true)
 LONG = f"<p>{'Ordinary words of a page. ' * 20}</p>{SIX_WAYS}"; a_page = lambda text, *_: len(text) > 200
-for name, pick, asks in (("_pieces", a_page, (("words that are nowhere", 6), ("words *that are* nowhere", 6), ("words $x = 5$ that *are* $2 y$ <b>nowhere</b>", 6), ("rdinary words of a pag", 13), ("rdinary *words* of a pag", 13), ("Ordinary words of", 1), ("**Ordinary** words of", 6))),
+for name, pick, asks in (("_pieces", a_page, (("words that are nowhere", 6), ("words *that are* nowhere", 6), ("words $x = 5$ that *are* $2 y$ <b>nowhere</b>", 6), ("rdinary words of a pag", 13), ("rdinary *words* of a pag", 13), ("Ordinary words of", 1), ("**Ordinary** words of", 6), ("words that are nowhere.", 6), ("rdinary words of a pag.", 13), ("Ordinary words of.", 6))),
                          ("_set_down", a_page, (("words that are nowhere", 0), ("rdinary words of a pag", 1), ("words that $are$ nowhere", 0))), ("in_plain", lambda a, b, *_: len(b) > 200, (("words that are nowhere", 0), ("rdinary words of a pag", 2))), ("_over_a_formula", a_page, (("words that are nowhere", 6), ("rdinary words of a pag", 1)))):
     for quote, most in asks:
         asked, stop = counting(name, pick); D.find_written(quote, LONG); stop(); case(f"{name} is asked of a page {most} times for {quote!r}", len(asked) == most, len(asked))
