@@ -257,6 +257,10 @@ quotation pass.
   written flat all the same.
 - **A power with a decimal point, typed in raised characters,** 10².⁵, is found on `10<sup>2.5</sup>` and accused
   where the page sets the power in MathML. So is "10^2.5" on a page that types 10².⁵: no point is raised there.
+- **In a formula in MathML, a thin space written as a character before what is raised hides the power:** "10 6" passes
+  on TeX's `10^{\,6}` set so, as arXiv's pages write a `\,` before a number, and "10^6" is accused there. And a lowered
+  figure in a formula of its own right after a number, `1010$_2$`, is read as if it stood on the line: "10102" passes,
+  and "1010₂" is accused.
 - **A raised letter that is a link to a place on the page** is taken for a table's note, after a number too: "10"
   passes, with the line that says a mark was left out, on `10<sup><a href="#n">n</a></sup>`. A figure there, or
   anything with a minus sign, is not: see part 4.
