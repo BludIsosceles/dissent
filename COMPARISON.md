@@ -186,7 +186,8 @@ quotation pass.
   is closed before the power or the index, which is typed as a raised or lowered character: `$x$²`. And a TeX space
   that stands outside the `$` signs: `10\,$\mu$m`.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
-  formula is accused, and one that leaves a gap there passes.
+  formula is accused, and one that leaves a gap there passes. So it does where a page leaves a formula out of its own
+  description in its head, as ar5iv's do: "with speeds above km s-1" passes on one that says 800 km s⁻¹ below.
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
   out the `**` or the backticks inside it is not found there.
 - **A sign drawn by a symbol font or an image** is read as another letter, or not at all.
@@ -329,5 +330,8 @@ quotation pass.
   "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on "Node.js". A note's
   figure that a space parts from a number is copied with it, and may look like its thousands: "1 250 patients"
   passes on a footnote that begins `<sup>1</sup> 250 patients`.
+- **A quotation may stop right before a bracket,** whatever the bracket holds and wherever it stands: "f" passes on f(x),
+  "CD4" on CD4(+), "values of τ" on τ<sup>(3)</sup>, and "about 10" on 10<sup>(6)</sup> and on 10(-6), as PubMed's
+  abstracts have 10⁻⁶. With its sign in the raised brackets, 10<sup>(−6)</sup>, it is accused.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer words more
   often than that can be accused.
