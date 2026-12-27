@@ -289,6 +289,8 @@ _TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
 _LONE, _CELL = "\ufdd4", "\ufdd5"                                               # and U+FDD5 a space where a block ends between two figures
 _SUNK, _RISEN, _ENDED = "\ufdd6", "\ufdd7", "\ufdd9"                            # what follows is lowered, or raised, and ends here: for _heights alone
 _MARKS = re.compile(f"[{_SUNK}{_RISEN}{_ENDED}]")
+_POWER_ENDS, _INDEX_ENDS = "\ufddb", "\ufddc"                                   # of a formula or a raised piece: a power, or an index, ends here with a figure
+_ENDS = {_RISEN: _POWER_ENDS, _SUNK: _INDEX_ENDS}
 _BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
 _TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]|(?<=\b\w)[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
@@ -461,7 +463,7 @@ def _tied(text: str) -> str:
 
 # Names that have a figure right after a figure, and that everybody writes flat: H₂¹⁸O and Na₂⁵¹CrO₄, with an isotope after a lowered figure, and 1s²2s²2p⁶.
 _ELEMENTS = "A[cglmrstu]|B[aeikr]|C[adeflmorsu]|Dy|E[rsu]|F[emr]|G[ade]|H[efgo]|I[nr]|Kr|L[aiu]|M[gno]|N[abdeip]|Os|P[bdmortu]|R[abehnu]|S[bceimnr]|T[aceihlm]|Xe|Yb|Z[nr]"      # up to fermium; Pa and Tb are units too
-_A_NAME = re.compile(r"(?:(?<=[^\W\d_]\d)|(?<=[^\W\d_]\d\d)|(?<=[^\W\d_]\d\)\d))\^(?=(?:[1-3]H|1[01]B|1[1-4]C|1[3-5]N|1[5-8]O|1[89]F|3[1-3]P|3[2-6]S|(?:39|4[0-3])K|(?:4[89]|5[01])V|(?:8[6-9]|9[01])Y|1(?:2[3-9]|3[0-5])I|"
+_A_NAME = re.compile(r"(?:(?<=[^\W\d_]\d)|(?<=[^\W\d_]\d\d)|(?<=[^\W\d_]\d\)\d))\^(?=(?:[1-3]H|1[01]B|1[1-4]C|1[3-5]N|1[4-8]O|1[89]F|3[1-3]P|3[2-6]S|(?:39|4[0-3])K|(?:4[89]|5[01])V|(?:8[6-9]|9[01])Y|1(?:2[3-9]|3[0-5])I|"
                      rf"18\dW|23[2-8]U|[34]He|[67]Li|[79]Be|159Tb|23[13]Pa|\d\d\d?m?(?:{_ELEMENTS}))(?![a-z]))|(?<![\w.,])\d[spdf]\d{{1,2}}(?:\^ +\d[spdf]\d{{1,2}})+")
 # And the groups of crystals that have a screw axis, P2₁/c, Pna2₁ and P2₁2₁2₁, which are set with spaces too, P 21 21 21: those of the International Tables in every setting,
 # the layer groups of flat crystals among them (p42₁2), by their first letter, and without what follows a slash. They are a list, for the 4 of "P2₁ 4 crystals" is none of the name.
@@ -581,8 +583,10 @@ _NO_CSS = re.compile(r"""(?s)/\*.*?(?:\*/|$)|"[^"\n]*"|'[^'\n]*'""")            
 _FOR_SCREENS = re.compile("(?i)@media (?:[^()]*, ?)?(?:only )?(?:screen|all)(?: ?,.*)?")
 _FOR_PAPER = re.compile("(?i)@media (?:only )?(?:print|speech)(?: [^,]*)?")
 _LINK_ENDS = re.compile(r"(?i)(?:\s*</(?:span|small|font|b|i|em|strong)\s*>)*\s*</a\b")
-_AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a]")      # what a note is set right against
-_LINKED = re.compile(r"[^\S\v]*(\d{1,3})[^\S\v]*")                                  # a link of a number alone
+_AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a\ufddb\ufddc]")      # what a note is set right against
+_LINKED = re.compile(r"[^\S\v]*(\d{1,3}([,;\u2013\u2014-]?))[^\S\v]*")               # a link of a number, and of a comma or a dash after it
+_LINKED_LIST = re.compile(r"\s*\d{1,3}(?:\s*[,;\u2013\u2014-]\s*\d{1,3})*\s*((?:[,;]\s*)?)")      # or of several, 46–49; and a comma after them in the same link
+_IN_A_LIST = re.compile(r"\[[\d\s,;\u2013\u2014-]*,$")                                 # and what may stand before one in brackets, [48,
 _IN_BRACKETS = re.compile("\u207d([\u207a\u207b][\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)\u207e")
 _RAISED = re.compile(rf"([{_RINGED}])|[{_SUPER}{_UP}]+(?:[/\u2044\u141f][{_SUPER}]+)?|[\u2120\u2122]")      # raised by the character itself; ⁽¹⁾, x²/³
 _BARS = "|\u2016\u221a\u221e\u230a\u2308"                                          # what else a power may begin with: 2^|S|, 2^√n
@@ -771,7 +775,7 @@ def _formulas(raw: str, tight: bool = False) -> str:
     at, start, body, endless, unshown = 0, -1, 0, 0, 0
     never: set[str] = set()                    # a comment, or a kind of element, that is opened and never closed
     for m in _MATH.finditer(raw):
-        if m.start() < max(at, unshown) or told and _IN_A_VALUE.search(raw[max(0, m.start() - 400):m.start()]):
+        if m.start() < max(at, unshown, body) or told and _IN_A_VALUE.search(raw[max(0, m.start() - 400):m.start()]):
             continue
         if (kind := m[0][1:].lower()) == "!--" or kind in _UNSHOWN:              # '<math>' in a script opens nothing
             shut = None if kind in never else re.compile("-->").search(raw, m.start() + 2) if kind == "!--" else _UNSHOWN[kind].search(raw, m.end())
@@ -859,22 +863,27 @@ def _a_word(text: str) -> bool:
 _A_PLUS_UNSEEN = re.compile(r"<(?<=\d<)(?=[^<>]*(?i:\bsr-only|visually-?hidden|screen-?reader|display\s*:\s*none))[^<>]*>\+</[^<>]*>(?=(?:<[^<>]*>)*\d+(?:<[^<>]*>)*(?:[/\u2044]|&(?:frasl|#8260|#x2044);))")
 
 
-_THEN_A_FIGURE = re.compile(rf"(?i)(?:</?(?:{'|'.join(sorted(_INLINE - {'sup', 'sub'}))})\s*>){{0,20}}\d")      # through tags that show no space and raise nothing
+def _ends_marked(text: str) -> str:
+    """A text with a sign of its own where an index or a power in it ends in a figure: one that follows on the line is none of its figures."""
+    out, at, signs = [], 0, []
+    for m in re.finditer(f"[{_SUNK}{_RISEN}]|{_ENDED}+", text):
+        if m[0] in _ENDS:
+            signs.append(_ENDS[m[0]])
+            continue
+        sign = signs[-len(m[0])]                                               # of several that end here, the outermost: the 3 of x<sub>2²</sub>3 stands behind an index
+        del signs[-len(m[0]):]
+        if text[m.start() - 1].isdigit():
+            out += text[at:m.start()], sign
+            at = m.start()
+    return "".join(out) + text[at:]
 
 
-def _no_figure_joined(page: str) -> str:
-    """A figure right after a formula's index or power is none of its figures: 10²3 is not 10²³, nor x₂3 x₂₃."""
-    out, at, depth, sign = [], 0, 0, ""
-    for m in _MARKS.finditer(page):
-        if m[0] != _ENDED:
-            sign = sign if depth else " " if m[0] == _SUNK else "^ "
-            depth += 1
-        else:
-            depth -= 1
-            if not depth and page[max(0, m.start() - 9):m.start()].rstrip(_ENDED)[-1:].isdigit() and _THEN_A_FIGURE.match(page, m.end()):
-                out += page[at:m.start()], sign
-                at = m.start()
-    return "".join(out) + page[at:]
+def _no_figure_joined(text: str) -> str:
+    """10²3 is not 10²³, nor 10².3 10^2.3, nor x₂3 x₂₃, whatever stands between them in the page's source: a tag, a comment, a sign
+    that nobody sees. But PM₂.5 may be PM₂.₅."""
+    text = re.sub(rf"{_POWER_ENDS}({_ENDED}*)(?=\.?[\d{_FRACTIONS}])", r"\1^ ", text)
+    text = re.sub(rf"{_INDEX_ENDS}({_ENDED}*)(?=\d)", r"\1 ", text)
+    return re.sub(f"[{_POWER_ENDS}{_INDEX_ENDS}]", "", text)
 
 
 def _typed(raw: str) -> Iterator[str]:
@@ -883,7 +892,7 @@ def _typed(raw: str) -> Iterator[str]:
     of its own that no screen shows: such a page is read with that plus, and once more without."""
     raw = _NO_TEXT.sub("", raw)
     for tight in (False, True):
-        page = _no_figure_joined(_formulas(raw, tight))
+        page = _ends_marked(_formulas(raw, tight))
         for before, after in (" ", " "), ("", " "), ("", ""):
             yield _MARKS.sub("", page.replace(_TO_A_NAME, before).replace(_FROM_A_NAME, after))
     if _A_PLUS_UNSEEN.search(raw):
@@ -1161,7 +1170,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     piece is "low"; a raised one is "note" when the page says it is a note, and otherwise
     what _raised makes of it. `apart` puts a space where a tag, and no space, stands between
     two words: 1, before a capital (<b>Abstract</b><b>The drug</b>); 2, at every tag, so
-    inside <em>un</em>able too. `inner_marks` keeps for _heights what is lowered in a raised piece.
+    inside <em>un</em>able too; and either, before a piece whose tag holds one. `inner_marks` keeps for _heights what is lowered in a raised piece.
 
     One scan, front to back, and no pattern that can start again at every tag. Up to
     v0.9 a pattern ended a tag at the first ">", and Wikipedia's tags carry JSON whose
@@ -1183,9 +1192,10 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     link = False                               # inside a link to a place on a page, and nothing in it yet
     anchor: tuple[int, bool] | None = None     # where the open link to a place on a page begins in `flow`; is it named a note
     lead: tuple[int, bool, str] | None = None  # one that has closed and holds a number: a figure right after it settles it
+    listed: tuple[int, bool, str] | None = None      # and one of a number or several that is on the line: where it ends in `flow`; is it named a note; its last comma
     tagged = 0                                 # do tags stand between here and the last text? 1, tags that open; 2, others too. A comment and a <wbr> part no word
     endless: set[str] = set()                  # kinds of element that are opened and never closed
-    row = (0, 0, "", "", "", "")               # raised pieces side by side: from where to where in `out`; what stands before; height; text, and with its marks
+    row = (0, 0, "", "", "", "", False)        # raised pieces side by side: from where to where in `out`; what stands before; height; text, and with its marks; does an index end it?
 
     def add(text: str) -> None:
         nonlocal link, bare, tagged, lead
@@ -1214,7 +1224,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if text:
             was, figure = out[-1] if out else ("", "")
             if was != "low" and (figure == _LONE and not kind and re.match(r"\d|[a-z](?![\w-])", text) or
-                                 figure in (_LONE, "+") and was and kind != "low" and out[1:] and _BASE.search(out[-2][1]) and re.match(r" ?\d", text)):
+                                 figure in (_LONE, "+") and was and kind != "low" and len(out) > 1 and _BASE.search(out[-2][1]) and re.match(r" ?\d", text)):
                 out[-1] = (was, "^" + figure.replace(_LONE, "-"))              # 10<sup>-</sup>6 is no 10-6
             elif figure == _LONE and (kind in ("part", "unclear") or was == "low" and not kind and text[0].isalnum()):
                 out[-1] = (was, "-")                                           # 5 L<sup>-</sup><sup>1</sup> of it: nobody said "1 of it"; and 10<sub>-</sub>6
@@ -1224,7 +1234,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                     out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15, nor <sup>1.</sup>5 1.5; two spaces, for 10^ 6 is a power
             out.append((kind, text))
             if kind in ("note", "mark"):
-                left += text if text in _LISTS and left[-1:] != " " else ""      # it parts two marks as one on the line does
+                left += text[-1] if text[-1] in _LISTS and left[-1:] != " " else ""      # it parts two marks as one on the line does
             elif not (was in ("note", "mark") and left[-1:] == " " and _BETWEEN.fullmatch(text)):      # CO2 <sup>1</sup>,<sup>2</sup> has no "2 ,"
                 shown = unicodedata.normalize("NFKC", _MARKS.sub("", text[-48:])[-24:])
                 plain = _powers(shown)                                         # 10^{2}, but no sum: the 2 of 2^{1/2} is no base
@@ -1238,9 +1248,9 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         close()
 
     def settle() -> None:
-        nonlocal anchor, lead
-        anchor = lead = None
-        text, k = "".join(flow), 0
+        nonlocal anchor, lead, listed
+        anchor = lead = listed = None
+        text, k = _no_figure_joined("".join(flow)), 0
         flow.clear()
         text = _SPACES.sub(" ", re.sub(rf"{_HIGH}(\d[\d{_HIGH}]{{0,9}}[/\u2044](?:\d(?!\d*{_HIGH}?/)|$))", r" \1", text).replace(_HIGH, ""))      # a fraction in a tag of its own is no part of the number
         for m in _RAISED.finditer(text):
@@ -1253,16 +1263,16 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
 
     def close() -> None:
         nonlocal level, depth, left, row
-        marked, up = "".join(high), level
+        marked, up = _no_figure_joined(_ends_marked(_by_height("".join(high)))), level
         body = re.sub(rf"(?<=[\d{_LOWER}])(?=[{_SUPER}{_UP}])", "^", _MARKS.sub("", marked))      # 10<sup>10¹⁰⁰</sup>, x<sup>z₁₀²</sup>
         high.clear()
         inner.clear()
         level, depth = "", 0
-        marked = re.sub(rf"([\d{_LOWER}]{_ENDED}*{_RISEN}+)(?=[{_SUPER}{_UP}])", r"\1^", _by_height(marked)) if inner_marks else ""
+        marks, marked = marked, re.sub(rf"([\d{_LOWER}]{_ENDED}*{_RISEN}+)(?=[{_SUPER}{_UP}])", r"\1^", marked) if inner_marks else ""
         flat, said = _as_a_piece(body), _as_a_piece(marked)                    # and with what is raised or lowered in it
         # Pieces side by side are one where they make one number, 10<sup>-</sup><sup>6</sup>, or
         # one mark, <sup>2</sup><sup>/</sup>. But 10<sup>6</sup><sup>2</sup> may be a power and a note.
-        begins, ends, before, height, so_far, said_so_far = row
+        begins, ends, before, height, so_far, said_so_far, ended = row
         goes_on, alone, gap = False, note or linked or _ODD.search(body), " " * bool(flow or body[:1].isspace())
         if (flat and ends == len(out) and height == up and not alone and len(so_far) < 60 and not (so_far == "-" and begins and out[begins - 1][0])
                 and not any(text.strip() or "\v" in text for text in flow)):
@@ -1278,14 +1288,16 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             seam = _AT_A_SEAM.search(f"{so_far}\v{flat}") or gap and not raw[at:at + 1].isalpha() and _AT_A_SPACE.search(f"{so_far}\v{flat}")      # nor the t of <sup>t</sup>BuOH
             split = (seam and not charge and (so_far[0] == "(" or out[begins][0] in ("part", "unclear")) and not _A_LIST.fullmatch(told)      # 2<sup>n </sup><sup>+ k</sup>; but notes a to c are none
                      and _raised_sum(near, told))
-            if power or split or not flow and (number or mark or sums):
+            if power or split or not gap and (number or mark or sums):
                 gap = gap if split else ""
                 flow.clear()
                 del out[begins:]
-                flat, said, left = so_far + gap + flat, said_so_far + gap + said, before
+                flat, said, left, body = so_far + gap + flat, said_so_far + gap + said, before, body.lstrip()
             else:
-                # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; but no figure goes on from ft.<sup>2</sup>, a raised comma, ^{n+1} or 10^10^6
-                goes_on = (not flow or seam and len(flat) == 1) and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1])
+                # 10<sup>1</sup><sup>2</sup> is 10^12, no 10^1^2; but no figure goes on from ft.<sup>2</sup>, a raised comma, ^{n+1}, 10^10^6 or x^(a₂)
+                goes_on = (not gap or seam and len(flat) == 1) and before[-1:] != "." and so_far not in set(_POINTS) and not re.search(r".\^|\}$", out[-1][1]) and not (ended and flat[0].isdigit())
+        if body[:1].isspace() and up != "unseen" and (apart or not flow and height == up and out[-1][0]):
+            flow.append(" ")                                                   # 15<sup> 3</sup> is 15³ or, `apart`, 15 <sup>3</sup>; but 2<sup>10</sup><sup> 3</sup> is no 2¹⁰³ in either
         settle()
         if up == "unseen":
             return
@@ -1295,12 +1307,14 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             text = flat if goes_on else _written(left, flat, up, kind)
             if flat == _MARKS.sub("", said):
                 text = text.replace(flat, said, 1)
-            if body[0].isspace() and (kind in ("note", "mark", "lead", "first") or re.match(r"[^\W\d_]{2}", flat)):
+            if body[0].isspace() and not (out and out[-1][1][-1:].isspace()) and (kind in ("note", "mark", "lead", "first") or re.match(r"[^\W\d_]{2}", flat)):
                 put("", " ")                                                   # 10<sup> pm</sup>
+                if len(out) > 1 and not out[-2][0]:
+                    out[-2:] = [("", out[-2][1] + " ")]                        # one text with the comma of <sup>a</sup>,<sup> b</sup>
             if not goes_on:
                 begins, before, so_far, said_so_far = len(out), left, "", ""
             put(kind, text, True)
-            row = (begins, 0 if alone else len(out), before, up, so_far + flat, said_so_far + said)
+            row = (begins, 0 if alone else len(out), before, up, so_far + flat, said_so_far + said, marks[-1:] == _ENDED)
         if body[-1:].isspace():
             flow.append(" ")
 
@@ -1386,14 +1400,16 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                 anchor = (len(flow), _named_note(a) or bool(_NOTE.search(a["href"].partition("#")[2]))) if link else None
             elif anchor and not level:
                 start, named = anchor
-                number = _LINKED.fullmatch("".join(flow[start:]).replace(_HIGH, ""))
-                anchor = None
-                if number and (_AGAINST.match((flow[start - 1] if start else left)[-1:]) or not start and out and out[-1][0] or
-                               out and out[-1][0] in ("note", "mark") and start == 1 and _BETWEEN.fullmatch(flow[0])):
+                text, anchor = "".join(flow[start:]).replace(_HIGH, ""), None
+                number = _LINKED.fullmatch(text)
+                if number and (named and apart != 1 or not text[0].isspace()) and (_AGAINST.match((flow[start - 1] if start else left)[-1:]) or not start and out and out[-1][0] or
+                               out and out[-1][0] in ("note", "mark") and start == 1 and _BETWEEN.fullmatch(flow[0])) and not (
+                        # The numbers of a list are on the line where its first is: [48,66], steps 3,4; but Table 1,³
+                        listed and listed[1] == named and _BETWEEN.fullmatch(listed[2] + "".join(flow[listed[0]:start])) or _IN_A_LIST.search("".join(flow[max(0, start - 99):start])[-999:])):
                     # 15<a href="#fn1">1</a> people: right against a word or a number, a note that a style sheet raises
-                    mark_link(start, named, number[1])
-                elif number:
-                    lead = (start, named, number[1])
+                    mark_link(start, named, number[not apart])
+                elif several := _LINKED_LIST.fullmatch(text):
+                    lead, listed = number and not number[2] and (named or not text[-1].isspace()) and (start, named, number[not apart]), (len(flow), named, several[1])
         elif tag == "meta":
             # Text a page carries in <meta>: a legitimate quote often comes from a tag
             # that never renders as visible text. Delta hit exactly this case -- a quote
@@ -1523,7 +1539,7 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     text = re.sub(r"\\([^\W\d_]+)(?:" + (r"(?<!dots) " if bare else r" (?=[^\W\d_])") + ")?", lambda k: _TEX[k[1]] if k[1] in _TEX else html.entities.html5.get(k[1] + ";", k[0]), text)
     text = re.sub(r"\\(?:(?:math|text|operator)\w*\*?|boldsymbol|pmb|bm|ce) ?\{((?:[^{}]|\{[^{}]*\})*)\}", lambda k: k[1].replace(" ", "\t"), text)      # \mathrm{SO_4^{2-}}
     if not after.isdigit():
-        text = re.sub(r"\^\{(\w)\}(?!\d)", r"^\1", text)
+        text = re.sub(r"\^\{(\w)\}(?!\.?\d)", r"^\1", text)
     text = re.sub(r"(?:(?<=[^\W\d]|[)\]}'!|\u2016])[ \t]*([-\u2212])[ \t]*(?=[^\W_]|[.(\[{|\\\u2016])|(?<=\d)[ \t]*([-\u2212])[ \t]*(?=[^\W\d_]|[(\[{|\\\u2016]))|(?<!^)(?<=[^\w)\]}'!|\u2016^ \t])([ \t]*[-\u2212])[ \t]+(?=\.?\d)|^([-\u2212])[ \t]+(?=\.?\d)",
                   lambda k: f" {k[1] or k[2]} " if k[1] or k[2] else k[3] or k[4], text)      # x -5 is x - 5, and y = - 5 is y = -5
     text = re.sub(r"\\[,;: ]|~", "\t", text)
@@ -1536,7 +1552,7 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     text = re.sub(r"_([^\W_]|[\u2299\u221e])", r"_{\1}", text.replace("{,}", ",").replace("\\|", "\u2016").replace("\t", " "))      # CO$_2$
     if after.isdigit():                                                        # $10^2$3 is 10²3, and not 10²³; and $x_2$3 is x₂3
         return re.sub(r"\^([-+\u2212]?\d+(?:\.\d+)?)$", r"^{\1}", re.sub(r"(_\{(?:[^{}]*\d\}\d*|[-+\u2212]\}\d+))$", r"\1 ", text) if re.match(r"\**\d", m.string[m.end():m.end() + 6]) else text)
-    return re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
+    return re.sub(r"\^(?:\{(\w+)\}(?!\.?\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}; but 10^{6}.3 is no 10^6.3
 
 
 _TAGS = re.compile(r"(?i)<(/?)(a|abbr|b|cite|code|em|i|mark|small|span|strong|u)(?!\w)[^<>]{0,300}>(?=(\s*</\2)?)")
@@ -1778,8 +1794,10 @@ def _find(quote: str, tied: str, parts: list[tuple[str, str]], again: Callable[[
     texts: list[str] = []
     parted: list[str] = []                     # the same with a space at every tag
     for apart in (0, 1) if known else (0, 1, 2):
-        if apart == 1 and not any(squash(quote) in squash(text) for text in texts):
-            break                              # its letters are not there in this order, whatever the spaces
+        # Its letters have to be there in this order, whatever the spaces; and for what is no more than a doubt, its powers too.
+        letters = (lambda text: squash(_SET_FLAT.sub("", text))) if apart == 1 else squash
+        if apart and not any(letters(quote) in letters(text) for text in texts):
+            break
         if apart == 2:                         # nothing from here on verifies it; so what stands right beside it, first
             if any(_by_a_figure(text, quote) for text in texts):
                 return "unclear", None
@@ -1910,7 +1928,7 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
                 opened.append((sign, closes[at]))
                 at += 1
             elif sign in ("^", "_"):
-                bare = sign                                                    # x^2, and nothing says how far it goes but an end right after it
+                bare = sign * (text[at:at + 1] != " ")                         # x^2, and nothing says how far it goes but an end right after it; the 3 of 2²3 is on the line
             elif m and not its_own:
                 del opened[-1:]
                 while opened and -1 < opened[-1][1] < end:                     # ^(a<sub>b)</sub>
