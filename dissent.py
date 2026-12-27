@@ -813,7 +813,7 @@ def _formula(mathml: str, tight: bool = False) -> str:
     bars = 0                                   # |V| log |V|: the second of two closes
     still: list[list] = []                     # each element still open: its name, how many it has held, which script it is, where that begins
     for shut, name, empty, text in _PART.findall("<mrow>" + mathml):
-        name, text = name.lower(), re.sub("[\u2062-\u2064]", "", _unescape(text)).replace("\u2061", _FROM_A_NAME)      # nobody sees any of the four
+        name, text = name.lower(), _UNSEEN.sub("", _unescape(text).replace("\u2061", _FROM_A_NAME))      # nobody sees any of them; arXiv's pages have U+200B for a product, 2k
         if name in ("mo", "mn"):
             text = re.sub("[\u2010-\u2012\u2014\u2015\ufe63\uff0d]", "\u2212", text)      # whichever sign is set for a minus
         sign, was = text.strip(" \t\r\n\f"), out[-1].rstrip(_ENDED) if out else ""

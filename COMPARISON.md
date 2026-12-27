@@ -137,6 +137,8 @@ so a gate that must not let one through has to read the verdicts and not the exi
   `<em>un</em>able`.
 - **A formula that holds more than powers and indices:** a fraction, a root, an accent. "a value of x/2 was found"
   is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it.
+- **A formula that begins inside an attribute,** a title or a description, and does not end there: if its `<math>` stands
+  more than 400 characters into the attribute, the page's text from there to the next `</math>` is not read.
 - **A formula that the quotation types in more TeX than is read here:** a fraction, a root, an accent, an index of
   several parts or with an index of its own, or two `$` on each side: `$\frac{1}{2}$`, `$\bar{x}$`, `$x_{n+1}$`,
   `$x_{n_1}$`, `$$n = 5$$`. The verdict then says that the words are on the page and that the formula was not
@@ -220,7 +222,9 @@ quotation pass.
   passes where the link stands in a `<sup>`. Linked numbers in a row are on the line where the first is, [48,66]. But
   one right after a figure and a comma, a point or a colon is taken for a mark, and those behind it too: "section 2.3"
   is accused on `section 2.<a href="#s3">3</a>`, "John 3:16" where only the 16 is a link, "refs 48,66" where the 48 is
-  none, and "Tables 1,2" on `<a href="#t1">Tables 1</a>,<a href="#t2">2</a>`, whose first link holds a word too.
+  none, and "Tables 1,2" on `<a href="#t1">Tables 1</a>,<a href="#t2">2</a>`, whose first link holds a word too. And one
+  right before a figure is a mark: "15 people" is accused on `<a href="#t1">1</a>5 people`, where "5 people" passes,
+  and "1,250" on `1,<a href="#t2">2</a>50`.
 - **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
   "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
 - **A word raised after a number,** or letters with no space between them, are read on the line: 10<sup>pH</sup> is
@@ -286,9 +290,11 @@ quotation pass.
 - **® is left out of page and quotation alike,** and what it parted is then one word: "AcmeCorp" passes on Acme®Corp,
   and "Acme Corp" is accused there.
 - **Spaces about a sign** count, unless the sign is a dash, %, ‰ or °C, or a × between two figures with a space on
-  both sides or on neither, or the quotation types a formula in TeX, or the page's is in MathML: "n=5" is accused on
-  a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€. In a quotation of twenty letters or
-  more, it is UNVERIFIABLE.
+  both sides or on neither, or the quotation types a formula in TeX: "n=5" is accused on a page that says n = 5,
+  "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€. In a quotation of twenty letters or more, it is UNVERIFIABLE.
+  A formula in MathML is found with a space about each sign that is no bracket, bar, slash, point or prime,
+  "f(x) = y + z", or with no space at all, "f(x)=y+z", but not with some of them, "f(x) = y+z". And signs that people
+  type with no space, ∂, ∇, ⟨ ⟩ and ⌊ ⌋, are read as if they had one: "∂u = f" is accused there, and "∂u=f" is found.
 - **What stands between two `$` is taken for a formula,** and the signs are left out, unless its words or what
   follows it say that it is money, as in `$5 to 10$`, `$50 million$` or `$10^6–$10^7`: `a $50 fee$` passes on a page
   that says "a 50 fee".
