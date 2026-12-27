@@ -159,11 +159,12 @@ quotation pass.
 - **TeX that is right and is accused all the same.** A formula that is not read (part 4), with fewer than eight
   letters or figures of the quotation's own beside it: "in $\bar{x}$". One without its `$` signs: `CO_2`, `^{14}C`.
   One with a space inside them, `$ x^2 $`, or between `\[` and `\]`. An index that is a figure, typed after a power of
-  two figures or more: `$x^{12}_1$`. A letter after a number's power that is a letter: `$2^n k$` for 2ⁿk. And one that
-  leaves out a space which the page has: `$[0,1]$` for [0, 1], or `$x_\theta J$` for x<sub>θ</sub> J. A formula of
-  signs or letters alone that ends right before a figure, for its `$` is then read as money's: `$<$12`, `$p<$0.05`,
-  `12$/$3`; `$\geq$12`, with a command in it, is found. A formula that is closed before the power or the index, which
-  is typed as a raised or lowered character: `$x$²`. And a TeX space that stands outside the `$` signs: `10\,$\mu$m`.
+  two figures or more: `$x^{12}_1$`, or `$^{22}_{10}$Ne`, which begins with both. A letter after a number's power that
+  is a letter: `$2^n k$` for 2ⁿk. And one that leaves out a space which the page has: `$[0,1]$` for [0, 1], or
+  `$x_\theta J$` for x<sub>θ</sub> J. A formula of signs or letters alone that ends right before a figure, for its `$`
+  is then read as money's: `$<$12`, `$p<$0.05`, `12$/$3`; `$\geq$12`, with a command in it, is found. A formula that
+  is closed before the power or the index, which is typed as a raised or lowered character: `$x$²`. And a TeX space
+  that stands outside the `$` signs: `10\,$\mu$m`.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
   formula is accused, and one that leaves a gap there passes.
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
@@ -212,10 +213,12 @@ quotation pass.
 - **Where a power ends is not known** if a letter, a comma or a colon stands right after it, or a figure after a power
   that ends in a letter or a sign: "10⁶k" passes on `10<sup>6k</sup>`, "x^(2y)" on x²y, "10²,3" on `10<sup>2,3</sup>`
   and "10ⁿ3" on `10<sup>n3</sup>`. So it is with an index: `$x_n$3` passes on x<sub>n3</sub>, and "x₋3" on x₋₃. A
-  figure after a figure is told apart: `$10^2$3` is accused on 10²³, and `$x_2$3` on x₂₃. Nor is it asked whether a
-  raised sum has brackets of its own, since 2^(n+1) is how people type `2<sup>n+1</sup>`: `$x^{(n+1)}$` passes on
-  x<sup>n+1</sup>, and `$x^{n+1}$` on x<sup>(n+1)</sup>. A number or a letter in raised brackets is told apart: "x^2"
-  is accused on x<sup>(2)</sup>.
+  figure after a figure is told apart: `$10^2$3` is accused on 10²³, and `$x_2$3` on x₂₃. But where a page's formula
+  in MathML ends with a power, and a figure stands right behind it in a tag with an attribute or after a comment,
+  `</math><span class="n">3</span>`, that figure is read as the power's own. Nor is it asked whether a raised sum has
+  brackets of its own, since 2^(n+1) is how people type `2<sup>n+1</sup>`: `$x^{(n+1)}$` passes on x<sup>n+1</sup>,
+  and `$x^{n+1}$` on x<sup>(n+1)</sup>. A number or a letter in raised brackets is told apart: "x^2" is accused on
+  x<sup>(2)</sup>.
 - **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as
   "km2" is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i), and 10⁽⁶⁾ is 10(6). Where the quotation says which
   (`x^2`, `x_{2}`, x₂), the page is asked, and so are its title, its descriptions and the text of a PDF. So it is for
