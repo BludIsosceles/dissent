@@ -2407,6 +2407,8 @@ rows("a star, a dash or a sign beside it is no word", "VERBATIM", *[(f"so {q} is
      ("$[Ca^{2+}]_i$", "[Ca<sup>2+</sup>]<sub>i</sub>"), ("$SO_4^{2-}$", "SO<sub>4</sub><sup>2−</sup>"), ("$^{14}C$", "<sup>14</sup>C"), ("$90^\\circ$", "90°"), ("x^(i)", "x<sup>(i)</sup>"), ("x^(i)", "x(i)"), ("$x^{n_1}$", "x<sup>n<sub>1</sub></sup>"))])
 rows("a word under a command", "UNVERIFIABLE", ("so $T_{\\mathrm{max}}$ was", "and so T<sup>max</sup> was in it"), ("so $T^{\\text{max}}$ was", "and so T<sub>max</sub> was in it"), note=LEVEL)
 rows("in other capitals, with other quotation marks and dashes", "UNVERIFIABLE", ("so “$r_2$” — was high", 'and So "R<sup>2</sup>" – Was high in it'), note=LEVEL)
+rows("behind a word that ends in an o, which is no degree's", "UNVERIFIABLE", *[(f"{w} {c}^2 of it", f"it had {c}<sup>2</sup> of it, and {w}{note} {c}<sub>2</sub> of it in all") for c in "CF" for w in ("with no", "with so", "into") for note in ("", '<sup><a href="#n1">1</a></sup>')], note=LEVEL)
+rows("and behind a degree's sign", "UNVERIFIABLE", *[(f"at {n}{o}^{x} of it", f"at {n}{o}<sub>{x}</sub> of it") for n in ("12", "30") for o in "oº" for x in ("2", "n")], note=LEVEL)
 rows("whose minus is a dash", "UNVERIFIABLE", *[("so $s^{-1}$ was it", f"and so s<sub>{dash}1</sub> was it in all") for dash in "-‐‑‒–−"], note=LEVEL)
 rows("what the page says of itself is not looked at", "UNVERIFIABLE", ("so $R_2$ was high", '<meta name="description" content="and so R2 was high">and so R<sup>2</sup> was high in it'), note=LEVEL)
 rows("a power in brackets", "UNVERIFIABLE", ("so x^(i) is", "and so x<sub>(i)</sub> is in it"), ("so $x^{(i)}$ is", "and so x<sub>(i)</sub> is in it"), ("so $x_{(i)}$ is", "and so x<sup>(i)</sup> is in it"), note=LEVEL)
