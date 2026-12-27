@@ -170,6 +170,11 @@ quotation pass.
   a colon. Where they run into its first word or its last, as the number that some of German Wikipedia's tables are
   sorted by, it is undecided or accused. One that is set as a note, as English Wikipedia's hidden "[update]" is, may be
   left out.
+- **What the browser adds of itself is no text:** the marks round a `<q>`, as round the quotations in the references of
+  English Wikipedia, the numbers of a list, the words that a style sheet puts before or after. A quotation that has
+  them is accused, `he said "yes" to it` on `he said <q>yes</q> to it`. Without them it passes.
+- **How a word is read, set above it in small signs,** is text after the word: 漢字を書く is accused on
+  `<ruby>漢字<rt>かんじ</rt></ruby>を書く`, and 漢字かんじを書く passes.
 - **TeX that is right and is accused all the same.** A formula that is not read (part 4), with fewer than eight
   letters or figures of the quotation's own beside it: "in $\bar{x}$". One without its `$` signs: `CO_2`, `^{14}C`.
   One with a space inside them, `$ x^2 $`, or between `\[` and `\]`. An index that is a figure, typed after a power of
