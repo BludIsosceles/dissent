@@ -135,12 +135,14 @@ so a gate that must not let one through has to read the verdicts and not the exi
 - **A formula that the quotation types in more TeX than is read here:** a fraction, a root, an accent, an index of
   several parts or with an index of its own, or two `$` on each side: `$\frac{1}{2}$`, `$\bar{x}$`, `$x_{n+1}$`,
   `$x_{n_1}$`, `$$n = 5$$`. The verdict then says that the words are on the page and that the formula was not
-  compared. The quotation needs eight letters or figures of its own beside the formula, and the page has to have
-  them all, about something short: with one word changed it is accused. Up to v0.9.0 every one was accused.
+  compared. The quotation needs eight letters or figures of its own beside the formula, and the page has to have them
+  all, with something short or nothing in the formula's place: with one word changed it is accused. Up to v0.9.0 every
+  one was accused.
 - **A stop or a comma at the end that the page does not have there:** "effective in most patients." on a page that
   goes on, "effective in most patients, but not in all". In print that stop stands inside the quotation marks,
-  whosever it is, so it may be the writer's own. But it may also hide that the page's sentence has a second half.
-  Up to v0.9.0 such a quotation was accused.
+  whosever it is, so it may be the writer's own. But it may also hide that the page's sentence has a second half. Up
+  to v0.9.0 such a quotation was accused, and one with the stop inside Markdown's signs still is:
+  `**effective in most patients.**`.
 
 ## What it still does not see
 
@@ -154,11 +156,14 @@ quotation pass.
   space inside a word or beside a hyphen, as some PDFs do throughout, a cut word or compound can still pass.
 - **A formula that a script draws from TeX** once the page is open is read as the TeX in the page's source, and a
   quotation that holds it can be accused. What stands beside it is compared as usual.
-- **TeX that is right and is accused all the same.** A formula that is not read (part 4), with fewer than eight letters
-  or figures of the quotation's own beside it: "in $\bar{x}$". One without its `$` signs: `CO_2`, `^{14}C`. One with a
-  space inside them, `$ x^2 $`, or between `\[` and `\]`. An index that is a figure, typed after a power of two
-  figures or more: `$x^{12}_1$`. A letter after a number's power that is a letter: `$2^n k$` for 2ⁿk. And one that
-  leaves out a space which the page has: `$[0,1]$` for [0, 1], or `$x_\theta J$` for x<sub>θ</sub> J.
+- **TeX that is right and is accused all the same.** A formula that is not read (part 4), with fewer than eight
+  letters or figures of the quotation's own beside it: "in $\bar{x}$". One without its `$` signs: `CO_2`, `^{14}C`.
+  One with a space inside them, `$ x^2 $`, or between `\[` and `\]`. An index that is a figure, typed after a power of
+  two figures or more: `$x^{12}_1$`. A letter after a number's power that is a letter: `$2^n k$` for 2ⁿk. And one that
+  leaves out a space which the page has: `$[0,1]$` for [0, 1], or `$x_\theta J$` for x<sub>θ</sub> J. A formula of
+  signs or letters alone that ends right before a figure, for its `$` is then read as money's: `$<$12`, `$p<$0.05`,
+  `12$/$3`; `$\geq$12`, with a command in it, is found. A formula that is closed before the power or the index, which
+  is typed as a raised or lowered character: `$x$²`. And a TeX space that stands outside the `$` signs: `10\,$\mu$m`.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
   formula is accused, and one that leaves a gap there passes.
 - **A page that is itself Markdown,** a README at its raw address, is read with its signs: a quotation that leaves
@@ -189,10 +194,10 @@ quotation pass.
   `vertical-align: super`; one with `position: relative` and a `top` that lifts it by 2pt or 3px or more, as in
   company filings; the class `sup`, or one that is `super` or `superscript` or ends so (`oj-super`, in the law of the
   EU); and a rule for its class in the page's own `<style>`, as in a published Google document. Raised any other way
-  (`vertical-align: top` or `0.4em`, a style sheet in a file of its own, a class of another name, a class whose rule
-  holds for some widths of the window alone or inside another element alone) it is read flat: a note mark becomes part
-  of the text, and a power is still 106. A figure lowered by its place, or by a class that is only `sub`, is read flat
-  too: log₁₀5 is log105 there.
+  (`vertical-align: top` or `0.4em`, a style sheet in a file of its own or one that stands after the text, a class of
+  another name, a class whose rule holds for some widths of the window alone or inside another element alone) it is
+  read flat: a note mark becomes part of the text, and a power is still 106. A figure lowered by its place, or by a
+  class that is only `sub`, is read flat too: log₁₀5 is log105 there.
 - **A note's link that nothing raises** is known by its number of one to three digits, right against the text:
   `15<a href="#fn1">1</a>`. After a sign that a figure can belong to it is text (`C#<a href="#fn1">1</a>`,
   `»so«<a href="#fn1">1</a>`): "C#" is accused there, and passes where the link stands in a `<sup>`.
@@ -204,24 +209,30 @@ quotation pass.
   may have as an ordinal's, an hour's or a note's: 10<sup>a</sup> is 10a (a, e and o after any number), and
   3<sup>m</sup> is 3m (a to h, m, o and s after a number that is not 2 or 10). And so is a power whose sign is not
   raised with it, 10-<sup>6</sup>.
-- **Where a power ends is not known** if a letter stands right after it: "10⁶k" passes on `10<sup>6k</sup>`, and
-  "x^(2y)" on x²y. Nor is it asked whether a raised sum has brackets of its own, since 2^(n+1) is how people type
-  `2<sup>n+1</sup>`: `$x^{(n+1)}$` passes on x<sup>n+1</sup>, and `$x^{n+1}$` on x<sup>(n+1)</sup>. A number or a
-  letter in raised brackets is told apart: "x^2" is accused on x<sup>(2)</sup>.
+- **Where a power ends is not known** if a letter, a comma or a colon stands right after it, or a figure after a power
+  that ends in a letter or a sign: "10⁶k" passes on `10<sup>6k</sup>`, "x^(2y)" on x²y, "10²,3" on `10<sup>2,3</sup>`
+  and "10ⁿ3" on `10<sup>n3</sup>`. So it is with an index: `$x_n$3` passes on x<sub>n3</sub>, and "x₋3" on x₋₃. A
+  figure after a figure is told apart: `$10^2$3` is accused on 10²³, and `$x_2$3` on x₂₃. Nor is it asked whether a
+  raised sum has brackets of its own, since 2^(n+1) is how people type `2<sup>n+1</sup>`: `$x^{(n+1)}$` passes on
+  x<sup>n+1</sup>, and `$x^{n+1}$` on x<sup>(n+1)</sup>. A number or a letter in raised brackets is told apart: "x^2"
+  is accused on x<sup>(2)</sup>.
 - **After a letter or a bracket, what is typed on the line is found raised or lowered:** "x2" on x² and on x₂, as
-  "km2" is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i), and 10⁽⁶⁾ is 10(6). Where the quotation says
-  which (`x^2`, `x_{2}`, x₂), the page is asked, and so are its title, its descriptions and the text of a PDF. So it
-  is for a sign by itself: k₊ is not on k⁺. A page that sets it only on the line, x2 or k+, cannot say, and `$x_2$`
-  passes there. And a minus raised by itself passes where the page has a dash between two words, "CD4⁻ cells" on
-  "CD4 - cells", and the other way round. So it is with an index inside a power, `x<sup>n<sub>1</sub></sup>`:
-  "x^{n1}" and `$x^n_1$` pass on it, and `$x^{n^1}$` does not. And an index of several parts is read in a row,
-  `x<sub>n+1</sub>` as xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused, or undecided with its
-  `$` signs. So `k2_{off}` is accused for a word lowered after a figure, k2<sub>off</sub>, where k2off passes.
+  "km2" is on km²; and x⁻¹ is x-1, as s⁻¹ is s-1, and x⁽ⁱ⁾ is x(i), and 10⁽⁶⁾ is 10(6). Where the quotation says which
+  (`x^2`, `x_{2}`, x₂), the page is asked, and so are its title, its descriptions and the text of a PDF. So it is for
+  a sign by itself: k₊ is not on k⁺. A page that sets it only on the line, x2 or k+, cannot say, and `$x_2$` passes
+  there. And a minus raised by itself passes where the page has a dash between two words, "CD4⁻ cells" on "CD4 -
+  cells", and the other way round. So it is with an index inside a power, `x<sup>n<sub>1</sub></sup>`: "x^{n1}" and
+  `$x^n_1$` pass on it, and `$x^{n^1}$` does not. And an index of several parts is read in a row, `x<sub>n+1</sub>` as
+  xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused, or undecided with its `$` signs. So
+  `k2_{off}` is accused for a word lowered after a figure, k2<sub>off</sub>, where k2off passes, and `$1_A$` for
+  1<sub>A</sub>, where 1A does.
 - **A figure raised or lowered right after another figure** makes another number when it is told flat, in a name
   too: "χ21" is accused on χ²₁, "x12" on x₁², and "CO21" on `CO<sub>2</sub><sup>1</sup>`, a note's mark copied flat.
   So is a mark copied flat after the stop of a number, "in 2019.1 It", or of a name whose last figure stands on the
   line, "IL-6.1 It". Left out, or typed as the mark it is, ¹ or `^1`, each is found. Part 3 has the names that are
   written flat all the same.
+- **A power with a decimal point, typed in raised characters,** 10².⁵, is found on `10<sup>2.5</sup>` and accused
+  where the page sets the power in MathML. So is "10^2.5" on a page that types 10².⁵: no point is raised there.
 - **A raised letter that is a link to a place on the page** is taken for a table's note, after a number too: "10"
   passes, with the line that says a mark was left out, on `10<sup><a href="#n">n</a></sup>`. A figure there, or
   anything with a minus sign, is not: see part 4.
@@ -250,6 +261,8 @@ quotation pass.
   is taken for a year: "in 2000" passes on 2000½, and "a rate of 1000" does not on 1000½.
 - **A letter without its accent** is another letter: "Sao Paulo" is accused on São Paulo and "resume" on résumé, and
   so are "oeuvre" on œuvre and "Strasse" on Straße.
+- **® is left out of page and quotation alike,** and what it parted is then one word: "AcmeCorp" passes on Acme®Corp,
+  and "Acme Corp" is accused there.
 - **Spaces about a sign** count, unless the sign is a dash, %, ‰ or °C, or a × between two figures with a space on
   both sides or on neither, or the quotation types a formula in TeX, or the page's is in MathML: "n=5" is accused on
   a page that says n = 5, "p < 0.05" on p<0.05, "5±2" on 5 ± 2 and "5 €" on 5€. In a quotation of twenty letters or
@@ -272,6 +285,8 @@ quotation pass.
   brackets alone says nothing: it is never found.
 - **Bold or italics for a part of a word** are not taken away: "`**5**M` men" is accused on "5M men", and so is
   "`un*able*` to go" on "unable to go".
+- **Code that shows a star at both ends,** `` `*safe*` ``, loses its stars: it passes on a page that says safe, and is
+  accused on one that shows them.
 - **What a space parts is not tied:** "5 mg" passes on "5 mg / kg", as "$5" does on "$5 million", and so do "pre" on
   "pre- and post-war" and "CD4" on a page that types CD4⁻ as "CD4- cells". And "Node" passes on "Node.js". A note's
   figure that a space parts from a number is copied with it, and may look like its thousands: "1 250 patients"

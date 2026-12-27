@@ -308,7 +308,7 @@ _ALIKE = str.maketrans({c: sign for sign, others in {
 
 # A number that prose raises to a power: 10, 2 and the 10 of 1.5x10, but not $10, nor the 2 of 1/2.
 _TEN = r"(?:(?<![\w.,^$\u00a3\u20ac\u00a5)\]])(?<!\^[-\u2010-\u2015\u2212])(?:10|(?<!\d[/:\u2044])2)|(?<=[xX])10)"
-_PILE = re.compile(r"[^\w\s\x00-\u02ff]{31,}")
+_PILE = re.compile(r"(?:[^\w\s\x00-\u02ff]|[\uff9e\uff9f]){31,}")                 # Japanese's two half-width marks are letters until they are folded
 
 
 def _unescape(text: str) -> str:
@@ -326,7 +326,7 @@ def _compat(text: str, form: str = "NFKC") -> str:
     def thinned(m: re.Match) -> str:
         kept, high = [], 0
         for c in m.group():
-            high = high + 1 if unicodedata.combining(c) else 0
+            high = high + 1 if unicodedata.combining(unicodedata.normalize("NFKD", c)[0]) else 0
             if high <= 30:
                 kept.append(c)
         return "".join(kept)
@@ -859,13 +859,31 @@ def _a_word(text: str) -> bool:
 _A_PLUS_UNSEEN = re.compile(r"<(?<=\d<)(?=[^<>]*(?i:\bsr-only|visually-?hidden|screen-?reader|display\s*:\s*none))[^<>]*>\+</[^<>]*>(?=(?:<[^<>]*>)*\d+(?:<[^<>]*>)*(?:[/\u2044]|&(?:frasl|#8260|#x2044);))")
 
 
+_THEN_A_FIGURE = re.compile(rf"(?i)(?:</?(?:{'|'.join(sorted(_INLINE - {'sup', 'sub'}))})\s*>){{0,20}}\d")      # through tags that show no space and raise nothing
+
+
+def _no_figure_joined(page: str) -> str:
+    """A figure right after a formula's index or power is none of its figures: 10²3 is not 10²³, nor x₂3 x₂₃."""
+    out, at, depth, sign = [], 0, 0, ""
+    for m in _MARKS.finditer(page):
+        if m[0] != _ENDED:
+            sign = sign if depth else " " if m[0] == _SUNK else "^ "
+            depth += 1
+        else:
+            depth -= 1
+            if not depth and page[max(0, m.start() - 9):m.start()].rstrip(_ENDED)[-1:].isdigit() and _THEN_A_FIGURE.match(page, m.end()):
+                out += page[at:m.start()], sign
+                at = m.start()
+    return "".join(out) + page[at:]
+
+
 def _typed(raw: str) -> Iterator[str]:
     """The page, its formulas as text, in each way that people and programs write them: n = 2 log x,
     n = 2log x, n = 2logx, and the same with n=2. Wikipedia builds 3½ as 3+1/2, with its plus in a tag
     of its own that no screen shows: such a page is read with that plus, and once more without."""
     raw = _NO_TEXT.sub("", raw)
     for tight in (False, True):
-        page = _formulas(raw, tight)
+        page = _no_figure_joined(_formulas(raw, tight))
         for before, after in (" ", " "), ("", " "), ("", ""):
             yield _MARKS.sub("", page.replace(_TO_A_NAME, before).replace(_FROM_A_NAME, after))
     if _A_PLUS_UNSEEN.search(raw):
@@ -1325,7 +1343,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                         said = rules.setdefault(name, [])
                         said.append(((others, with_tag, at + place), *what, style))
                         del said[:-99]                                         # no page has more; and each element of the class asks them all
-                        if style and (style.get("vertical-align", "")[:2] == "su" or style.get("top", "")[:1] == "-"):
+                        if style and (style.get("vertical-align", "")[:2] == "su" or style.get("top", "")[:1] == "-" or _BY_NAME.search(name)):
                             raising.add(name)
                 at = closing.end()
             elif opens:
@@ -1516,12 +1534,15 @@ def _tex(m: re.Match, tight: bool, bare: bool) -> str:
     if not tight:                                                              # n = +5, 10^{±1}, Ca^{2+}, H^+ + Cl^-; no space about a minus says anything
         text = re.sub(rf"(?:(?<!^)(?<![(\[{{^,])(?<!(?<!\^){_OPERATOR}){_OPERATOR}(?!\}})|^(?![+\u00b1\u2213]){_OPERATOR})(?:[_^](?:\{{[^{{}}]*\}}|[\w*+]))*", r" \g<0> ", text)      # a \to^* b
     text = re.sub(r"_([^\W_]|[\u2299\u221e])", r"_{\1}", text.replace("{,}", ",").replace("\\|", "\u2016").replace("\t", " "))      # CO$_2$
-    return text if after.isdigit() else re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
+    if after.isdigit():                                                        # $10^2$3 is 10²3, and not 10²³; and $x_2$3 is x₂3
+        return re.sub(r"\^([-+\u2212]?\d+(?:\.\d+)?)$", r"^{\1}", re.sub(r"(_\{(?:[^{}]*\d\}\d*|[-+\u2212]\}\d+))$", r"\1 ", text) if re.match(r"\**\d", m.string[m.end():m.end() + 6]) else text)
+    return re.sub(r"\^(?:\{(\w+)\}(?!\d)|([^\W_])(?=[^_]))", r"^\1\2" + _ENDED, text)      # ^{14}C, e^{x^2y}
 
 
 _TAGS = re.compile(r"(?i)<(/?)(a|abbr|b|cite|code|em|i|mark|small|span|strong|u)(?!\w)[^<>]{0,300}>(?=(\s*</\2)?)")
 _MARKDOWN = [(re.compile(p), r) for p, r in (
     (r"`([^`]{1,1000})`", r"\1"),
+    (r"(_\{[^{}]*\d\})(?=\d)", r"\1 "),                                         # x_{2}3 is no x_{23}
     (r"\[((?:[^\[\]]|\[[^\[\]]{1,60}\]){1,1000})\]\((?:[^()\s]|\([^()\s]{0,99}\)){1,500}(?: \"[^\"]{0,200}\")?\)", r"\1"),
     (r"(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,200}?)(?<![\s(\[])\$(?!\^|_[^\W_]|_[{\\])|\\\((.{1,200}?)\\\)", _tex),      # not "$50 for CO$" in "$50 for CO$_2$", nor "$5 ("
     (rf"(?:(?<=[^\W\d_]|[)\]'|\u2016\u00b0{_ENDED}{_CARRIES}])|(?<=\^\d)(?=_\{{(?:\(|[^\W\d])))_\{{([-+\u2212\u00b1]?\w+(?:[.,] ?\w+)*|\d+[/\u2013-]\d+|\(\w+\)|[\u2299\u221e*+\u2212-])\}}", _SUNK + r"\1" + _ENDED),      # PM_{2.5}, x^2_{max}, t_{1/2}
