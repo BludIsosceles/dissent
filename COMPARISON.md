@@ -358,5 +358,9 @@ quotation pass.
 - **A raised minus that a formula in MathML writes as a plain hyphen,** `<msup><mi>Cl</mi><mo>-</mo></msup>`, may be cut
   off like a hyphen: "found Cl" passes on it, as in every version, and is undecided where the formula has −. None of the
   3,002 minus signs in the formulas of 831 saved pages is written with a hyphen.
+- **In a formula in MathML a name of two letters or more is a word of its own,** and so is the number beside it, as in
+  4 ln 2: "about CD" passes on `<mi>CD</mi><mn>4</mn>`, and "about 5" on `<mn>5</mn><mi>mg</mi>`, as in every version,
+  though a browser draws CD4 and 5mg. 13 names stand right against a number so in the formulas of 831 saved pages, and
+  none of them is a gene's, a substance's or a unit's.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer words more
   often than that can be accused.

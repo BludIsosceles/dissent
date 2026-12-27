@@ -2932,6 +2932,8 @@ rows("a height is asked where the words stand", "UNVERIFIABLE", ("x + of $n_1$ i
 rows("and one place that has it is enough", "VERBATIM", ("$Y_2$ of", "so Y2 of it, and x<b>Y</b><sup>2</sup> of it"), *so(("$kTx_2 + 1$", "<i>k</i><i>T</i>x<sub>2</sub>+1 of it, so kTx<sup>2</sup>+1"), ("x^(n^2) − 1", "x<sup>n<sup>2</sup></sup> − 1"), ("$x^(i) - 1$", "x<sup>(i)</sup> − 1"), ("$x^(i) + 1$", "x<sup>(i)</sup>+1"), ("$x^(i) + 1$", "x<sup>i</sup>+1"),
      ("x<sub>2</sub> 10⁼ days", "x&lt;sub>2&lt;/sub> 10⁼ days of it, and x<sup>2</sup>")))
 rows("a page's own signs, however its lines and its signs are written", "VERBATIM", *so(("10⁼ days", "10&#8316; days"), ("10⁼ days", "10⁼  \n days"), ("10⁼ \n days", "10⁼ days"), ("10⁼&nbsp;days", "10⁼ days"), ("10&#8316; days", "10⁼ days"), ("10⁼ days", "10⁼ <b>da</b>ys")))
+rows("and such as no rule here reads, one sign of it by its number or none", "VERBATIM", *so(*[pair for s, by in (("10ⁿⁿ(y)", "10&#8319;ⁿ(y)"), ("x⁻₋₁", "x⁻&#8331;₁"), ("∑¹⁺²", "∑¹&#8314;²"), ("①²", "&#9312;²"))
+     for pair in ((f"{s} days", f"{s}  \n days"), (f"{s} \n days", f"{s} days"), (f"{s}&nbsp;days", f"{s} days"), (f"{s} days", f"{s} <b>da</b>ys"), (f"{by} days", f"{s} days"), (f"{s} days", f"{by} days"))]))
 rows("a power's brackets in braces, or in brackets", "VERBATIM", *so(*[(q, p) for q in ("$10^{(-6)}$", "10^((-6))", "10^{(-6)}", "$10^{(−6)}$", "10^((–6))") for p in ("10⁻⁶", "10<sup>−6</sup>")], ("$10^{(+6)}$", "10⁺⁶"), ("$10^{(+6)}$", "10<sup>+6</sup>"), ("$10^{(-12)}$", "10⁻¹²"), ("$10^{(-12)}$", "10<sup>−12</sup>"), ("$10^{n(-6)}$", "10<sup>n(−6)</sup>")))
 rows("but not where more stands beside them", "NOT_VERBATIM", *so(("$10^{n(-6)}$", "10<sup>n−6</sup>"), ("10^{(-6)2}", "10<sup>−62</sup>")))
 rows("a comma between two marks that are not alike, or of which one is kept", "UNVERIFIABLE", ("so the US was", "so the US<sup>2</sup>, <sup>n</sup> was it"), ("so the US rose", 'so the US<sup>1</sup>,<sup><a href="#n2">2</a></sup> rose'), *[(f"men and women{x} of", "the men<sup>1</sup> and women<sup>2</sup>,<sup>3</sup> of it") for x in ("²,³", "2,3")], *[("so the 10^6 rose", f"so the 10<sup>6</sup><sup>{x}</sup><sup>7</sup> rose") for x in ":·"], note=DOUBT)
@@ -3325,6 +3327,12 @@ places, looked = D._places, []
 def seen(*a):
     for at in places(*a): looked.append(at); yield at
 D._places = seen; D._told_otherwise("x2 " * 3000, " ^ " * 3000, [("x2 " * 20000, " _ " * 20000)], True); D._places = places; case("of a long quotation that a page has over and over some ten million signs are read, and no more", 1000 < len(looked) < 1200, len(looked))
+for n, want in ((9_999, "as set"), (10_000, "inside")): got = D.find_written("in", f"<p>So it was. {'ruin ' * n}and in is there</p>")[0]; case(f"ten thousand places are looked at, and no more: after {n:,} in longer words", got == want, got)
+class Page(str):
+    """A page that counts how often a comment's end is looked for in it."""
+    n = 0
+    def find(self, what, *at): Page.n += what == "-->"; return str.find(self, what, *at)
+for shut, open_, want in ((0, 50, 1), (5, 50, 6), (5, 0, 5)): Page.n = 0; D._pieces(Page("<p>words " + "<!-- a --> of it " * shut + "<!-- a> of it " * open_ + "</p>")); case(f"a comment that is never closed is looked for once: {open_} of them after {shut} closed ones", Page.n == want, Page.n)
 rows("a link to a note, however its sign is written", "VERBATIM", *[("about 15 people came", f'about 15<a href="{x}fn1">1</a> people came') for x in ("#", "&num;", "&#35;", "&#x23;", "/page#", "/page&num;")], note="found once")
 rows("and a link to no place on a page is none", "NOT_VERBATIM", *[("about 15 people came", f'about 15<a href="{x}">1</a> people came') for x in ("fn1", "/fn1?a=1", "/fn1?a=1&amp;b=2")])
 
