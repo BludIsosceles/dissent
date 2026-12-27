@@ -355,6 +355,8 @@ quotation pass.
 - **And right before a prime, a star or a dagger,** since most of these are quotation marks and the marks of notes: "f"
   passes on f′(t), "x" on x* and x<sup>∗</sup>, and "a wall of 5" on 5′. Behind a number any other symbol holds it back,
   "5" on 5∞. Behind a letter only these do: +, −, °, ×, #, ♯, ♭ and a currency's sign. So "x" passes on x∞ and on x≤2.
+- **A quotation may begin or stop at a sign of its own:** "+1 of it" passes on 2ⁿ+1, "≤5 of it" on n≤5 and "about n≈" on
+  n≈m, as in every version. Not at a times sign, and not at a hyphen, a point or a slash behind a figure.
 - **A raised minus that a formula in MathML writes as a plain hyphen,** `<msup><mi>Cl</mi><mo>-</mo></msup>`, may be cut
   off like a hyphen: "found Cl" passes on it, as in every version, and is undecided where the formula has −. None of the
   3,002 minus signs in the formulas of 831 saved pages is written with a hyphen.
