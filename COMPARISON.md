@@ -119,19 +119,21 @@ so a gate that must not let one through has to read the verdicts and not the exi
   "cost-effective", "$10" on "$10–$20" or "$10…$20", "5 mg" on "5 mg/kg", "a rise of 5" on "a rise of 5%",
   "5 degrees" on "−5 degrees". Any symbol right against a number counts as its sign: ≲5, √2, ▲5. So do the letters
   before a currency's sign: "$5 million" on "A$5 million", though not on "US$5 million".
+  A hyphen before a letter or a price may be no minus, and a cut there passes: "x" on "-x", "growth" on "growth-$5".
 - **One side of a size or a product:** "22 mm" on "22 × 22 mm", "400" on "400×", or "at 800" on "800×g", where no
   space parts the ×. But "10⁶ cells" is no part of "5 × 10⁶ cells", and "400" on "x400", with a letter x, is taken
   for a part of a name.
 - **A name cut from its sign,** raised, lowered or on the line: "CD4" on CD4⁻, "SO42" on SO₄²⁻, "k" on k₋,
   "blood group O" on "O−" (with a true minus sign), "in C" on "in C♯".
 - **A word cut from its 's,** or from what an apostrophe joins it to: "the company" on "the company's critics",
-  "Brien said" on "O'Brien said".
+  "Brien said" on "O'Brien said". But "homme" passes on "l'homme", and "Anne" on "qu'Anne".
 - **A number cut from what stands right against it:** at a comma between two figures, "May 5" on "May 5,2019"; at a
   word's stop with no space, "13 people" on "they left.13 people", since .13 is a number too; or a standard from its
   year, "ISO 9001" on "ISO 9001:2015". But a year cut from its page, "Smith (2004" on "Smith (2004:229)", is accused,
   as 10 is on 10:30.
 - **A quotation that begins with the sign between two figures,** "– 7 mg" on "5 – 7 mg" or "~ 7 mg" on "5 ~ 7 mg",
-  or that ends with a ~ or a × there; one that ends with the dash, "at 5 –", shows its cut and is found.
+  or that ends with a ~ or a × there; one that ends with the dash, "at 5 –", shows its cut and is found. So is one that
+  begins with the hyphen behind a letter, "-19 cases" on "COVID-19 cases".
 - **Words that differ only in where their spaces stand,** in a quotation of twenty letters or more: a menu copied as
   "HomeProductsPricesContact". And a word that a tag cuts in two, however short the quotation: "able" on
   `<em>un</em>able`.
@@ -219,7 +221,9 @@ quotation pass.
   EU); and a rule for its class in the page's own `<style>`, as in a published Google document. Raised any other way
   (`vertical-align: top` or `0.4em`, a style sheet in a file of its own or one that stands after the text, a class of
   another name, a class whose rule holds for some widths of the window alone or inside another element alone) it is
-  read flat: a note mark becomes part of the text, and a power is still 106. A figure lowered by its place, or by a
+  read flat: a note mark becomes part of the text, and a power is still 106. And a class named `oj-super` is taken at
+  its name unless the page's own rule for that class says `baseline`: "1025" is accused where `vertical-align: middle`
+  or another class of the same element puts the figure back on the line. A figure lowered by its place, or by a
   class that is only `sub`, is read flat too: log₁₀5 is log105 there.
 - **A note's link that nothing raises** is known by its number of one to three digits, right against the text:
   `15<a href="#fn1">1</a>`. A link that holds more than one number, or a point, a colon or a bracket after it, is read
@@ -267,6 +271,9 @@ quotation pass.
   on TeX's `10^{\,6}` set so, as arXiv's pages write a `\,` before a number, and "10^6" is accused there. And a lowered
   figure in a formula of its own right after a number, `1010$_2$`, is read as if it stood on the line: "10102" passes,
   and "1010₂" is accused.
+- **A formula in MathML that is put together in an unusual way loses its power:** one that never closes the power,
+  `<msup><mn>10</mn><mrow><mn>6</mn></math>`, or that has its own note, the `<annotation>`, inside the power and not at
+  its end. "106" passes there, and "10^6" is accused. None of 17,489 formulas on 831 saved pages is set so.
 - **A raised letter that is a link to a place on the page** is taken for a table's note, after a number too: "10"
   passes, with the line that says a mark was left out, on `10<sup><a href="#n">n</a></sup>`. A figure there, or
   anything with a minus sign, is not: see part 4.
@@ -291,6 +298,9 @@ quotation pass.
   raised cents after a point with no currency's sign beside them, "5,99 zł" on `5,<sup>99</sup> zł`, and raised
   minutes after one, "18.30 Uhr" on `18.<sup>30</sup> Uhr`: they may as well be a note. And so is "cost effective"
   for "cost-effective".
+- **The sign of a range is one sign, whichever it is:** a dash, a hyphen, a ~, or two or three dots. "5-10 mg" passes on
+  5–10 mg, 5~10 mg and 5…10 mg, and the other way round. So does "at O.D.600 - 0.6" on "at O.D.600 ~ 0.6", where the
+  tilde says 'about'.
 - **A year and a number are told apart by their size.** From 1500 to 2099, a number with a fraction right after it
   is taken for a year: "in 2000" passes on 2000½, and "a rate of 1000" does not on 1000½.
 - **A fraction with four figures or more under its line** is not counted to the number before it: "a rate of 3" passes
