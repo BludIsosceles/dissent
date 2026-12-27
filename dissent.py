@@ -277,6 +277,8 @@ _TIE = re.compile(rf"(?<=[\d%\u2030\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u20
                   rf"(?<![^\s(\[{{\"\u00ab\u00bb\u2039\u203a=<>\u2264\u2265\u2248,;:|/\u2014\u2015])([-\u2010\u2012\u2013])(?=[^\W\d_]|{_OWN})|"      # -x may have either
                   rf"(?<=\w)([-\u2010\u2012\u2013\u2212])(?=[{_MONEY}]\.?\d|\.\d)|"      # and so may growth-$5
                   rf"(?<=[\w)\]%\u2030\u00b0])\u2212(?=\w|{_NUMERAL}|{_OWN})|(?<=[\w)\]])(\u2212)")      # f(x)−5, x−(y); and O−, a blood group, or a charge of 2−, which is no sign of what follows
+# The minus of a charge, however it is typed: SO₄²⁻(aq), SO₄²−(aq), SO4^{2−}(aq), NO₃⁻−N, 1⁺⁻π; and a lowered one, k₋−k₊, P₊₋(k). Once folded it would be one on the line, as in x²−(y).
+_A_CHARGE = re.compile(r"(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207a])[\u207b\u2212](?![\u00b2\u00b3\u00b9\u2070\u2074-\u2079])|\u207b(?=[\u207a\u2212])|\u208b(?=\u2212)|(?<=\u208a)\u208b|(?<=\^\d)\u2212|(?<=\^[{(]\d)\u2212")
 _UPWARDS = re.compile(rf"(?<![\w.,/:^\-\u2010-\u2015\u2212])((\d[\d,]*(?:\.\d+)?)[%\u00b0]?)--(?=[{_MONEY}]?(\d[\d,]*(?:\.\d+)?))")
 _ELIDED = re.compile(r"(?i)(?<![^\W_])(?:[^\W\d_]|qu)['\u2019]$")                 # L'Express, O'Brien, qu'Anne: one word with what follows
 _TYING = frozenset("-\u2010\u2011\u2012\u2013\u2212/&_\u00b7\u22c5\u00b0")
@@ -506,17 +508,17 @@ def _stretch(text: str) -> str:
         text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
         text = re.sub(rf"({_TEN}|\d(?=\s+\u207b))\s+(?=[{_SUPER}]+(?![{_SUPER}/\u2044]|{_NO_UNIT}))", r"\1", text)      # 10 ⁶, 10 ⁶m, not 10 ¹⁴C; 3 ⁻⁶
         text = _IN_BRACKETS.sub(r"\1", text)                                   # 10⁽⁻⁶⁾
+        text = re.sub(rf"(?<=[\d\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_FRACTIONS}])(?<!\u215f)(?=[\u2080-\u2089])", "_", text)      # x²₁, xᵏ⁺¹₁; but ⅟₈ is 1/8
         text = re.sub(rf"[{_SUPER}]{{1,9}}[/\u2044][{_SUPER}]{{1,9}}|[{_SUPER}{_UP}]{{3,}}", lambda m: _raised_sum(      # x²/³, 2ⁿ⁺¹
             text[max(0, m.start() - 24):m.start()], unicodedata.normalize("NFKC", m[0])) or m[0], text)
         text = re.sub(rf"(?<=\d)(?!\u207a)(?=[{_SUPER}]+[/\u2044][{_SUPER}])", " ", text)      # 3¹/² is 3 1/2 as well; Brca1⁺/⁻ has no space
-        text = re.sub(rf"(?<=[\d{_FRACTIONS}])[{_UP}]+", lambda m: _written(_compat(text[max(0, m.start() - 24):m.start()]), unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, 1ˢᵗ
-        text = re.sub(rf"(?<=[\d\u2080-\u2089{_FRACTIONS}])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\s?\d|(?<=\u207b)[a-z](?![\w-]))|\u207d)", "^", text)      # not CD4⁺T, nor NH₄⁺ions; but 10⁻ 6
+        text = re.sub(rf"(?<=[\d\u2080-\u2089{_FRACTIONS}])[\u2071\u207f]*[{_UP}][\u2071\u207f{_UP}]*", lambda m: _written(_compat(text[max(0, m.start() - 24):m.start()]), unicodedata.normalize("NFKC", m[0]), "sup"), text)      # 2ᵏ, x₁ᵏ, 1ˢᵗ, 2ⁿᵈ
+        text = re.sub(rf"(?<=[\d\u2080-\u2089{_FRACTIONS}])(?=[{_SUPER}{_RINGED}])(?![\u207a\u207b](?!\s*[{_SUPER}{_UP}]|\s?\d|(?<=\u207b)[a-z](?![^\W\u2080-\u2089]|-))|\u207a\u207a|[\u207c\u207d])", "^", text)      # not CD4⁺T, nor NH₄⁺ions, UO₂⁺⁺, SO₄⁼; but 10⁻ 6
         if "^\u207a" in text:
             text = re.sub(rf"({_TEN}\^)|\^(?=\u207a\d)", r"\1", text)          # 7⁺5: only 10 and 2 have a power whose plus is raised alone
         text = re.sub(rf"(?<=[{_POINTS})}}])(?=([\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}]+))", lambda m: _after_a_point(text[max(0, m.start() - 24):m.start()], _compat(m[1]), text[m.end(1):m.end(1) + 3])
                       if _AFTER.search(text[max(0, m.start() - 4):m.start()]) else "^", text)
-        text = re.sub(rf"(?<=[\d\u00b2\u00b3\u00b9\u2070-\u2079{_FRACTIONS}])(?<!\u215f)(?=[\u2080-\u2089])", "_", text)      # but ⅟₈ is 1/8
-        text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
+        text = re.sub(rf"(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079{_RINGED}])(?=\.?[\d{_FRACTIONS}])", "^  ", text)      # ¹5 people are not 15, nor ¹250 1 250
         text = re.sub(rf"((?:(?i:log)|(?<![)\]])(?<![^\W\d_\u215f]))[\u2080-\u2089]+)(?=\.\d)|(?<=[\u2080-\u2089])(?=[\d{_FRACTIONS}])", r"\1 ", text)      # log₁₀5 and log₁₀.5; but PM₂.5 is PM2.5
     text = _compat(text).replace("'", '"').replace("\u2044", "/")
     if "**" in text:                                                           # 10**6
@@ -748,7 +750,7 @@ def _by_a_figure(text: str, quote: str) -> bool:
 # MathML, <math><msup><mn>10</mn><mn>6</mn></msup></math> (or Word's <m:oMath>), and the copy that
 # KaTeX or MathJax draws of a formula: nested spans, in which 10^6 is 106.
 _MATH = re.compile(rf"(?i)<!--|<(?:script|style|noscript|title){_NAMED}|<(/?)(?:\w+:)?o?math{_NAMED}|" r"<(?:(span)\b[^<>]*\bclass=[\"']?(?:[^\"'<>]{0,99}\s)?(?:katex-html|mjx-math)[\"'\s>]|(nobr)\b[^<>]*>(?=<span[^<>]*\bclass=[\"']?math[\"'\s>]))")
-_IN_A_VALUE = re.compile(r"""<[a-zA-Z][^<>]*=\s*(?:"[^"]*|'[^']*)$""")
+_IN_A_VALUE = re.compile(r"""<[a-zA-Z](?:[^<>]*|(?:[^<>"']|"[^"]*"|'[^']*')*)=\s*(?:"[^"]*|'[^']*)$""")      # a value before it may hold a ">"
 _BEFORE_COPY = re.compile(r"(?i)</(?:\w+:)?math\s*>\s*(?:</span\s*>\s*)*$")     # KaTeX sets the MathML before what it draws,
 _AFTER_COPY = re.compile(rf"(?i)</(?:nobr|span)\s*>\s*(?:<span[^<>]*>\s*)*<(?:\w+:)?math{_NAMED}")      # and MathJax after it
 _STACKED = re.compile(r"\b(?:vlist|m(?:su[bp]|frac|sqrt|root|over|under|table|enclose|multiscripts))")      # what they draw above or below the line
@@ -770,7 +772,7 @@ def _formulas(raw: str, tight: bool = False) -> str:
     with no spaces about the signs in them, n=5."""
     if not any(word in raw.lower() for word in ("math", "katex")):
         return raw
-    told = re.search(r"""=\s*(?:"[^"<>]*|'[^'<>]*)<""", raw)                    # alt="a <math> b" opens nothing
+    told = re.search(r"""=\s*(?:"[^"<]*|'[^'<]*)<""", raw)                    # alt="a <math> b" opens nothing
     out: list[str] = []
     at, start, body, endless, unshown = 0, -1, 0, 0, 0
     never: set[str] = set()                    # a comment, or a kind of element, that is opened and never closed
@@ -826,6 +828,8 @@ def _formula(mathml: str, tight: bool = False) -> str:
                 out[-1] = ","
             if script != " ":
                 said = "".join(out[begins:]).replace(" ", "").lstrip(_TO_A_NAME + _FROM_A_NAME)
+                if (bare := said.rstrip(_FROM_A_NAME))[-1:].isdigit():         # a figure is no name: what follows x₂ on the line is none of the index's
+                    said = bare
                 del out[begins:]
                 said = _script(out[-1].rstrip(_ENDED) if out else "", said, script == "_")
                 out += [(_SUNK if script == "_" else _RISEN) + said + _ENDED] if said else []
@@ -1191,7 +1195,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
     level, depth, note, linked, wrapped, bare = "", 0, False, False, False, False
     link = False                               # inside a link to a place on a page, and nothing in it yet
     anchor: tuple[int, bool] | None = None     # where the open link to a place on a page begins in `flow`; is it named a note
-    lead: tuple[int, bool, str] | None = None  # one that has closed and holds a number: a figure right after it settles it
+    lead: tuple[int, bool, list[str]] | None = None      # one that has closed and holds a number: a figure right after it settles it
     listed: tuple[int, bool, str] | None = None      # and one of a number or several that is on the line: where it ends in `flow`; is it named a note; its last comma
     tagged = 0                                 # do tags stand between here and the last text? 1, tags that open; 2, others too. A comment and a <wbr> part no word
     endless: set[str] = set()                  # kinds of element that are opened and never closed
@@ -1202,9 +1206,9 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         if not text:
             return
         text = _UNSEEN.sub("", _unescape(text))                            # 10&#8288;<sup>6</sup>
-        if text and lead:
+        if text and lead and not anchor:                                       # two links side by side are as one
             if text[0].isdigit() and not level:                                # <a href="#fn1">1</a>5 people
-                mark_link(*lead)
+                mark_link(*lead[:2], "".join(lead[2]))
             lead = None
         if level and text:
             high.append(_HYPHENS.sub("-", text))                               # 10<sup>&#8209;6</sup>
@@ -1234,11 +1238,12 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                     out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15, nor <sup>1.</sup>5 1.5; two spaces, for 10^ 6 is a power
             out.append((kind, text))
             if kind in ("note", "mark"):
-                left += text[-1] if text[-1] in _LISTS and left[-1:] != " " else ""      # it parts two marks as one on the line does
+                left += text[-1] if text[-1] in _LISTS and left[-1:] not in _LISTS | {" "} else ""      # it parts two marks as one on the line does
             elif not (was in ("note", "mark") and left[-1:] == " " and _BETWEEN.fullmatch(text)):      # CO2 <sup>1</sup>,<sup>2</sup> has no "2 ,"
                 shown = unicodedata.normalize("NFKC", _MARKS.sub("", text[-48:])[-24:])
                 plain = _powers(shown)                                         # 10^{2}, but no sum: the 2 of 2^{1/2} is no base
-                left = (left + "^" * piece + (shown if _HIGH in plain else plain).rstrip("}"))[-24:]      # (1 + r)^2: nor is that 2
+                left = (left + "^" * piece + (shown if _HIGH in plain else plain))[-24:]      # (1 + r)^2: nor is that 2
+                left = left if re.search(r"(?<![\^_])\{[^{}]*\}$", left) else left.rstrip("}")      # {0, 1} ends in a bracket of its own, 2^{n+1} in none
 
     def mark_link(start: int, named: bool, number: str) -> None:
         nonlocal level, linked, bare, note
@@ -1402,14 +1407,21 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                 start, named = anchor
                 text, anchor = "".join(flow[start:]).replace(_HIGH, ""), None
                 number = _LINKED.fullmatch(text)
-                if number and (named and apart != 1 or not text[0].isspace()) and (_AGAINST.match((flow[start - 1] if start else left)[-1:]) or not start and out and out[-1][0] or
+                if number and not lead and (named and apart != 1 or not text[0].isspace()) and (_AGAINST.match((flow[start - 1] if start else left)[-1:]) or not start and out and out[-1][0] or
                                out and out[-1][0] in ("note", "mark") and start == 1 and _BETWEEN.fullmatch(flow[0])) and not (
                         # The numbers of a list are on the line where its first is: [48,66], steps 3,4; but Table 1,³
                         listed and listed[1] == named and _BETWEEN.fullmatch(listed[2] + "".join(flow[listed[0]:start])) or _IN_A_LIST.search("".join(flow[max(0, start - 99):start])[-999:])):
                     # 15<a href="#fn1">1</a> people: right against a word or a number, a note that a style sheet raises
                     mark_link(start, named, number[not apart])
                 elif several := _LINKED_LIST.fullmatch(text):
-                    lead, listed = number and not number[2] and (named or not text[-1].isspace()) and (start, named, number[not apart]), (len(flow), named, several[1])
+                    if number and not number[2] and (named or not text[-1].isspace()):
+                        lead = lead or (start, named, [])                      # <a href="#fn1">1</a><a href="#fn2">2</a>5 people
+                        lead[2].append(number[not apart])
+                    else:
+                        lead = None
+                    listed = (len(flow), named, several[1])
+                elif text:
+                    lead = None
         elif tag == "meta":
             # Text a page carries in <meta>: a legitimate quote often comes from a tag
             # that never renders as visible text. Delta hit exactly this case -- a quote
@@ -2029,7 +2041,7 @@ def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
 def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str | None]:
     """find_quote for a quotation as it was written. The page may hold its signs too, so it is
     looked for as it stands first; and where it is not there, as Markdown shows it, a formula with
-    its spaces and without, and with x^2_i as x_i^2; then with the brackets of a power, x^(i), as the page's own; and last
+    its spaces and without, and with x^2_i as x_i^2, and SO₄²⁻(aq) or SO₄²−(aq) with the hyphen that _pieces writes for a raised minus sign; then with the brackets of a power, x^(i), as the page's own; and last
     with each tag as text, x<sup>2</sup>, for a page that shows how HTML is written. What people type with raised and lowered
     characters is read as they mean it, 10\u207b6 as 10^-6; but where the very same characters stand on the page, as the page is.
     "level": it is found, and says that something is raised, x^2, which the page has lowered, or sets on the line after a dash.
@@ -2043,7 +2055,7 @@ def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str |
             high += "".join(t.rstrip(_ENDED) if k in kinds or t.strip() in _POINTS else "|" for k, t in page).split("|")
         lists = {normalize(re.sub("[{^}]", "", t).strip(_POINTS + " ")).replace("\u00b7", "."): "^" + t.strip(_POINTS + "^ ") for t in high if t.strip()}
         listed = _LISTED.sub(lambda m: lists.get(normalize(_compat(m[0])).replace("\u00b7", "."), m[0]), plain)
-    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", plain), _A_MARK_TOO.sub("^", plain))) for bare in (False, True) for tight in (False, True)]
+    forms = [unmarked(order, tight, bare) for order in dict.fromkeys((listed, _TWO_SCRIPTS.sub(r"\2\1\4\3", plain), _A_MARK_TOO.sub("^", plain), _A_CHARGE.sub("-", plain))) for bare in (False, True) for tight in (False, True)]
     for other in dict.fromkeys((*forms, *(_OWN.sub(_RISEN + r"\1" + _ENDED, form) for form in forms), unmarked(_unescape(plain).replace("<", "&lt;")))):
         if other != text and found[0] not in _FOUND:
             again = find_quote(quoted(other), raw, made)

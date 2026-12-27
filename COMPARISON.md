@@ -185,8 +185,10 @@ quotation pass.
   is a letter: `$2^n k$` for 2ⁿk. And one that leaves out a space which the page has: `$[0,1]$` for [0, 1], or
   `$x_\theta J$` for x<sub>θ</sub> J. A formula of signs or letters alone that ends right before a figure, for its `$`
   is then read as money's: `$<$12`, `$p<$0.05`, `12$/$3`; `$\geq$12`, with a command in it, is found. A formula that
-  is closed before the power or the index, which is typed as a raised or lowered character: `$x$²`. And a TeX space
-  that stands outside the `$` signs: `10\,$\mu$m`.
+  is closed before the power or the index, which is typed as a raised or lowered character: `$x$²`. A fraction of one
+  sign right behind a power, `$10^2$½`, where 10²½ is found. A charge of one sign after two letters and a figure, right
+  before a bracket, an arrow or a point in the middle: `$NO_3^-$(aq)`, and NO3^-(aq) too, where NO₃⁻(aq) and
+  "NO3^- (aq)" are found. And a TeX space that stands outside the `$` signs: `10\,$\mu$m`.
 - **A formula that is a picture** is no text, nor is what the picture's `alt` says of it. A quotation that holds the
   formula is accused, and one that leaves a gap there passes. So it does where a page leaves a formula out of its own
   description in its head, as ar5iv's do: "with speeds above km s-1" passes on one that says 800 km s⁻¹ below.
@@ -208,7 +210,9 @@ quotation pass.
   are one mark unless each has a tag of its own that says it is a note, by a link or a class: a quotation that copies
   only one of them can be accused. So can one that keeps the second alone after a number, "2017[2]" on 2017[1],[2].
   And a power that has a note's figure in its own tag, `10<sup>6<a href="#fn1">1</a></sup>`, is one power, as the screen
-  shows it: "10^61" passes there, and "10^6" is accused.
+  shows it: "10^61" passes there, and "10^6" is accused. And a row of more than some twenty marks that each hold their
+  comma, `<sup>11,</sup><sup>12,</sup>` and so on, is accused when it is copied flat. Of 831 saved pages one has a row
+  of twelve or more.
 - **A note's number in round brackets** that stands on the line is text, raised or not: (1), as EUR-Lex sets all of
   its notes, and some journals their references. A quotation that leaves it out is accused. [1] is known for a mark.
 - **A raised figure typed between backslashes,** `10\26\` for 10²⁶ and `\3\` for a note, as the US government's plain
@@ -233,8 +237,10 @@ quotation pass.
   one right after a figure and a comma, a point or a colon is taken for a mark, and those behind it too: "section 2.3"
   is accused on `section 2.<a href="#s3">3</a>`, "John 3:16" where only the 16 is a link, "refs 48,66" where the 48 is
   none, and "Tables 1,2" on `<a href="#t1">Tables 1</a>,<a href="#t2">2</a>`, whose first link holds a word too. And one
-  right before a figure is a mark: "15 people" is accused on `<a href="#t1">1</a>5 people`, where "5 people" passes,
-  and "1,250" on `1,<a href="#t2">2</a>50`.
+  right before a figure is a mark, and so are two with nothing between them: "15 people" is accused on
+  `<a href="#t1">1</a>5 people`, where "5 people" passes, and "1,250" on `1,<a href="#t2">2</a>50`. Two whose comma has a
+  tag of its own are not seen to belong together: "15 people", with both left out, is accused on
+  `15<a href="#fn1">1</a><span>,</span> <a href="#fn2">2</a> people`.
 - **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
   "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
 - **A word raised after a number,** or letters with no space between them, are read on the line: 10<sup>pH</sup> is
@@ -259,7 +265,8 @@ quotation pass.
   `$x^n_1$` pass on it, and `$x^{n^1}$` does not. And an index of several parts is read in a row, `x<sub>n+1</sub>` as
   xn+1: `$x_n+1$` passes on it, and `x_{n+1}`, which is right, is accused, or undecided with its `$` signs. So
   `k2_{off}` is accused for a word lowered after a figure, k2<sub>off</sub>, where k2off passes, and `$1_A$` for
-  1<sub>A</sub>, where 1A does.
+  1<sub>A</sub>, where 1A does. And two minus signs side by side are read as one dash, raised ones too: "SO₄⁻" passes
+  on SO₄⁻⁻, an old way to write SO₄²⁻, where "Ca⁺" is accused on Ca⁺⁺. None of 831 saved pages has two raised so.
 - **A figure raised or lowered right after another figure** makes another number when it is told flat, in a name
   too: "χ21" is accused on χ²₁, "x12" on x₁², and "CO21" on `CO<sub>2</sub><sup>1</sup>`, a note's mark copied flat.
   So is a mark copied flat after the stop of a number, "in 2019.1 It", or of a name whose last figure stands on the
@@ -273,7 +280,9 @@ quotation pass.
   and "1010₂" is accused.
 - **A formula in MathML that is put together in an unusual way loses its power:** one that never closes the power,
   `<msup><mn>10</mn><mrow><mn>6</mn></math>`, or that has its own note, the `<annotation>`, inside the power and not at
-  its end. "106" passes there, and "10^6" is accused. None of 17,489 formulas on 831 saved pages is set so.
+  its end. "106" passes there, and "10^6" is accused. None of 17,489 formulas on 831 saved pages is set so. Nor has any
+  of them a tag inside it with a `>` in an attribute, `<mn data-u="a>b">`: the power is accused there, or undecided where
+  the quotation begins with it.
 - **A raised letter that is a link to a place on the page** is taken for a table's note, after a number too: "10"
   passes, with the line that says a mark was left out, on `10<sup><a href="#n">n</a></sup>`. A figure there, or
   anything with a minus sign, is not: see part 4.
