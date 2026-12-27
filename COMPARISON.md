@@ -343,5 +343,11 @@ quotation pass.
 - **A quotation may stop right before a bracket,** whatever the bracket holds and wherever it stands: "f" passes on f(x),
   "CD4" on CD4(+), "values of τ" on τ<sup>(3)</sup>, and "about 10" on 10<sup>(6)</sup> and on 10(-6), as PubMed's
   abstracts have 10⁻⁶. With its sign in the raised brackets, 10<sup>(−6)</sup>, it is accused.
+- **And right before a prime, a star or a dagger,** since most of these are quotation marks and the marks of notes: "f"
+  passes on f′(t), "x" on x* and x<sup>∗</sup>, and "a wall of 5" on 5′. Behind a number any other symbol holds it back,
+  "5" on 5∞. Behind a letter only these do: +, −, °, ×, #, ♯, ♭ and a currency's sign. So "x" passes on x∞ and on x≤2.
+- **A raised minus that a formula in MathML writes as a plain hyphen,** `<msup><mi>Cl</mi><mo>-</mo></msup>`, may be cut
+  off like a hyphen: "found Cl" passes on it, as in every version, and is undecided where the formula has −. None of the
+  3,002 minus signs in the formulas of 831 saved pages is written with a hyphen.
 - **It looks at ten thousand places at most.** A quotation of a letter or two that stands inside longer words more
   often than that can be accused.
