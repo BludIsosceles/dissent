@@ -347,14 +347,14 @@ what it still does not see. Read that last list before you rely on it. The five 
 - **A quotation may stop right before a bracket.** "about 10" passes on 10(-6), as PubMed's older abstracts write 10⁻⁶.
 - **A formula that a script draws, or that is a picture,** can be told rightly and still be accused.
 
-The pages that stalled the check no longer do. On some its time grew with the square of their length: an
-eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have taken
-minutes. On every kind of page that was tried it now grows with the length. It is slower on an ordinary
-page than v0.9 was. A quotation
-that is on the page takes about eight times as long: less than a tenth of a second on the middle one of 40
-real pages, and half a second on the slowest. One that is not there is looked for in more ways: four tenths
-of a second in the middle where it is cut inside a word, and two and a half seconds on the slowest. A page
-of 15 MB takes up to a minute, and up to four if it has formulas.
+The pages that stalled the check no longer do. On some its time grew with the square of their length:
+an eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
+taken minutes. On every kind of page that was tried it now grows with the length. It is slower on an
+ordinary page than v0.9 was. On 40 real pages a quotation that is on the page took 0.07 seconds of a
+processor in the middle and 0.49 at the longest, about 9 times what v0.9 took. One that is not there
+is looked for in more ways. Where that takes longest it was 0.36 seconds in the middle, some 40 times
+v0.9's, and 2.6 on the slowest page. A page of 15 MB took up to 44 seconds, and up to 3.7 minutes if
+it has formulas.
 
 Nor can one page end the check of all the others. Up to v0.9 a character written as a number of more than
 4,300 digits did, and so did some damaged PDFs. Such a page is read now, and one that breaks the reader all
@@ -364,7 +364,48 @@ No verdict was added or renamed. The JSON has one new field, `text_note`, and on
 where there is something to say: other output is v0.9's, key for key. The page's closest words, which a
 report shows beside an accusation, are now the same in each run.
 
-*The held-out measurement is written here before the release.*
+**Measured on pages that nobody had looked at.** 355 pages were saved and packed away on 26 December 2026, and
+opened once, when v0.10's code was final: Wikipedia articles in thirteen languages, pages that the English
+ones cite, and research papers. (An earlier set is not counted: three of the author's own scripts had gone
+through it too soon.) 322 of the pages have sentences to quote. Each sentence was quoted rightly, in the ways
+people and models quote, and then wrongly, by programs of the same author. So the tables say how the two
+versions differ, and not how often a citation in a real report is wrong.
+
+| Quoted rightly | asked | v0.9 accuses | v0.10 accuses | v0.10 cannot tell |
+|---|--:|--:|--:|--:|
+| as a person types it | 71,043 | 6,414 | 54 | 65 |
+| as a model types it | 71,043 | 14,734 | 54 | 24 |
+| as a printer sets it | 71,043 | 5,076 | 60 | 23 |
+| copied off the screen | 70,842 | 2,768 | 35 | 17 |
+| copied without its note marks | 549 | 549 | 2 | 4 |
+| some of its words | 65,283 | 3,375 | 23 | 65 |
+| with its formula in TeX | 3,759 | 3,759 | 79 | 246 |
+
+| Quoted wrongly | asked | v0.9 verifies | v0.10 verifies | v0.10 cannot tell |
+|---|--:|--:|--:|--:|
+| a word or a number cut short | 103,332 | 98,612 | 0 | 34 |
+| cut at a hyphen or a sign | 21,997 | 20,809 | 2 | 21,914 |
+| a power flat or left out, or a note's number run in | 353 | 67 | 2 | 41 |
+| a digit changed, or a word left out | 85,822 | 11 | 0 | 19 |
+| one small thing wrong: a minus gone, "<" for ">", 3.5 as 35 | 50,779 | 1 | 3 | 4,274 |
+
+Of 321,198 right quotations that v0.9 verified, v0.10 no longer verifies 34. On PDFs it accuses none, no
+longer verifies 10 of 6,994 right ones, and still verifies 36 of 7,179 words and numbers cut short that v0.9
+did.
+
+What had to hold was written down before the pages were opened: 81 conditions. 79 held. Two did not. Of 65
+quotations that run over a formula which is not read, v0.10 accuses 8, and 6 were allowed. In each of the
+eight the formula has a fraction, a bar or a dot, and was copied flat off the page. v0.9 accuses all 65. And
+in one paper on astronomy it verifies two quotations with ℱ⁻¹ set flat, as ℱ−1: a copy off the screen reads
+so, and x⁻¹ is taken for x-1 as s⁻¹ is for s-1. v0.9 accuses these two, and 12 of the 16 right quotations of
+the same two sentences.
+
+Leaving formulas aside, v0.10 accuses 45 sentences in one way of typing or another, and v0.9 accuses every one
+of them too. Eighteen hold words that the page hides from the screen, most of them in the references of the
+Polish and the Russian Wikipedia. Fifteen are slips of the program that made the quotations: it left out
+something that the page prints. And where the raised figure of a name was left out, "Theta Orionis C" on
+Theta<sup>1</sup> Orionis C, v0.10 verifies 6 of 355 and says in its note that the page has a raised mark
+there. v0.9 accuses them.
 
 ## Scope: what this tool is actually for
 

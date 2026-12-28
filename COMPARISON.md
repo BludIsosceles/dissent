@@ -170,10 +170,12 @@ quotation pass.
 - **Words that a page strikes out or hides are read like the others:** those of a `<del>`, of a `<p hidden>`, of a
   `<template>`, of a `display:none` in a tag or in a style sheet, and all that follows a comment, a script or a style
   that is never closed. A quotation of them passes. A copy off the screen is accused where hidden words stand in the
-  middle of it: in the references of Swedish Wikipedia a web address is hidden so, and in Springer's facts about a book
-  a colon. Where they run into its first word or its last, as the number that some of German Wikipedia's tables are
-  sorted by, it is undecided or accused. One that is set as a note, as English Wikipedia's hidden "[update]" is, may be
-  left out.
+  middle of it: in the references of Swedish Wikipedia a web address is hidden so, in the Polish Wikipedia's an author's
+  initials, in the Russian Wikipedia's the word (рус.) for the language, and in Springer's facts about a book a colon.
+  Where they run into its first word or its last, as the number that some of German Wikipedia's tables are sorted by, it
+  is undecided or accused. One that is set as a note, as English Wikipedia's hidden "[update]" is, may be left out.
+- **A note's mark on a button is no note mark.** The Encyclopedia of Korean Culture sets its notes so,
+  `넋<button>주1</button>이어서`, and a quotation that runs over one is accused, with the mark or without it.
 - **What the browser adds of itself is no text:** the marks round a `<q>`, as round the quotations in the references of
   English Wikipedia, the numbers of a list, the words that a style sheet puts before or after. A quotation that has
   them is accused, `he said "yes" to it` on `he said <q>yes</q> to it`. Without them it passes.
