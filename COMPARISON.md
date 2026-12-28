@@ -247,8 +247,10 @@ quotation pass.
   `15<a href="#fn1">1</a><span>,</span> <a href="#fn2">2</a> people`. Two with nothing between them are one mark or none,
   whatever the page calls each, and with a space inside the second too: "Table 12 shows" passes on
   `Table <a href="#t1">1</a><a href="#fn2">2</a> shows`, and "Table 5 men", with the line that says a mark was left out, on
-  `Table <a href="#t1">1</a><a href="#fn2"> 2</a>5 men`. And one right before a link that holds words is on the line: "15 men"
-  passes on `<a href="#fn1">1</a><a href="#x">5 men</a>`. None of 831 saved pages has two such links side by side.
+  `Table <a href="#t1">1</a><a href="#fn2"> 2</a>5 men`, where "Table 1 25 men", as the screen has it, is accused. So is
+  "see 12,3" on `see <a href="#t1">1</a><a href="#fn2">2</a>,<a href="#t3">3</a>`. Version 0.9 finds both. And a linked number
+  right before a link that holds words is on the line: "15 men" passes on `<a href="#fn1">1</a><a href="#x">5 men</a>`. None of
+  831 saved pages has two such links side by side.
 - **A figure raised after a number and any other sign** than a point, a comma or a colon is read on the line too:
   "2010–4" passes on `2010–<sup>4</sup>`, though that 4 may be a note, and "3/4" on `3/<sup>4</sup>`.
 - **A word raised after a number,** or letters with no space between them, are read on the line: 10<sup>pH</sup> is
