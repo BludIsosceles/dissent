@@ -2,7 +2,7 @@
 
 Each case names the guard and the failure it prevents. Run: python3 tests/test_guards_r7.py
 """
-import io, pathlib, ssl, subprocess, sys, tempfile, urllib.error, urllib.request
+import io, json, pathlib, ssl, subprocess, sys, tempfile, urllib.error, urllib.request
 
 root = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
@@ -24,6 +24,13 @@ with tempfile.TemporaryDirectory() as t:
                        stdin=subprocess.DEVNULL)
     case("no citations found exits 2, not a clean 0", r.returncode == 2 and "no citations found" in r.stderr,
          (r.returncode, r.stderr[-160:]))
+    # -- a report says which release made it
+    doc.write_text('A claim [third_party_analysis] http://127.0.0.1:9/nothing-listens — "a quotation"\n')
+    said = [subprocess.run([sys.executable, str(root / "dissent.py"), str(doc), *more], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL).stdout for more in ((), ("--json",))]
+    case("the report and the JSON name the release",
+         said[0].startswith("\ndissent 0.10.0 — 1 citation(s)\n") and json.loads(said[1])["version"] == "0.10.0",
+         (said[0][:60], said[1][:60]))
 
 # -- network: a broken certificate is the citation's problem ("gone"), not a transient one
 e = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed"))
@@ -50,6 +57,14 @@ case("mostly-script page is unreadable (script share alone)",
 thin = HEAD + "<div class=a></div>" * 12000 + "<p>" + words + "</p></body></html>"   # no script, text < 1% of raw
 case("text under 1% of a large page is unreadable (ratio alone)",
      "mostly script" in (R(thin, words) or ""), (len(words) / len(thin), R(thin, words)))
+# Half of a page and no less. The scripts stand side by side from the page's first sign on; one speaks of a <script>, and
+# after them comes one that never closes, which is not counted.
+scripts = '<script>var a = "<script>";' + "x" * 1000 + "</script><SCRIPT src=a></SCRIPT ><script>" + "y" * 2000 + "</script>"
+for more, want in ((0, True), (1, False)):
+    rest = HEAD + "<p>" + words + "</p>%s<script>never closed"
+    half = scripts + rest % (" " * (len(scripts) - len(rest % "") + more))
+    case(f"scripts that make up half of a page{', less one sign' * more}: {'unreadable' if want else 'read'}",
+         ("mostly script" in (R(half, words) or "")) == want and (want or R(half, words) is None), R(half, words))
 pdf_raw = "%PDF-1.7\n" + "stream " * 600
 case("raw PDF bytes served as text are unreadable, not read",
      R(pdf_raw, "stream " * 600) is not None and "PDF" in (R(pdf_raw, "stream " * 600) or ""),

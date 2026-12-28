@@ -139,7 +139,8 @@ so a gate that must not let one through has to read the verdicts and not the exi
   "HomeProductsPricesContact". And a word that a tag cuts in two, however short the quotation: "able" on
   `<em>un</em>able`.
 - **A formula that holds more than powers and indices:** a fraction, a root, an accent. "a value of x/2 was found"
-  is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it.
+  is `UNVERIFIABLE` where the page has the fraction and the words on both sides of it. Where the fraction is the very
+  last thing on the page, with not a stop or a word anywhere after it, the quotation is accused, as in every version.
 - **A formula that begins inside an attribute,** a title or a description, and does not end there: if its `<math>` stands
   more than 400 characters into the attribute, the page's text from there to the next `</math>` is not read.
 - **A formula that the quotation types in more TeX than is read here:** a fraction, a root, an accent, an index of

@@ -143,6 +143,57 @@ def t_extract_html():
     assert m["host"] == "skoda-storyboard.com" and not m["challenge"], m
 
 
+def t_extract_linked_data_and_no_other_script():
+    # A script of another kind before it or after it is passed over, though it reads as JSON and speaks of an article.
+    m = D.page_metadata('<title>T</title><script type="application/json">{"@type":"Article","headline":"State of the app"}</script>'
+                        '<script>var broken = {</script>'
+                        '<SCRIPT TYPE="Application/LD+JSON">{"@type":"Article","headline":"The headline"}</SCRIPT>'
+                        '<script type="application/json">{"@type":"Article","headline":"State of the app once more"}</script>',
+                        "https://example.com/")
+    assert m["titles"] == [["title", "T"], ["jsonld:headline", "The headline"]], m["titles"]
+
+
+def t_extract_as_a_reader_sees_it():
+    m = D.page_metadata('<titles>None</titles><title>One</titles> title</title><h1x>none</h1x><h1>One heading</h1>'
+                        '<script type="application/ld+json">{"@type":"Article","headline":"  The &amp;  head\\n line "}</script>', "https://example.com/")
+    assert m["titles"] == [["title", "One title"], ["h1", "One heading"], ["jsonld:headline", "The & head line"]], m["titles"]
+    assert D._fold("Caf&eacute; &AMP; Co") == "cafe & co" and D._fold("") == D._fold(None) == "", (D._fold("Caf&eacute; &AMP; Co"), D._fold(None))
+
+
+def t_extract_each_in_its_order():
+    # The first title and the first heading count. Of the rest each one does, in the page's order; of the times the first twenty.
+    m = D.page_metadata(
+        '<meta name="twitter:title" content="One"><metadata name="og:title" content="none"><META NAME=og:title CONTENT=Two>'
+        "<meta property=' og:title ' content='Three'><meta property=\"og&#58;title\" content=\"Four\"><meta name=\"author\" content=\"A. Writer\">"
+        '<title lang="en">First title</title><title>Second title</title>'
+        '<script type="application/ld+json">{"@type":"Article","headline":"Five"}</script>'
+        '<script type="application/ld+json">{"@type":"Article","headline":"Six"}</script>'
+        '<h1 class="a > b">First heading</h1><h1>Second heading</h1><timeline datetime="1999-01-01"></timeline><time>today</time>'
+        + "".join(f'<time datetime="2024-01-{d:02d}">that day</time>' for d in range(1, 23)), "https://example.com/")
+    assert m["titles"] == [["title", "First title"], ["twitter:title", "One"], ["og:title", "Two"], ["og:title", "Three"],
+                           ["og:title", "Four"], ["h1", "First heading"], ["jsonld:headline", "Five"],
+                           ["jsonld:headline", "Six"]], m["titles"]
+    assert m["authors"] == [["author", "A. Writer"]], m["authors"]
+    assert m["dates"] == [["time", f"2024-01-{d:02d}"] for d in range(1, 20)], m["dates"]      # the time without a date is one of the twenty
+
+
+def t_extract_what_is_empty_missing_or_never_closed():
+    def titles(html):
+        return D.page_metadata(html, "https://example.com/")["titles"]
+    assert titles("<title>At the very start</title><p>text</p>") == [["title", "At the very start"]]
+    assert titles('<meta property="og:title" content="At the very start"><p>text</p>') == [["og:title", "At the very start"]]
+    for long, want in ((300, 1), (301, 0)):                                                    # a heading of 300 signs is one, a longer one is a text
+        assert titles(f"<p>text</p><h1>{'x' * long}</h1>") == [["h1", "x" * long]][:want], long
+    for empty in ("<title></title><title>Second</title>", "<h1></h1><h1>Second</h1>", "<title>Never closed", "<h1>Never closed",
+                  "<title", "</title><title", "</h1><h1 class=", '<meta property="og:title" content="Cut off', "<p>text</p>"):
+        assert titles(f"<p>text</p>{empty}") == [], (empty, titles(f"<p>text</p>{empty}"))
+    for name, field in (("title", "title"), ("h1", "h1")):                                       # read as a reader sees it
+        assert titles(f"<p>text</p><{name}>\n  Bread &amp; <i>milk</i>\n and more </{name}>") == [[field, "Bread & milk and more"]], name
+    assert titles("<p>text</p><h1 class='never closed>One</h1>") == [["h1", "One"]]               # a quote that never closes holds no ">"
+    assert titles('<h1>One</h1 ><title>T</title\n><script type="application/ld+json">{"@type":"Article","headline":"never closed"}') \
+        == [["title", "T"], ["h1", "One"]]
+
+
 def t_extract_url_dates_and_archive_host():
     m = D.page_metadata("<html><title>x y</title></html>",
                         "https://web.archive.org/web/20250702041512id_/https://www.verbund.com/en/press/2025/7/16/qurrent")

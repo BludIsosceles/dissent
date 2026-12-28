@@ -123,6 +123,33 @@ def plain_pdf() -> bytes:
     return build_pdf(SIMPLE_CONTENT + b"\n" + CID_CONTENT, CID_OBJS)
 
 
+def packed(*objs: tuple[int, bytes], more: bytes = b"") -> tuple[bytes, bytes]:
+    """An object stream that holds these objects. `more` stands in its index, beyond the number it gives."""
+    index, body = b"", b""
+    for num, text in objs:
+        index += b"%d %d " % (num, len(body))
+        body += text + b" "
+    index += more
+    return (b"<< /Type /ObjStm /N %d /First %d /Filter /FlateDecode >>" % (len(objs), len(index)),
+            zlib.compress(index + body))
+
+
+def packed_pdf() -> bytes:
+    """Two fonts packed in an object stream, as most writers have done since PDF 1.5. Each reads the same
+    glyphs through a map of its own. Before it stand a stream whose index is damaged, and one whose index
+    names the second font too, beyond the one object that it says it holds."""
+    font = b"<< /ToUnicode %d 0 R /Type /Font /Subtype /Type0 /BaseFont /Sub /Encoding /Identity-H >>"
+    other = CMAP.replace(b"<0065> <006C> <0074> <0061> <0047> <006D> <0062> <0048>",
+                         b"<0069> <0067> <0069> <0074> <0070> <006C> <0063> <002E>")
+    glyphs = CID_CONTENT[len(b"BT /F2 "):]
+    return build_pdf(b"BT /F1 " + glyphs + b"\nBT /F2 " + glyphs, {
+        2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 16 0 R /F2 17 0 R >> >> >>",
+        9: CID_OBJS[9], 10: (b"<< /Filter /FlateDecode >>", zlib.compress(other)),
+        29: (b"<< /Type /ObjStm /N 1 /First 6 /Filter /FlateDecode >>", zlib.compress(b"words << >>")),
+        30: packed((15, b"<< /Type /Font /Subtype /Type1 >>"), more=b"17 0 "),
+        31: packed((16, font % 9), (17, font % 10))})
+
+
 # Independent RC4 + key derivation for the encrypted fixture (not dissent's).
 PAD = bytes.fromhex("28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A")
 
@@ -207,11 +234,13 @@ route("/brotli", body=b"\x1b\x00\xf8\xff", headers={"Content-Encoding": "br"})
 route("/captcha-script", body=page(CAPTCHA_IN_SCRIPT))
 route("/challenge", body=page(CHALLENGE))
 route("/challenge-ua", body=page(CHALLENGE), browser=(200, page(ARTICLE), {}))
+route("/challenge-ua-power", body=page(CHALLENGE), browser=(200, page(ARTICLE.replace("</article>", "<p>Some 10<sup>6</sup> foxes were counted.</p></article>")), {}))
 route("/jsshell", body=page(JS_SHELL))
 route("/textlight", body=page(TEXT_LIGHT))
 route("/latin1", body=LATIN1, headers={"Content-Type": "text/html"})
 route("/empty", body=b"")
 route("/doc.pdf", body=plain_pdf(), headers={"Content-Type": "application/pdf"})
+route("/packed.pdf", body=packed_pdf(), headers={"Content-Type": "application/pdf"})
 route("/octet", body=plain_pdf(), headers={"Content-Type": "application/octet-stream"})
 route("/enc.pdf", body=encrypted_pdf(), headers={"Content-Type": "application/pdf"})
 AES_PDF = (b"%PDF-1.6\n1 0 obj << /Filter /Standard /V 4 /R 4 /CF << /StdCF << /CFM /AESV2 >> >> >> "
@@ -344,6 +373,33 @@ check("'captcha' only inside <script>, quote absent -> NOT_VERBATIM (no false ab
 check("real challenge page -> UNVERIFIABLE", lambda: expect(cite("/challenge"), "UNVERIFIABLE", reason="anti-bot"))
 check("challenge to dissent UA, real page to browser -> VERBATIM", lambda: expect(cite("/challenge-ua"), "VERBATIM"))
 
+
+def shown_to_a_browser():
+    # The page that the browser got is the one that is judged: its words are shown, and its title is compared.
+    for quote, near in (("some 106 foxes were counted", "10^6 foxes were counted"), ("the slow brown dog verifies nothing at all", "fox verifies every citation")):
+        c = cite("/challenge-ua-power", quote)
+        expect(c, "NOT_VERBATIM")
+        assert near in (c.near_miss or ""), c.near_miss
+        assert c.near_miss.startswith("...") == ("dog" in quote), c.near_miss      # the words themselves, or the most like them that there are
+    c = D.check_citation(D.Citation(tag="third_party_analysis", url=BASE + "/challenge-ua-power", quote=QUOTE, claim="c", line=1, declared_meta={"title": "Fox news"}))
+    expect(c, "VERBATIM")
+    assert "Fox news" in str(c.page_meta), c.page_meta
+
+
+check("challenge to dissent UA, real page to browser -> that page is judged", shown_to_a_browser)
+check("a charset that is declared is believed: Latin-1", lambda: (lambda s: s == "Ã©" or (_ for _ in ()).throw(AssertionError(repr(s))))(D.decode_text("é".encode(), "latin-1")))
+
+
+def a_tag_like_a_script():
+    # <scripture> is no script, though its text is long and a short script follows it.
+    text = "The words of an ordinary page. " * 40
+    raw = "<title>T</title><scripture>" + "<b></b>" * 1000 + "</scripture><script>x</script>" + text
+    assert D.readability(raw, text) is None, D.readability(raw, text)
+    assert "mostly script" in (D.readability(raw.replace("scripture", "script"), text) or ""), "the control"
+
+
+check("a tag that begins like a script is none", a_tag_like_a_script)
+
 # d. JS shell abstains; ordinary text-light page does not
 check("JS shell (text > 400 chars, mostly script) -> UNVERIFIABLE",
       lambda: expect(cite("/jsshell"), "UNVERIFIABLE", reason="script"))
@@ -360,8 +416,13 @@ check("PDF: escaped parens and octal escape decoded -> VERBATIM",
 check("PDF: hex string decoded -> VERBATIM", lambda: expect(cite("/doc.pdf", "repeated in hex"), "VERBATIM"))
 check("PDF: Type0 font through ToUnicode CMap (bfchar + bfrange) -> VERBATIM",
       lambda: expect(cite("/doc.pdf", CID_TEXT), "VERBATIM"))
+for which, name in (("first", "Delta GmbH"), ("second", "Digit plc.")):
+    check(f"PDF: the {which} of two fonts in an object stream, after a damaged one -> VERBATIM",
+          lambda name=name: expect(cite("/packed.pdf", name), "VERBATIM"))
 check("PDF served as application/octet-stream is still read",
       lambda: expect(cite("/octet", "repeated in hex"), "VERBATIM"))
+check("PDF: a quotation cut inside a word -> UNVERIFIABLE, and why",
+      lambda: expect(cite("/doc.pdf", "epeated in hex"), "UNVERIFIABLE", reason="the words are in the PDF's text, but inside a longer word or number, or with a note mark set flat against them: text taken from a PDF does not say which"))
 check("PDF: quote absent -> UNVERIFIABLE, never NOT_VERBATIM",
       lambda: expect(cite("/doc.pdf", "a sentence the report never says"), "UNVERIFIABLE",
                      reason="extraction attempted"))
