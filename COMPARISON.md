@@ -4,14 +4,15 @@ The second layer asks one thing: are the quoted words on the page? This page say
 it refuses, when it abstains, and what it does not see. It describes v0.10; the examples are run on the code before
 a release. For what dissent is and how to run it, see the [README](README.md).
 
-- `VERBATIM`: the words are there.
+- `VERBATIM`: the words are there. The last part lists the pages on which it says so and is wrong.
 - `NOT_VERBATIM`: they are not. This accuses the citation.
 - `UNVERIFIABLE`: it could not tell, and says why. This neither accuses nor verifies.
 
 ## 1. Figures keep their size
 
-- **Powers.** 10⁶, `10<sup>6</sup>`, `10^6`, `10^{6}` and `10**6` are one figure, and 106 is another. So is "10 6", as
-  it comes off a screen where the page has a space before the raised 6, and "2 3" where it has one before a raised 3.
+- **Powers.** 10⁶, `10<sup>6</sup>`, `10^6`, `10^{6}` and `10**6` are one figure, and 106 is another, which
+  is accused. "10 6" is accused too, though a screen's copy reads so where the page has a space before the raised 6, and
+  so is "2 3" where it has one before a raised 3.
   (After any other number a figure raised behind a space is taken for a note's, and its copy, "15 3", is found.)
   10⁽⁻⁶⁾, with raised brackets about a number and its sign, is 10⁻⁶. A figure that a style raises is raised too, as in
   the law of the EU: "greater than 1025" is not on a page that says greater than 10²⁵. The last part says which styles
@@ -97,7 +98,7 @@ so a gate that must not let one through has to read the verdicts and not the exi
   not have: "2^n + 1" on `2<sup>n+1</sup>`, "2^(n+1)" on `2<sup>n</sup> + 1`, "2^n log n" on `2<sup>n log n</sup>`,
   "x2/3" on `x<sup>2/3</sup>`, "n2log n" on `n2<sup>log n</sup>`. Or a word with its minus sign: "10-pH" on
   `10<sup>−pH</sup>`.
-- **A power told on the line in brackets of its own,** as PubMed's abstracts have it, or the other way round:
+- **A power told on the line in brackets of its own,** as PubMed's older abstracts have it, or the other way round:
   "10(-6) M" on 10⁻⁶ M, "kg(-1)" on kg⁻¹, "x(n+1)" on x⁽ⁿ⁺¹⁾, and 10⁻⁶ on a page that types 10(-6). One with no
   plus, minus or slash in it is still accused: "10(6)" on 10⁶.
 - **An index told as a power, or a power as an index:** `$R_2$` or R₂ where the page has R² with these words and R₂
@@ -372,8 +373,8 @@ quotation pass.
   figure that a space parts from a number is copied with it, and may look like its thousands: "1 250 patients"
   passes on a footnote that begins `<sup>1</sup> 250 patients`.
 - **A quotation may stop right before a bracket,** whatever the bracket holds and wherever it stands: "f" passes on f(x),
-  "CD4" on CD4(+), "values of τ" on τ<sup>(3)</sup>, and "about 10" on 10<sup>(6)</sup> and on 10(-6), as PubMed's
-  abstracts have 10⁻⁶. With its sign in the raised brackets, 10<sup>(−6)</sup>, it is accused.
+  "CD4" on CD4(+), "values of τ" on τ<sup>(3)</sup>, and "about 10" on 10<sup>(6)</sup> and on 10(-6), as
+  PubMed's older abstracts have 10⁻⁶. With its sign in the raised brackets, 10<sup>(−6)</sup>, it is accused.
 - **And right before a prime, a star or a dagger,** since most of these are quotation marks and the marks of notes: "f"
   passes on f′(t), "x" on x* and x<sup>∗</sup>, and "a wall of 5" on 5′. Behind a number any other symbol holds it back,
   "5" on 5∞. Behind a letter only these do: +, −, °, ×, #, ♯, ♭ and a currency's sign. So "x" passes on x∞ and on x≤2.

@@ -317,8 +317,10 @@ stands.
 The judges of layer 3 never see the page, so nothing later caught either. If you gate on dissent,
 upgrade: no earlier version is free of them.
 
-v0.10 keeps a figure's size, compares whole words and whole numbers, and forgives typography, of which
-earlier versions accused honest writers. Where it cannot tell, it says so:
+On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
+Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
+power is still flat, and there are web pages on which a changed number or a cut word still passes: COMPARISON.md
+lists them. Where it cannot tell, it says so:
 
 | On the page | Quoted as | Verdict |
 |---|---|---|
@@ -336,17 +338,19 @@ As before, `UNVERIFIABLE` does not make the run exit 1. A gate that must not let
 the verdicts and not the exit status alone.
 
 **[COMPARISON.md](COMPARISON.md) has the whole of it:** what counts as the same, when dissent abstains, and
-what it still does not see. Read that last list before you rely on it. The four that matter most:
+what it still does not see. Read that last list before you rely on it. The five that matter most:
 
 - **What stands around the quotation is not compared.** "effective" passes on "not effective". Quote whole
   sentences.
 - **PDFs come as flat text.** 10⁶ is 106 there. dissent never accuses on a PDF.
 - **A figure raised by its style alone,** without `<sup>`, is known in the usual cases and read flat in others.
+- **A quotation may stop right before a bracket.** "about 10" passes on 10(-6), as PubMed's older abstracts write 10⁻⁶.
 - **A formula that a script draws, or that is a picture,** can be told rightly and still be accused.
 
-A page can no longer stall the check. Its time used to grow with the square of the page's length: an
-eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have
-taken minutes. It now grows with the length, and every page takes longer than in v0.9. A quotation
+The pages that stalled the check no longer do. On some its time grew with the square of their length: an
+eighth of a megabyte of unclosed `<script>` tags took nine seconds, and half a megabyte would have taken
+minutes. On every kind of page that was tried it now grows with the length. It is slower on an ordinary
+page than v0.9 was. A quotation
 that is on the page takes about eight times as long: less than a tenth of a second on the middle one of 40
 real pages, and half a second on the slowest. One that is not there is looked for in more ways: four tenths
 of a second in the middle where it is cut inside a word, and two and a half seconds on the slowest. A page
