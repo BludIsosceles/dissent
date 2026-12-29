@@ -263,9 +263,6 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 # A hyphen between two words, a dash between two figures and a minus sign tie what stands on
 # their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
-# Thai to Khmer, Chinese, Japanese and Korean set a letter right beside a number. It is no part of the number, of a power or a charge, nor of
-# a name with a figure, as in CD4: 10^6个 is 10^6 and a word, and 是10^-3 a word and a number.
-_UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1100-\u11ff\u1780-\u17d3\u17d7\u17dc\u17dd\u1950-\u1974\u1980-\u19c9\u1a20-\u1a7c\u1aa7\u3005-\u3007\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua9e0-\ua9ef\ua9fa-\ua9fe\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
 _POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
 _A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
@@ -274,7 +271,7 @@ _OWN = r"(?:[(\[{|\u2016\u27e8\u2202\u2207\u222b]|\$(?=[^\W\d_]))"              
 _QUANTITY = rf"(?:(?:[^\W\d_]|{_NAMES})(?![^\W\d_])|[\u0391-\u03c9](?=[a-zA-Z])|{_OWN})"        # x, x2 or ΔG: no word, which a hyphen may stand before
 _TIE = re.compile(rf"(?<=[\d%\u2030\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+?|[\u2010-\u2015\u2212])[^\S\v]*([-\u2010\u2012\u2013\u2212]?)(?=[{_MONEY}]?\.?\d)|"      # 5–10, and in 10 – −5 the 5's own minus sign
                   rf"(?:(?<=[\d%\u2030\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
-                  rf"(?<=\w)(?!(?<=\^\d)(?<!10\^\d).[{_UNSPACED}])[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
+                  rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
                   rf"((?<![\w)\]^{_HIGH}\-])[-\u2010\u2012\u2013](?={_NUMERAL})|(?<![\w)\]^{_HIGH}%\u2030\u00b0\u2212])\u2212(?={_NUMERAL}|[^\W\d_]|{_OWN})|"      # and −x, where the sign can be no hyphen
                   rf"(?<=[(\[{{])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|{_QUANTITY})|(?<=[=<>\u2264\u2265\u2248])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|[^\W\d_]|{_OWN}))|"      # f( − x ), n = − 5
                   rf"(?<![^\s(\[{{\"\u00ab\u00bb\u2039\u203a=<>\u2264\u2265\u2248,;:|/\u2014\u2015])([-\u2010\u2012\u2013])(?=[^\W\d_]|{_OWN})|"      # -x may have either
@@ -298,9 +295,8 @@ _POWER_ENDS, _INDEX_ENDS = "\ufddb", "\ufddc"                                   
 _ENDS = {_RISEN: _POWER_ENDS, _SUNK: _INDEX_ENDS}
 _BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
-_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015{_HIGH}]|(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|\+(?!\.?\d)|(?!(?<=[{_UNSPACED}])\u00b7[{_UNSPACED}])[/&_\u00b7][\w(\[]|/[-+]|-/|(?<![{_UNSPACED}])\"[^\W\d_{_UNSPACED}]|(?<=\b[^\W{_UNSPACED}])[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
-_LETS_GO = re.compile(rf"(?:(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|(?<=[{_UNSPACED}])\u00b7)(?=[{_UNSPACED}])")      # 20°, 5$ and CD4+ end before such a letter, which begins a word; and 列夫·托尔斯泰 is Leo Tolstoy
-_ABROAD = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])(?<!(?<![^\W\d_{_UNSPACED}])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
+_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]|(?<=\b\w)[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
+_ABROAD = re.compile(rf"(?<=[^\W\d_])(?<!(?<![^\W\d_])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
 # character, and so are « and » with the spaces that French sets inside them. A source writing
 # "meritocracy" quoted as 'meritocracy' is a typographic difference, not a dishonest citation,
@@ -348,7 +344,7 @@ _NO_ALLELE = re.compile(rf"(?<![^\W\d_])(?:{_NAMES})(?![^\W\d_])|\+\w|-\d|^-?[^\
 
 def _name(before: str) -> tuple[str, bool]:
     """The word that `before` ends with, and is it a name: Stat3, Lep, TDP-43, CD4, pp60? Not n2, mn2, Ae or log2."""
-    word = re.search(rf"(?:[^\W{_UNSPACED}]|[.-])*$", _HYPHENS.sub("-", before[-24:]))[0]
+    word = re.search(r"[\w.-]*$", _HYPHENS.sub("-", before[-24:]))[0]
     return word, bool(len(re.findall(r"[^\W\d_]", word)) > 2 and not re.match(rf"(?:{_NAMES})\d*$", word) or re.match(r"CD\d|[gp]?p\d\d", word))
 
 
@@ -495,6 +491,24 @@ def _all_flat(m: re.Match) -> str:
     return m[0][:first] + re.sub("[_ ]", "", m[0][first:])
 
 
+# Chinese, Japanese, Thai, Lao, Khmer, Burmese and others put no space between two words, and Korean none between a number or a name and what is said of it: 约为10⁶个, 他说“T”细胞. Every rule here knows
+# what parts two words by a space. So a text gets one wherever a letter of these scripts meets another letter, a figure, a quotation mark or a sign that belongs to what it stands on. Whether it does is
+# told by what stands right at that place (before a minus, by the sign behind it too; for an end, by the last signs of the number): so what is a piece of a text is a piece of it still. A raised or lowered one stands on the letter: 5米² has none.
+_UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1100-\u11ff\u1780-\u17d3\u17d7\u17dc\u17dd\u1950-\u1974\u1980-\u19c9\u1a20-\u1a7c\u1aa7\u1b00-\u1b4c\u1bc0-\u1bf3\u3005-\u3007\u3031-\u3035\u303b\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua48c\ua980-\ua9c0\ua9cf\ua9e0-\ua9ef\ua9fa-\ua9fe\uaa00-\uaa36\uaa40-\uaa4d\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
+# Between two Chinese characters or kana, or one and a stop or a bracket, a space says nothing: a page's source breaks its lines there. In Korean and Thai it does say something.
+_HAN = "\u3001-\u3003\u3005-\u3011\u3014-\u301b\u3031-\u3035\u303b\u3041-\u3096\u309b-\u309f\u30a1-\u30ff\u3105-\u312f\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003ffff"
+_AN_EDGE = re.compile(rf"(?<=[{_UNSPACED}])(?=[^\W{_UNSPACED}{_SUPER}{_LOWER}\u2090-\u209c{_UP}{_RINGED}]|[{_MONEY}\"'\u2018-\u201f\u00ab\u00bb\u2039\u203a\u00d7\u2715\u2a2f\u2212+#@*\u00b0\u221a\u00b1\u221e\u00a7\u00b7<>~\u2248\u2264\u2265])|(?<=[{_UNSPACED}])(?=[-\u2010-\u2013][%(\[{{|~\u2016\u2202\u2207\u221a-\u221c\u221e\u222b\u2248\u27e8])|(?<=[\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014])(?=\u00d7)|"
+                      rf"(?:(?<=[^\W{_UNSPACED}])|(?<=[{_MONEY}\"'\u2018-\u201f\u00ab\u00bb\u2039\u203a\u00d7\u2715\u2a2f\u2212+#*\u00b0\u00ba\u2032\u2033%\u2030\u207a\u207b\u208a\u208b\u221e\u266d-\u266f\u00b7^|\uff3e\u00a7\u00b1\u00b6\u2020\u2021\u2213\u2296\u2299\u22a4\u22a5\u22c6\u2609])|(?<=\^\d-)(?<!10\^\d-)|(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)(?<!10[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)|(?<=\}})|(?<=[\^/]-))(?=[{_UNSPACED}])|"      # SO4^2-的, but not 10^6-个
+                      rf"(?<=[{_UNSPACED}][)\]])(?=[^\W{_UNSPACED}])|(?<=[,.:!?)])(?![{_HAN}])(?=[{_UNSPACED}])")          # (人)5; and 2^(n+1)개, where a Chinese letter needs none
+_ANY_UNSPACED = re.compile(f"[{_UNSPACED}{_HAN}]")                              # a letter, or a stop or a bracket that stands with them alone
+_NO_EDGE = re.compile(rf"(?<=[{_HAN}]) (?=[{_HAN},.;:!?()\[\]])|(?<=[,.;:!?()\[\]]) (?=[{_HAN}])")
+
+
+def _spaced_out(text: str) -> str:
+    """The text with a space at each such place, and none where it says nothing. One without such letters stays as it is."""
+    return _AN_EDGE.sub(" ", _NO_EDGE.sub("", text)) if _ANY_UNSPACED.search(text) else text
+
+
 @functools.lru_cache(maxsize=1024)
 def _stretch(text: str) -> str:
     """One stretch of a text, as _tied gives it.
@@ -507,7 +521,7 @@ def _stretch(text: str) -> str:
     the same figure, and 106 is not.
     """
     text = "".join(part if k % 2 else _unescape(part) for k, part in enumerate(_DIGIT.split(text)))      # "10&amp;#54;" shows no 6
-    text = _GLYPH.sub(" ", _UNSEEN.sub("", text)).translate(_ALIKE)
+    text = _spaced_out(_GLYPH.sub(" ", _UNSEEN.sub("", text)).translate(_ALIKE))
     if _ODD.search(text):                                                      # most pages have none, and each pattern reads all of one
         text = re.sub(rf"(?<=\d)(?=[{_FRACTIONS}]|[{_SUPER}]+[/\u2044][{_LOWER}])", " ", text)      # 3½ and 3¹⁄₂ are 3 1/2, never 31/2
         text = re.sub(rf"({_TEN}|\d(?=\s+\u207b))\s+(?=[{_SUPER}]+(?![{_SUPER}/\u2044]|{_NO_UNIT}))", r"\1", text)      # 10 ⁶, 10 ⁶m, not 10 ¹⁴C; 3 ⁻⁶
@@ -533,10 +547,10 @@ def _stretch(text: str) -> str:
     text = re.sub(r"(?<=\d)(?:\s+[\u00d7xX*]\s+|\*|\s*[\u00d7xX*]\s*(?=10))(?=\d)", "\u00d7", text)
     text = re.sub(r"[xX](?=\d)(?:(?<=\d[\"%\u2030\u00b0m].)|(?<=\d(?:[cdkmn\u03bc]m|in|ft|px| m).)|(?<=\d (?:[cdkmn\u03bc]m|in|ft|px).))", "\u00d7", text)      # 8"x10", 5mmx7mm
     if "^" in text:
-        text = _powers(text)
+        text = _spaced_out(_powers(text))                                      # 2^(n) is 2^n by now, and a letter beside it is none of the power's
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
-        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_{_UNSPACED}](?:\d*[^\W\d_{_UNSPACED}])+(?![^\W\d_{_UNSPACED}]|\())", "", text)      # 5,<sup>99</sup> €
+        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
         text = re.sub(r"(?<=\d)\^(?=[-+\u2212\u2013])", lambda m: "^" * (not _named(text[max(0, m.start() - 24):m.start()], text[m.end():m.end() + 24])), text)
     if "--" in text:                                                           # 2--3 is 2–3 in LaTeX, for a range goes up; but -1.2--0.3 is −1.2–−0.3, and 10--5 is 10–−5
         text = _UPWARDS.sub(lambda m: m[1] + "-" * (1 + (float(m[2].replace(",", "")) >= float(m[3].replace(",", "")))), text)
@@ -545,7 +559,7 @@ def _stretch(text: str) -> str:
     text = _HYPHENS.sub("-", _TIE.sub(_whose, text))
     if "^" in text:                                                            # CD4^+, Brca1^+/-, 5^*: a sign alone is no power; but 10^- 6 is 10^-6
         text = re.sub(rf"({_TEN}\^-) (?=\d)|\^(?=[-+*]+(?:[\s,;:!?)\]\"/-]|\.(?!\d)|$))", r"\1", text)
-        text = re.sub(rf"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+{_LONE}])(?![^\W{_UNSPACED}])", lambda m: m[1] + m[2] + ("+" if m[3] == "+" else _LONE), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
+        text = re.sub(rf"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+{_LONE}])(?!\w)", lambda m: m[1] + m[2] + ("+" if m[3] == "+" else _LONE), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
         text = _A_NAME.sub(lambda m: re.sub("[ ^]", "", m[0]), text)           # H218O, 1s22s22p6
     text = _A_GROUP.sub(_all_flat, text)                                       # P21/c, P212121
     text = re.sub(r"\s+", " ", re.sub(r"(?<=\d)[^\S\v]*\v\s*(?=\d)", _CELL, text))      # two cells of a table, 449 and 501, are no 449 501
@@ -560,6 +574,7 @@ def _stretch(text: str) -> str:
     text = re.sub('"{2,}', '"', text)                                          # 5'' and ``so''
     text = re.sub(rf" ?([-\u2060\u2062{_LONE}])[- ]*", r"\1", text)             # word — word, word—word, word -- word
     text = re.sub(r"(?<!\d)\u00d7|\u00d7(?!10\^)", _BY, text)                   # 800×g, 22×25, 4π×10^-7; but 5×10^6 is one number
+    text = _spaced_out(text)                                                   # once more, for ㎡ and ５ are letters and figures by now
     return text.lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011", ord(_LONE): "\u2012", 0x2061: "\u2013", 0x2062: "\u2014", 0x2063: "\u2015"})      # 4πx10^-7
 
 
@@ -589,7 +604,7 @@ _NO_CSS = re.compile(r"""(?s)/\*.*?(?:\*/|$)|"[^"\n]*"|'[^'\n]*'""")            
 _FOR_SCREENS = re.compile("(?i)@media (?:[^()]*, ?)?(?:only )?(?:screen|all)(?: ?,.*)?")
 _FOR_PAPER = re.compile("(?i)@media (?:only )?(?:print|speech)(?: [^,]*)?")
 _LINK_ENDS = re.compile(r"(?i)(?:\s*</(?:span|small|font|b|i|em|strong)\s*>)*\s*</a\b")
-_AGAINST = re.compile(r"[\w.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}\"'\u2019\u201d\u2032\u2033\u00bb\u203a\ufddb\ufddc]")      # what a note is set right against
+_AGAINST = re.compile(rf"[\w{_UNSPACED}.,;:!?\u2026%\u00b0\u20ac\u2122\u207a\u207b\u207e+)\]}}\"'\u2019\u201d\u2032\u2033\u00bb\u203a\ufddb\ufddc]")      # what a note is set right against
 _LINKED = re.compile(r"[^\S\v]*(\d{1,3}([,;\u2013\u2014-]?))[^\S\v]*")               # a link of a number, and of a comma or a dash after it
 _LINKED_LIST = re.compile(r"\s*\d{1,3}(?:\s*[,;\u2013\u2014-]\s*\d{1,3})*\s*((?:[,;]\s*)?)")      # or of several, 46–49; and a comma after them in the same link
 _IN_A_LIST = re.compile(r"\[[\d\s,;\u2013\u2014-]*,$")                                 # and what may stand before one in brackets, [48,
@@ -628,8 +643,8 @@ _LETTERS = re.compile(rf"[,;]?\s?(?=[a-zA-Z]){_LIST}[,.;/]?")
 _BETWEEN = re.compile(r"\s*[,;\u2013\u2014-]\s*")                                # the comma of "nations.3, 4 The"
 _LISTS = frozenset(",;-" + _LONE)                                              # and what stands between two marks in a tag of its own: <sup>1</sup><sup>,</sup><sup>2</sup>
 _BRACKET = r"\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]"
-_IN_TEXT = re.compile(rf"(?<!\b[^\W\d_])(\s?{_BRACKET})")                                     # "food security [1, 2]."
-_INDEX = re.compile(rf"(?<=[^\W\d_])({_BRACKET})")                               # x[1]: an index, or vitamin C[1] and a note
+_IN_TEXT = re.compile(rf"(?<!\b[^\W\d_{_UNSPACED}])(\s?{_BRACKET})")                                     # "food security [1, 2]."
+_INDEX = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])({_BRACKET})")                               # x[1]: an index, or vitamin C[1] and a note
 # What a raised number belongs to when it is no mark. A base that prose raises to a power
 # (but "$10" is a price, and what follows 5–10 or 1/2 may be a note's); a length, or any unit
 # after a number, "/" or "per"; and, by what follows, an isotope's symbol.
@@ -645,20 +660,20 @@ _SPELLED = re.compile(r"(?i)(?:met(?:er|re)|second|minute|hour|foot|feet|inch|ya
 _RATE = re.compile(r"(?:/\s?|\bper\s)[^\W\d_]+$")                               # mm/year², mm per year²
 _COUNTED = re.compile(rf"(?:(?<![\w.,'\u2019{_MONEY}])(?<![^\W\d_][-\u2010-\u2012])[.,]?\d[\d.,'\u2019]*|/)(?: ?\v)? ?$")      # a number by itself, and no $5.5, CD4 or COVID-19; or a slash
 _FORMULA = re.compile(r"\([^()]*[+=^\u00d7\u2212][^()]*\)$")                      # (1 + x)
-_PLAIN = rf"[^\W\d_{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}{_UP}]"
+_PLAIN = rf"[^\W\d_{_UNSPACED}{_SUPER}{_LOWER}{_FRACTIONS}{_RINGED}{_UP}]"
 _NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_PLAIN}['\"\u2019]?{_PLAIN})"       # 10 ¹⁴C, 10 ¹of them; but 10 ⁶m, 10 ⁶m²
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
 _ISOTOPE = re.compile(rf"(?!{_A_WORD_TOO.pattern}){_ELEMENT.pattern}")
 _CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
-_WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                # the word that ends here: company's is one
+_WORD = re.compile(rf"(?:(?:[^\W\d_]|[{_UNSPACED}])['\u2019]?)*$")                                # the word that ends here: company's is one
 
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
-_NUMBER = re.compile(rf"(?:(?<![^\W{_UNSPACED}])(?:\d{{1,3}}(?:(?:,\d{{3}})*|(?: \d{{3}})+)|(?!(?:1[5-9]|20)\d\d )\d{{4,9}})[ \0](?:\d/\d|\d{{1,2}}/\d{{2,3}})(?!/?\d)|(?<![^\W{_UNSPACED}])\d{{1,3}}(?: \d{{3}})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
+_NUMBER = re.compile(r"(?:(?<!\w)(?:\d{1,3}(?:(?:,\d{3})*|(?: \d{3})+)|(?!(?:1[5-9]|20)\d\d )\d{4,9})[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?<!\w)\d{1,3}(?: \d{3})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
                      rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
-_JOINT = re.compile(rf"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|(?<![{_UNSPACED}])[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=[^\W{_UNSPACED}])|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
-                    rf"(?<=\b[^\W\d_{_UNSPACED}])[#\u266d-\u266f](?=[^\W{_UNSPACED}])|(?<=[^\W\d_{_UNSPACED}])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_{_UNSPACED}])")      # C#m; the company's; n'est, O'Brien
+_JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
+                    r"(?<=\b[^\W\d_])[#\u266d-\u266f](?=\w)|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
 _SIGNED = re.compile("[-\u2011-\u2015](?!$)")                                   # -5 or −x, and any dash; but a last one may be cut
 _A_MINUS, _NO_MINUS = frozenset("\u2011\u2015"), frozenset("-\u2012\u2013")          # of a folded text's signs
@@ -666,7 +681,7 @@ _POINT = re.compile(r"(?<![\w.)\]\"%])\.(?=\d)")                                
 _RUN_ON = re.compile(r"(?<=[\w)\]\"%])\.(?=\d)")
 # Beside a times sign, _BY or an x: 22|x|22 mm, 400|x. But 5 × 10^6 is one number, and so is 0x1F.
 _TIMES = re.compile(r"(?<=\dx)(?<!(?<![\w.])0x)(?=\d)(?!10)|(?<=\d)(?<!(?<![\w.])0)(?=x(?!10)(?:\d|(?!\w)))|"
-                    rf"(?<={_BY})(?=[^\W{_UNSPACED}])|(?:(?<=[^\s([{{,;:\"\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014{_UNSPACED}-])|(?<=[^\W{_UNSPACED}]\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
+                    rf"(?<={_BY})(?=\w)|(?:(?<=[^\s([{{,;:\"-])|(?<=\w\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
 _FIGURES = r"\d{1,3}(?:[,\u2010\u2013\u2015]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
 
 
@@ -694,7 +709,7 @@ def _sign(c: str) -> bool:
 def _cut(text: str, i: int, j: int, ties: bool = True) -> bool:
     """Does text[i:j] begin or stop inside a word or a number, or at a tie?"""
     return bool(_inside(text, i) or _inside(text, j) or i and _POINT.match(text, i - 1) or ties and (
-        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) and not _LETS_GO.match(text, i - 1) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
+        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
         or _sign(text[max(0, i - 1):i]) and re.match(rf"[{_MONEY}]?\.?\d", text[i:i + 3]) or _sign(text[j:j + 1]) and text[j - 1].isdigit()
         or any(_JOINT.match(text, k) for k in (i - 1, i, j - 1, j)) or _TIMES.match(text, i) or _TIMES.match(text, j)
         or any(_SQUARED.match(text, k) and _UNIT.search(text[max(0, k - 9):k]) for k in (j - 1, j))))
@@ -1209,7 +1224,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
         nonlocal link, bare, tagged, lead
         if not text:
             return
-        text = _UNSEEN.sub("", _unescape(text))                            # 10&#8288;<sup>6</sup>
+        text = _spaced_out(_UNSEEN.sub("", _unescape(text)))               # 10&#8288;<sup>6</sup>
         if text and lead and not anchor:                                       # two links side by side are as one
             if text[0].isdigit() and not level:                                # <a href="#fn1">1</a>5 people
                 mark_link(*lead[:2], "".join(lead[2]))
@@ -1246,7 +1261,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             elif not (was in ("note", "mark") and left[-1:] == " " and _BETWEEN.fullmatch(text)):      # CO2 <sup>1</sup>,<sup>2</sup> has no "2 ,"
                 shown = unicodedata.normalize("NFKC", _MARKS.sub("", text[-48:])[-24:])
                 plain = _powers(shown)                                         # 10^{2}, but no sum: the 2 of 2^{1/2} is no base
-                left = (left + "^" * piece + (shown if _HIGH in plain else plain))[-24:]      # (1 + r)^2: nor is that 2
+                left = _spaced_out(left + "^" * piece + (shown if _HIGH in plain else plain))[-24:]      # (1 + r)^2: nor is that 2
                 left = left if re.search(r"(?<![\^_])\{[^{}]*\}$", left) else left.rstrip("}")      # {0, 1} ends in a bracket of its own, 2^{n+1} in none
 
     def mark_link(start: int, named: bool, number: str) -> None:
@@ -1460,6 +1475,8 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
             if re.fullmatch(r"\^\d+", text) and not (i > 1 and out[i - 1][1].strip() in set(_POINTS) and out[i - 2][0] not in ("", "low")):      # 2.3.<sup>13</sup>C, not <sup>92</sup>,<sup>94</sup>Nb
                 text = _after_a_point(out[i - 1][1][-24:], text[1:], after[0][1]) + text[1:]
             out[i] = ("unclear" if isotope else "mark", text)
+        elif kind == "mark" and i and text.lstrip("^").isdigit() and re.match(f"[{_UNSPACED}]", out[i - 1][1][-1]) and _ELEMENT.match(after[0][1]):
+            out[i] = ("unclear", text)                                         # \u6c14\u4f53<sup>4</sup>He: no space says that the 4 is no note of the word before it
     # And the comma between two marks belongs to them, raised (PubMed Central) or not, and any raised
     # sign between two that are notes, [3]<sup>–</sup>[6]. One raised after a power may stand
     # between it and a mark: 10<sup>6</sup><sup>,</sup><sup>7</sup>.
@@ -1579,7 +1596,7 @@ _MARKDOWN = [(re.compile(p), r) for p, r in (
     (r"(?<![\\$])\$(?=[^\s$])((?:[^$\\]|\\.){1,200}?)(?<![\s(\[])\$(?!\^|_[^\W_]|_[{\\])|\\\((.{1,200}?)\\\)", _tex),      # not "$50 for CO$" in "$50 for CO$_2$", nor "$5 ("
     (rf"(?:(?<=[^\W\d_]|[)\]'|\u2016\u00b0{_ENDED}{_CARRIES}])|(?<=\^\d)(?=_\{{(?:\(|[^\W\d])))_\{{([-+\u2212\u00b1]?\w+(?:[.,] ?\w+)*|\d+[/\u2013-]\d+|\(\w+\)|[\u2299\u221e*+\u2212-])\}}", _SUNK + r"\1" + _ENDED),      # PM_{2.5}, x^2_{max}, t_{1/2}
     (r"(?<=\d)_\{(\w+)\}", r"_\1" + _ENDED),
-    (r"(?<![\w*\\])(\*{1,3})(?=[^\s*])(.{1,1000}?)(?<=[^\s*\\])\1(?![\w*])", r"\2"),
+    (rf"(?<![^\W{_UNSPACED}])(?<![*\\])(\*{{1,3}})(?=[^\s*])(.{{1,1000}}?)(?<=[^\s*\\])\1(?!\*|[^\W{_UNSPACED}])", r"\2"),      # and in **北京**是, as Markdown shows it
     (r"(?<![\w\\])(_{1,3})(?=[^\s_{])(.{1,1000}?)(?<=[^\s_\\])\1(?!\w)", r"\2"),
     (r"\\([!-/:-@\[-`{-~])", r"\1"))]
 
@@ -1606,13 +1623,16 @@ def _has(quote: str, before: str, piece: str, *after: str) -> bool:
     follows = [re.match(r"\w+|\W?", normalize(text[:12])).group()[:6] for text in after]
 
     def goes_on(rest: str) -> bool:
-        return not rest or any(rest.lstrip().startswith(then) for then in follows)
+        rest = rest.strip()                                                    # where no space parts words, it may stop within these: 2<sup>k</sup>米 of 米的
+        return not rest or any(rest.startswith(then) or then.startswith(rest) and _ANY_UNSPACED.match(then[len(rest):]) for then in follows)
     return any(goes_on(quote[i + len(words):]) for i in _places(quote, words)) or any(
         quote.startswith(words[k:]) and goes_on(quote[len(words) - k:]) for k in range(len(words)))
 
 
 def _run_in(before: str, after: str) -> bool:
     """Is it one word or number, and none of the page's, once a mark between the two is left out: in 2019|5 men, in 2019.|5 men?"""
+    if _ANY_UNSPACED.match(before[-1:]) or _ANY_UNSPACED.match(after):
+        return False                                                           # 北京市<sup>[1]</sup>是中国的首都 goes on as if no mark stood there
     return after[:1].isalnum() and (before[-1:].isalnum() or after[0].isdigit() and bool(re.search(rf"\d{_A_POINT}$", before)))
 
 
@@ -1657,8 +1677,8 @@ def left_out(parts: list[tuple[str, str]], *without: str, quote: str = "", asked
 _PRICE = re.compile(rf"([{_MONEY}] ?\d[\d.,]*[.,]|(?<![\d.,])\d\d?:)\^(?=\d\d(?!\d))")          # $5.^99, 10:^30: cents and minutes, or a note
 _HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|h[0-5]\d(?!\d)|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
 _ON_THE_LINE = re.compile("(?<=[\\w)\\]])\\(((?:[^()]{1,24})?[-+/\u2010-\u2015][^()]{1,24})\\)")
-_ON_A_NAME = re.compile(rf"((?:[^\W\d_{_UNSPACED}]{{2}}(?<!(?<![^\W\d_{_UNSPACED}])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{{1,3}}(?=\^[^\W\d_{_UNSPACED}])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
-                        rf"(?:[^\W\d_x{_UNSPACED}]|[^\W\d_{_UNSPACED}]{{2}}[-\u2010x])\d{{1,3}}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
+_ON_A_NAME = re.compile(r"((?:[^\W\d_]{2}(?<!(?<![^\W\d_])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{1,3}(?=\^[^\W\d_])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
+                        r"(?:[^\W\d_x]|[^\W\d_]{2}[-\u2010x])\d{1,3}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
 _SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?[{_POINTS}]?[\w\u221e])|\^ (?=\.?\d))|(?<=\d[{_POINTS}])\^(?=\d)|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
 
 
@@ -1875,7 +1895,7 @@ _HEIGHT, _DEEPER = re.compile(rf"[\^_{_SUNK}{_RISEN}{_ENDED})}}]"), {"^^": "u", 
 _UNLIKE = {"^": "_s=D", "_": "^r=u", "=": "^_udUD", "u": "_s=dD", "d": "=uU", "U": "=dD", "D": "^r=uU",      # x^n1 may have its 1 lowered in the power; x_n^1 may be x_{n^1}, but no x_{n_1}
            "r": "_sD", "s": "^ru"}                                             # and a dash by itself, but CD4 <sup>-</sup> cells are CD4 - cells too
 _BY_ITSELF = "+*#\u00a7\u00b1\u00b6\u2020\u2021\u2213\u221e\u2296\u2299\u22a4\u22a5\u22c6\u2609\u29b5"      # what may stand raised or lowered by itself: R^+, x_*, M_\u2609
-_BEGINS = re.compile(rf"([(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w))|[-\u2010-\u2013\u2212{_BY_ITSELF}](?!\w)")      # x^-2, or x^- and no more
+_BEGINS = re.compile(rf"([(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w))|[-\u2010-\u2013\u2212{_BY_ITSELF}](?![^\W{_UNSPACED}])")      # x^-2, or x^- and no more
 _A_BASE = re.compile(r"(?<=\d)-|(?<=\b\w)-|-(?=\d|\w\b)")                      # x - 1, e - kT; but not the dash of a sentence
 _A_LESS = re.compile(rf"[\^{_SUNK}{_RISEN}][{{(]?\s?[-\u2010-\u2015\u2212]|\u208b")      # a dash that is raised or lowered
 
@@ -1911,11 +1931,15 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
     def put(piece: str, height: str, so_far: str) -> None:                     # so_far: a pattern, of as much of it as has the height
         nonlocal last
         words = _HYPHENS.sub("-", re.sub("[{}=]", lambda m: " " * (m[0] == "="), _compat(piece.translate(_ALIKE).replace("\u00d7", "x").replace(_LONE, "-")))).casefold()
+        words = _AN_EDGE.sub(gap, words)                                       # x is a word of its own in \u5f00x\u00b2\u65b9 too
         words = re.sub(r"[^\w*=-]+", gap, re.sub(r"\s-+(?=\s)", " =", re.sub(f"[{_BY_ITSELF}]", "*", words)))
         words = re.sub(r" ?\* ?", "*", re.sub(r" ?([-=])[-= ]*", r"\1", words))
         words = words[words[:1] in {" ": (" ",), "*": (" ",), "-": (" ", "-", "=")}.get(last, ()):]      # one space, and not two, none beside a sign, and one dash
         if last == " " and words[:1] in ("-", "=", "*"):
             line[-1], under[-1] = line[-1][:-1], under[-1][:-1]
+        if gap and last.isalnum() and _AN_EDGE.search(last + words[:1]) and words[0].isalnum():
+            line.append(gap)
+            under.append(gap)
         if words:
             far = len(re.match(so_far, words)[0]) if height != " " else 0
             if words[:far] in ("-", "="):                                      # CD4⁻ cells; and the dash of Eᵃ – ¹⁴C is on the line
@@ -1953,12 +1977,15 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
     return "".join(line), "".join(under).replace("r^", "^^").replace("s_", "__")      # x<sup>-</sup><sup>1</sup>
 
 
+_IN_A_WORD = re.compile(rf"(?:[^\W_{_UNSPACED}]){{2}}")                           # but where no space parts two words, any two letters may
+
+
 def _told_otherwise(quote: str, under: str, texts: list[tuple[str, str]], alone: bool) -> bool | None:
     """Do the texts have something of these words at the other height, and nowhere all of it as `under` says? None, if they have
     not these words; `alone`, as whole words. What they set on the line, R2, says neither."""
     words = quote.rstrip()
     there = {row[at:at + len(words)] for text, row in texts for at in itertools.islice(_places(text, words), 10_000_000 // len(words))      # one of 30,000 letters that stands there over and over: enough
-             if not alone or not (words[0].isalnum() and text[max(0, at - 1):at].isalnum() or words[-1].isalnum() and text[at + len(words):at + len(words) + 1].isalnum())}
+             if not alone or not (_IN_A_WORD.fullmatch(text[max(0, at - 1):at] + words[0]) or _IN_A_WORD.fullmatch(words[-1] + text[at + len(words):at + len(words) + 1]))}
     other = [at for at, height in enumerate(under) if height != " " and any(row[at] in _UNLIKE[height] for row in there)]
     return bool(other) and not any(all(row[at] not in " " + _UNLIKE[under[at]] for at in other) for row in there) if there else None
 
@@ -1978,7 +2005,7 @@ def _at_another_height(said: str, page: Callable[[], list[list[tuple[str, str]]]
     other way round? Or x^-1, where the page has x - 1? `page` gives the page's pieces, its title and descriptions first, and again with its
     words parted at the tags if the quotation was looked for there. The page is read with its note marks, without them, and without
     those alone that the quotation leaves out."""
-    typed = _pieces(said, 0, True) if re.search(r"(?i)</su[pb]>", said) else [("", _unescape(said))]
+    typed = _pieces(said, 0, True) if re.search(r"(?i)</su[pb]>", said) else [("", _spaced_out(_unescape(said)))]
     quote, under = _heights(typed)
     alone = not under.strip(" =")
     if alone and not any(under[m.start()] == "=" for m in _A_BASE.finditer(quote)):

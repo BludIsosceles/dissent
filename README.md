@@ -317,12 +317,15 @@ stands.
 The judges of layer 3 never see the page, so nothing later caught either. If you gate on dissent,
 upgrade: no earlier version is free of them.
 
-**v0.10.0 had a fault of its own, mended in v0.10.1.** Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese set a
-letter right beside a number, and v0.10.0 took that letter for a part of it. There it accused honest quotations that v0.9
-finds: 约为10⁶个 on a page that says 约为10⁶个左右, or 中的SO₄²⁻ before a 的. It was in doubt about many more: every quotation
-that ends at a quotation mark with a letter behind it, 苹果 on 他说“苹果”的时候, and 20° before a 的 or $5 behind a 到. And two
-changed figures passed: 1/2并且 on 3½并且, which v0.9 accuses, and 需要2n次 on 需要2ⁿ次, which every version from v0.3 on lets
-through. If you check pages in these languages, take v0.10.1.
+**v0.10.0 had a fault of its own, mended in v0.10.1.** Chinese, Japanese, Korean, Thai, Lao, Khmer, Burmese and some
+others set a letter right beside a number, a Latin word or a quotation mark, and v0.10.0 took that letter for a part of it.
+There it accused honest quotations that v0.9 finds: 约为10⁶个 on a page that says 约为10⁶个左右, 中的SO₄²⁻ before a 的, or 称为
+on 称为“T”细胞. It was in doubt about many more: 苹果 on 他说“苹果”的时候, 20° before a 的, $5 behind a 到. And changed figures
+passed: 1/2并且 on 3½并且 and 是10½ on 是10<sup>1/2</sup>, which v0.9 accuses, and 需要2n次 on 需要2ⁿ次, which every version
+from v0.3 on lets through. v0.10.1 reads such a text as if a space stood there, as it does in English; so 第5章 and 第 5 章 are
+the same to it. It also finds what every version before it accuses: a sentence that runs across the mark of a note,
+北京市是中国的首都 on 北京市<sup>[1]</sup>是中国的首都, and one with `**bold**` set right against such a letter. If you check pages
+in these languages, take v0.10.1.
 
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
