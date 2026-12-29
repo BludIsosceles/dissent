@@ -263,6 +263,9 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 # A hyphen between two words, a dash between two figures and a minus sign tie what stands on
 # their two sides: "cost-effective" does not say "effective", $10–$20 is not $10, and −5 is not
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
+# Thai to Khmer, Chinese, Japanese and Korean set a letter right beside a number. It is no part of the number, of a power or a charge, nor of
+# a name with a figure, as in CD4: 10^6个 is 10^6 and a word, and 是10^-3 a word and a number.
+_UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1780-\u17d3\u17d7\u17dc\u17dd\u3005-\u3007\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
 _POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
 _A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
@@ -271,7 +274,7 @@ _OWN = r"(?:[(\[{|\u2016\u27e8\u2202\u2207\u222b]|\$(?=[^\W\d_]))"              
 _QUANTITY = rf"(?:(?:[^\W\d_]|{_NAMES})(?![^\W\d_])|[\u0391-\u03c9](?=[a-zA-Z])|{_OWN})"        # x, x2 or ΔG: no word, which a hyphen may stand before
 _TIE = re.compile(rf"(?<=[\d%\u2030\u00b0{_MONEY}])(?!(?<=\^\d)(?<!10\^\d)[-\u2010-\u2015\u2212]\s)[^\S\v]*(?:-+?|[\u2010-\u2015\u2212])[^\S\v]*([-\u2010\u2012\u2013\u2212]?)(?=[{_MONEY}]?\.?\d)|"      # 5–10, and in 10 – −5 the 5's own minus sign
                   rf"(?:(?<=[\d%\u2030\u00b0])|(?<=\d[{_MONEY}])|(?<=\d[^\S\v][{_MONEY}]))(?:~[^\S\v]*|[^\S\v]+~[^\S\v]+|\.\.\.?)(?=[{_MONEY}]?\.?\d)|"      # 5~10, 5 €~10 €, 5…10, but not "5 ~10", nor $~3
-                  rf"(?<=\w)[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
+                  rf"(?<=\w)(?!(?<=\^\d)(?<!10\^\d).[{_UNSPACED}])[-\u2010\u2012\u2013\u2212](?=\w)|(?<=\d\")[-\u2010\u2012\u2013\u2212](?=\d)|"      # cost-effective, and 5″–10″
                   rf"((?<![\w)\]^{_HIGH}\-])[-\u2010\u2012\u2013](?={_NUMERAL})|(?<![\w)\]^{_HIGH}%\u2030\u00b0\u2212])\u2212(?={_NUMERAL}|[^\W\d_]|{_OWN})|"      # and −x, where the sign can be no hyphen
                   rf"(?<=[(\[{{])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|{_QUANTITY})|(?<=[=<>\u2264\u2265\u2248])[^\S\v]*[-\u2010\u2012\u2013\u2212][^\S\v]+(?={_NUMERAL}|[^\W\d_]|{_OWN}))|"      # f( − x ), n = − 5
                   rf"(?<![^\s(\[{{\"\u00ab\u00bb\u2039\u203a=<>\u2264\u2265\u2248,;:|/\u2014\u2015])([-\u2010\u2012\u2013])(?=[^\W\d_]|{_OWN})|"      # -x may have either
@@ -344,7 +347,7 @@ _NO_ALLELE = re.compile(rf"(?<![^\W\d_])(?:{_NAMES})(?![^\W\d_])|\+\w|-\d|^-?[^\
 
 def _name(before: str) -> tuple[str, bool]:
     """The word that `before` ends with, and is it a name: Stat3, Lep, TDP-43, CD4, pp60? Not n2, mn2, Ae or log2."""
-    word = re.search(r"[\w.-]*$", _HYPHENS.sub("-", before[-24:]))[0]
+    word = re.search(rf"(?:[^\W{_UNSPACED}]|[.-])*$", _HYPHENS.sub("-", before[-24:]))[0]
     return word, bool(len(re.findall(r"[^\W\d_]", word)) > 2 and not re.match(rf"(?:{_NAMES})\d*$", word) or re.match(r"CD\d|[gp]?p\d\d", word))
 
 
@@ -532,7 +535,7 @@ def _stretch(text: str) -> str:
         text = _powers(text)
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
-        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
+        text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_{_UNSPACED}](?:\d*[^\W\d_{_UNSPACED}])+(?![^\W\d_{_UNSPACED}]|\())", "", text)      # 5,<sup>99</sup> €
         text = re.sub(r"(?<=\d)\^(?=[-+\u2212\u2013])", lambda m: "^" * (not _named(text[max(0, m.start() - 24):m.start()], text[m.end():m.end() + 24])), text)
     if "--" in text:                                                           # 2--3 is 2–3 in LaTeX, for a range goes up; but -1.2--0.3 is −1.2–−0.3, and 10--5 is 10–−5
         text = _UPWARDS.sub(lambda m: m[1] + "-" * (1 + (float(m[2].replace(",", "")) >= float(m[3].replace(",", "")))), text)
@@ -541,7 +544,7 @@ def _stretch(text: str) -> str:
     text = _HYPHENS.sub("-", _TIE.sub(_whose, text))
     if "^" in text:                                                            # CD4^+, Brca1^+/-, 5^*: a sign alone is no power; but 10^- 6 is 10^-6
         text = re.sub(rf"({_TEN}\^-) (?=\d)|\^(?=[-+*]+(?:[\s,;:!?)\]\"/-]|\.(?!\d)|$))", r"\1", text)
-        text = re.sub(rf"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+{_LONE}])(?!\w)", lambda m: m[1] + m[2] + ("+" if m[3] == "+" else _LONE), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
+        text = re.sub(rf"((?:[A-Z][a-z]?|[)\]])\d*)(?<!10)\^(\d)([-+{_LONE}])(?![^\W{_UNSPACED}])", lambda m: m[1] + m[2] + ("+" if m[3] == "+" else _LONE), text)      # SO4^2- is a charge, not a power; but x^10^2- is none
         text = _A_NAME.sub(lambda m: re.sub("[ ^]", "", m[0]), text)           # H218O, 1s22s22p6
     text = _A_GROUP.sub(_all_flat, text)                                       # P21/c, P212121
     text = re.sub(r"\s+", " ", re.sub(r"(?<=\d)[^\S\v]*\v\s*(?=\d)", _CELL, text))      # two cells of a table, 449 and 501, are no 449 501
@@ -651,8 +654,6 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
-# Thai to Khmer, Chinese, Japanese and Korean set a letter right beside a number, which ends or begins there: 10^6个 is 10^6 and a word.
-_UNSPACED = "\u0e01-\u0eff\u1000-\u109f\u1780-\u17ff\u3005-\u3007\u3041-\u30ff\u3400-\u9fff\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
 _NUMBER = re.compile(rf"(?:(?<![^\W{_UNSPACED}])(?:\d{{1,3}}(?:(?:,\d{{3}})*|(?: \d{{3}})+)|(?!(?:1[5-9]|20)\d\d )\d{{4,9}})[ \0](?:\d/\d|\d{{1,2}}/\d{{2,3}})(?!/?\d)|(?<![^\W{_UNSPACED}])\d{{1,3}}(?: \d{{3}})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
                      rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
 _JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
@@ -1655,8 +1656,8 @@ def left_out(parts: list[tuple[str, str]], *without: str, quote: str = "", asked
 _PRICE = re.compile(rf"([{_MONEY}] ?\d[\d.,]*[.,]|(?<![\d.,])\d\d?:)\^(?=\d\d(?!\d))")          # $5.^99, 10:^30: cents and minutes, or a note
 _HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|h[0-5]\d(?!\d)|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
 _ON_THE_LINE = re.compile("(?<=[\\w)\\]])\\(((?:[^()]{1,24})?[-+/\u2010-\u2015][^()]{1,24})\\)")
-_ON_A_NAME = re.compile(r"((?:[^\W\d_]{2}(?<!(?<![^\W\d_])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{1,3}(?=\^[^\W\d_])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
-                        r"(?:[^\W\d_x]|[^\W\d_]{2}[-\u2010x])\d{1,3}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
+_ON_A_NAME = re.compile(rf"((?:[^\W\d_{_UNSPACED}]{{2}}(?<!(?<![^\W\d_{_UNSPACED}])[^\W\d_{_UNSPACED}]x)[-\u2010]?|\bp(?=\d\d))\d{{1,3}}(?=\^[^\W\d_{_UNSPACED}])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
+                        rf"(?:[^\W\d_x{_UNSPACED}]|[^\W\d_{_UNSPACED}]{{2}}[-\u2010x])\d{{1,3}}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
 _SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?[{_POINTS}]?[\w\u221e])|\^ (?=\.?\d))|(?<=\d[{_POINTS}])\^(?=\d)|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
 
 

@@ -2,12 +2,15 @@
 """A number right beside a letter, as Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese set it (v0.10.1).
 
 v0.10.0 read 10⁶个 as one long power, up to the next stop: so it accused a quotation that ends before that, which v0.9.0
-found. And ½并且 behind 3 it took for a number of its own.
+found. ½并且 behind 3 it took for a number of its own. And a letter before the number it took for a part of a name, 是10⁻³ like
+TDP-43 or CD4: so it accused 10⁻³并且, SO₄²⁻ and 2ⁿ there, and passed 2n次 for 2ⁿ次.
 
 No network: the page is a string. Stdlib only.
 """
 import pathlib
+import re
 import sys
+import unicodedata
 
 root = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
@@ -50,6 +53,16 @@ for script, (before, after) in SCRIPTS.items():
     words = f"{before}3½{after}。"
     said = [verdict(quote, words) for quote in ("1/2" + after[:4], before[-3:] + "3½" + after[:4])]
     case(f"half of 3½ is accused in {script}, and all of it is found", said == ["NOT_VERBATIM", "VERBATIM"], said)
+FORMS = (("10<sup>−3</sup>", "10⁻³", "10−3", "10⁻⁴"), ("10<sup>-3</sup>", "10⁻³", "10-3", "10⁻⁴"), ("SO<sub>4</sub><sup>2−</sup>", "SO₄²⁻", None, "SO₄³⁻"), ("Ca<sup>2+</sup>", "Ca²⁺", None, "Ca³⁺"), ("2<sup>n</sup>", "2ⁿ", "2n", "2ᵏ"), ("CD4<sup>+</sup>", "CD4⁺", None, "CD8⁺"), ("5 km<sup>2</sup>", "5 km²", None, "5 km³"))
+for script, (before, after) in SCRIPTS.items():
+    for page, copy, flat, other in FORMS:
+        words = f"{before}{page}{after}。"
+        said = {q: verdict(q, words) for q in (before[-3:] + copy, copy + after[:4], before + copy + after, before[-3:] + copy + after[:1])}
+        case(f"{copy} beside letters in {script}, wherever the quotation begins and ends", set(said.values()) == {"VERBATIM"}, said)
+        said = {q: verdict(q, words) for form in (flat, other) if form for q in (before[-3:] + form, before[-3:] + form + after[:4], before + form + after)}
+        case(f"and another figure or a flat one is not {copy} in {script}", "VERBATIM" not in said.values(), said)
 case("a power with a letter for its exponent stays whole", [verdict(q, "it is 10<sup>n+1</sup> and 2<sup>n</sup>x there") for q in ("it is 10ⁿ⁺¹ and", "and 2ⁿx there")] == ["VERBATIM"] * 2)
+signs = [c for c in map(chr, range(0x110000)) if re.match(f"[{D._UNSPACED}]", c) and unicodedata.category(c)[0] in "NPSZ" and c != "\u3007"]
+case("no sign and no figure is taken for a letter of these scripts: \u0e3f is money, and \u30fb a point", not signs, signs)
 print(f"\ntests_run: {run}\ntests_failed: {failed}")
 sys.exit(1 if failed else 0)
