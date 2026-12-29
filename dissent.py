@@ -265,7 +265,7 @@ _ALONE = re.compile(r"(?:(?<![^\W_])(?:\d+|\d*[^\W\d_])|[)\]])$")             # 
 # 5. Any other dash parts it: "the UN — more than two million" does say "more than two million".
 # Thai to Khmer, Chinese, Japanese and Korean set a letter right beside a number. It is no part of the number, of a power or a charge, nor of
 # a name with a figure, as in CD4: 10^6个 is 10^6 and a word, and 是10^-3 a word and a number.
-_UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1780-\u17d3\u17d7\u17dc\u17dd\u3005-\u3007\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
+_UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1100-\u11ff\u1780-\u17d3\u17d7\u17dc\u17dd\u1950-\u1974\u1980-\u19c9\u1a20-\u1a7c\u1aa7\u3005-\u3007\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua9e0-\ua9ef\ua9fa-\ua9fe\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
 _MONEY = r"$\u00a2-\u00a5\u20a0-\u20cf"
 _POINTS = ".,:\u00b7"                                                           # between two figures they make one number; and a sentence has them
 _A_POINT = rf"[^\S\v]?[{_POINTS}]"                                              # and some set a space before it: en 1850 :<sup>3</sup>
@@ -299,7 +299,7 @@ _ENDS = {_RISEN: _POWER_ENDS, _SUNK: _INDEX_ENDS}
 _BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
 _TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]|(?<=\b\w)[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
-_ABROAD = re.compile(rf"(?<=[^\W\d_])(?<!(?<![^\W\d_])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
+_ABROAD = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])(?<!(?<![^\W\d_{_UNSPACED}])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
 # character, and so are « and » with the spaces that French sets inside them. A source writing
 # "meritocracy" quoted as 'meritocracy' is a typographic difference, not a dishonest citation,
@@ -656,8 +656,8 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
 _NUMBER = re.compile(rf"(?:(?<![^\W{_UNSPACED}])(?:\d{{1,3}}(?:(?:,\d{{3}})*|(?: \d{{3}})+)|(?!(?:1[5-9]|20)\d\d )\d{{4,9}})[ \0](?:\d/\d|\d{{1,2}}/\d{{2,3}})(?!/?\d)|(?<![^\W{_UNSPACED}])\d{{1,3}}(?: \d{{3}})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
                      rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
-_JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
-                    r"(?<=\b[^\W\d_])[#\u266d-\u266f](?=\w)|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
+_JOINT = re.compile(rf"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=[^\W{_UNSPACED}])|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
+                    rf"(?<=\b[^\W\d_{_UNSPACED}])[#\u266d-\u266f](?=[^\W{_UNSPACED}])|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
 _SIGNED = re.compile("[-\u2011-\u2015](?!$)")                                   # -5 or −x, and any dash; but a last one may be cut
 _A_MINUS, _NO_MINUS = frozenset("\u2011\u2015"), frozenset("-\u2012\u2013")          # of a folded text's signs
@@ -665,7 +665,7 @@ _POINT = re.compile(r"(?<![\w.)\]\"%])\.(?=\d)")                                
 _RUN_ON = re.compile(r"(?<=[\w)\]\"%])\.(?=\d)")
 # Beside a times sign, _BY or an x: 22|x|22 mm, 400|x. But 5 × 10^6 is one number, and so is 0x1F.
 _TIMES = re.compile(r"(?<=\dx)(?<!(?<![\w.])0x)(?=\d)(?!10)|(?<=\d)(?<!(?<![\w.])0)(?=x(?!10)(?:\d|(?!\w)))|"
-                    rf"(?<={_BY})(?=\w)|(?:(?<=[^\s([{{,;:\"-])|(?<=\w\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
+                    rf"(?<={_BY})(?=[^\W{_UNSPACED}])|(?:(?<=[^\s([{{,;:\"{_UNSPACED}-])|(?<=\w\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
 _FIGURES = r"\d{1,3}(?:[,\u2010\u2013\u2015]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
 
 
@@ -1656,7 +1656,7 @@ def left_out(parts: list[tuple[str, str]], *without: str, quote: str = "", asked
 _PRICE = re.compile(rf"([{_MONEY}] ?\d[\d.,]*[.,]|(?<![\d.,])\d\d?:)\^(?=\d\d(?!\d))")          # $5.^99, 10:^30: cents and minutes, or a note
 _HALF, _HOUR, _IN_A_POWER = re.compile(r"\^(?=\d+/\d)"), re.compile(r"\^(?=[a-hms](?![\w(])|h[0-5]\d(?!\d)|[-+\u00b1\u2213][^\W\d_]{2})"), re.compile(f"{_HIGH}+ ")      # 2^(n log n)
 _ON_THE_LINE = re.compile("(?<=[\\w)\\]])\\(((?:[^()]{1,24})?[-+/\u2010-\u2015][^()]{1,24})\\)")
-_ON_A_NAME = re.compile(rf"((?:[^\W\d_{_UNSPACED}]{{2}}(?<!(?<![^\W\d_{_UNSPACED}])[^\W\d_{_UNSPACED}]x)[-\u2010]?|\bp(?=\d\d))\d{{1,3}}(?=\^[^\W\d_{_UNSPACED}])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
+_ON_A_NAME = re.compile(rf"((?:[^\W\d_{_UNSPACED}]{{2}}(?<!(?<![^\W\d_{_UNSPACED}])[^\W\d_]x)[-\u2010]?|\bp(?=\d\d))\d{{1,3}}(?=\^[^\W\d_{_UNSPACED}])|"      # Cas9<sup>N</sup>, CD3<sup>ε/ζ</sup>, Brca1^Δ11; but not n2ⁿ, nor n×2ⁿ
                         rf"(?:[^\W\d_x{_UNSPACED}]|[^\W\d_{_UNSPACED}]{{2}}[-\u2010x])\d{{1,3}}(?=\^[-+]\w))\^")                       # PD-1<sup>+T</sup>, k1<sup>−1</sup>; but not n×2⁻ⁿ, nor x−2⁻ⁿ
 _SET_FLAT, _LEFT_OUT = re.compile(rf"(?<=\d)(?:[\^_](?=[-+\u00b1\u2213]?[{_POINTS}]?[\w\u221e])|\^ (?=\.?\d))|(?<=\d[{_POINTS}])\^(?=\d)|{_HIGH}"), re.compile(rf"(?<=\d)[\^_][-+\u00b1\u2213]?\.?[\w\u221e]+(?:[./]\d+)*(?:{_HIGH}+.\w+)*")
 

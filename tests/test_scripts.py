@@ -68,6 +68,27 @@ for word in "千克 万人 亿年 億年 百萬噸 十倍 三个 两次 兆円 �
         words = f"数量约为{page}{word}在这里。"
         said = [ASK(q, words) for q in (f"约为{copy}{word}", f"约为{copy}{word[0]}", f"{copy}{word}在这", f"约为{copy}")] + [ASK(f"约为{flat}{word}", words)]
         case(f"{copy} before {word}, which begins with a numeral, is found, and {flat} is not", said == ["found"] * 4 + ["accused"], said)
+# A sign that belongs to the number beside it, at the edge of the quotation. A letter on its other side is a word, as in English behind a space
+SIGNED = (("20°", "20", "20°C"), ("−20°", "−20", "−20°C"), ("$5", "$", "A$5"), ("¥500", "¥50", "R¥500"), ("€3.50", "€3", "A€3.50"), ("#5", "#", "A#5x"), ("×5", "×", "3×5"), ("5×", "×", "5×3"), ("C#", "#", "C#m"))
+for script, (before, after) in SCRIPTS.items():
+    for thing, part, longer in SIGNED:
+        words = f"{before}{thing}{after}。"
+        said = [verdict(q, words) for q in (thing, before[-3:] + thing, thing + after[:4], before[-3:] + thing + after[:4])]
+        case(f"{thing} beside letters in {script}", said == ["VERBATIM"] * 4, said)
+        if "#" not in thing:
+            said = [verdict(q, f"{before}{longer}{after}。") for q in (thing, thing + after[:4] if longer.endswith(thing) else before[-3:] + thing)]
+            case(f"but no {thing} on a page in {script} that says {longer}", "VERBATIM" not in said, said)
+case("US$5 behind such a letter is five dollars", ASK("$5", "这本书价US$5的") == "found")
+for c in "\u0e01\u0e2f\u0e46\u0e81\u0ede\u1000\u1050\u1061\u109a\u109d\u1780\u17b6\u17d7\u17dc\u17dd\u3005\u3006\u3041\u309d\u309f\u30a2\u30fc\u30fe\u3400\u4e00\ufa11\uac00\U00020000\u314b\u1100\u3105\u31a0\u31f7\ua9e0\ua9fa\uaa60\uaa7a\uaa80\uaadb\u1950\u1980\u1a20\u1aa7":      # one of each part of the list
+    c = "\u1780" + c if unicodedata.combining(c) else c
+    words = f"这个{c}10<sup>6</sup>{c}在2<sup>n</sup>{c}这里20°{c}说{c}×5的"
+    said = [ASK(q, words) for q in (f"{c}10⁶", f"10⁶{c}", f"在2ⁿ{c}", f"20°{c}", "×5")] + [ASK("10⁶", words)]
+    case(f"a number beside U+{ord(c[-1]):04X}", said == ["found"] * 6, said)
+for name, want, quote, page in (("a word raised behind a number, before such a letter", "found", "5th大道", "第5<sup>th</sup>大道在"), ("a letter raised before two of another script", "accused", "2人x的", "这里2<sup>人</sup>x的在"), ("and before one of them, which is a part of it", "accused", "10ᴺ", "这里10<sup>N</sup>x的在"),
+                                ("the end of a number with its thousands parted", "in doubt", "000个", "约为10 000个在"), ("the beginning of one", "in doubt", "约为10", "约为10 000个在"), ("the whole of it", "found", "10 000个", "约为10 000个在"),
+                                ("a minus between a power and such a letter is a tie", "in doubt", "10⁶", "这里10<sup>6</sup>-个在"), ("and between a number and one", "in doubt", "是5", "这里是5-个在"), ("a power told flat", "accused", "是2N", "这里是2<sup>N</sup>在"),
+                                ("times, and a power told flat", "accused", "nx2n个", "值是nx2<sup>n</sup>个"), ("no name before a raised letter of these", "accused", "CD4人", "这里CD4<sup>人</sup>在"), ("a circle that begins a line is no zero before a number", "found", "10⁶在", "〇10<sup>6</sup>在这"), ("and none in x beside one", "accused", "x2-3的", "是x2<sup>-3</sup>的"), ("nor behind two", "accused", "x2-3的", "值是x2<sup>-3</sup>的")):
+    case(f"{name}: {quote} on {page}", ASK(quote, page) == want, ASK(quote, page))
 signs = [c for c in map(chr, range(0x110000)) if re.match(f"[{D._UNSPACED}]", c) and unicodedata.category(c)[0] in "NPSZ" and c != "\u3007"]
 case("no sign and no figure is taken for a letter of these scripts: \u0e3f is money, and \u30fb a point", not signs, signs)
 print(f"\ntests_run: {run}\ntests_failed: {failed}")

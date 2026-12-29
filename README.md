@@ -319,9 +319,9 @@ upgrade: no earlier version is free of them.
 
 **v0.10.0 had a fault of its own, mended in v0.10.1.** Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese set a
 letter right beside a number, and v0.10.0 took that letter for a part of it. There it accused honest quotations that v0.9
-finds: 约为10⁶个 on a page that says 约为10⁶个左右, or 中的SO₄²⁻ before a 的. And two changed figures passed: 1/2并且 on 3½并且, which
-v0.9 accuses, and 需要2n次 on 需要2ⁿ次, which every version from v0.3 on lets through. If you check pages in these languages,
-take v0.10.1.
+finds: 约为10⁶个 on a page that says 约为10⁶个左右, or 中的SO₄²⁻ before a 的. It was in doubt about others, 20° before a 的 or $5
+behind a 到. And two changed figures passed: 1/2并且 on 3½并且, which v0.9 accuses, and 需要2n次 on 需要2ⁿ次, which every version
+from v0.3 on lets through. If you check pages in these languages, take v0.10.1.
 
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
