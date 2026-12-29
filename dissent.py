@@ -666,7 +666,7 @@ _NO_UNIT = rf"(?:{_ELEMENT.pattern}|\d|{_PLAIN}['\"\u2019]?{_PLAIN})"       # 10
 _A_WORD_TOO = re.compile(r"(?:He|I|In|As|At|No|Be|Am|O|Er|Es|La|Si|Se|Ne|Ni|Al|Ce)(?![a-z])|[A-Z]\.")      # and no element, where a sentence begins
 _ISOTOPE = re.compile(rf"(?!{_A_WORD_TOO.pattern}){_ELEMENT.pattern}")
 _CLOSING = frozenset(".!?\"'\u2019\u201d")                                       # a sentence, or something said, ends here
-_WORD = re.compile(rf"(?:(?:[^\W\d_]|[{_UNSPACED}])['\u2019]?)*$")                                # the word that ends here: company's is one
+_WORD = re.compile(rf"(?:(?:[^\W\d_{_UNSPACED}]|[{_UNSPACED}])['\u2019]?)*$")                                # the word that ends here: company's is one
 
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every

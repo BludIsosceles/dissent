@@ -275,6 +275,11 @@ said = [ASK(q, p) for q, p in ((",2014 of", "he said, 2014 of them"), (")5 of", 
 case("and in English a stop and its space are two things", said == ["accused"] * 4, said)
 for script, (before, after) in SCRIPTS.items():                                # one place says it as it stands, another sets the bracket against a name
     said = [ASK(f")2014{after[:3]}", f"{before}{a})2014{after}, {before}{b})2014{after}\u3002") for a, b in (("GDP", ""), ("", "GDP"))]; case(f"what is found goes before what is in doubt in {script}", said == ["found"] * 2, said)
+# A run of such letters and then a stop and a note's mark: no pattern may try each letter two ways, for then each letter more doubles the time
+import time
+for script, (before, after) in SCRIPTS.items():
+    page, start = f"{(before * 9)[:21]}\uff0c<sup>1</sup>{after}\u3002" * 60, time.process_time(); said = ASK(f"{before}9{after}", page); took = time.process_time() - start
+    case(f"a page of 60 notes is read in no time in {script}", took < 2 and said == "accused", (said, round(took, 1)))
 # A sign that is not the page's, or is left out; and the spaces that French sets inside its quotation marks
 for script, (before, after) in SCRIPTS.items():
     z = after[:3]
