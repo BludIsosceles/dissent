@@ -85,6 +85,9 @@ for script, (before, after) in SCRIPTS.items():
             words = f"{before}{a}{thing}{b}{after}\u3002"
             said = [ASK(q, words) for q in (copy, a + copy, copy + b, a + copy + b, before[-3:] + a + copy, copy + b + after[:4])]
             case(f"{a}{copy}{b} between letters in {script}, with its marks and without", said == ["found"] * 6, said)
+    for a, b in "\u201c\u201d", "\u2018\u2019", '""', "\'\'", "``":
+        said = [ASK(before, f"{before}{a}apple{b}{after}\u3002"), ASK(after, f"{before}{a}apple{b}{after}\u3002"), ASK("apple", f"{before}{a}apple{b}{after}\u3002")]
+        case(f"the words before {a}apple{b} in {script}, those behind it, and itself", said == ["found"] * 3, said)
     for quote, thing in (("the company", "the company's"), ("Hawai", "Hawai'i"), ("5'", "5'10\""), ("\u00d7400", "3\u00d7400"), ("Brien", " O'Brien"), ("C", " C#m")):
         case(f"but {quote} is not all of {thing} in {script}", ASK(quote, f"{before}{thing}{after}\u3002") == "in doubt", ASK(quote, f"{before}{thing}{after}\u3002"))
     for thing, copy in (("20\u00b0", "20\u00b0"), ("5$", "5$"), ("5\u20ac", "5\u20ac"), ("$5", "$5"), ("\u00a5500", "\u00a5500"), ("+5", "+5"), ("5+", "5+"), ("CD4<sup>+</sup>", "CD4\u207a"), ("\u00b0C", "\u00b0C"), ("5%", "5%"), ("apple", "apple"), ("(apple)6", "(apple)6")):
