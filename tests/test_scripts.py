@@ -62,6 +62,12 @@ for script, (before, after) in SCRIPTS.items():
         said = {q: verdict(q, words) for form in (flat, other) if form for q in (before[-3:] + form, before[-3:] + form + after[:4], before + form + after)}
         case(f"and another figure or a flat one is not {copy} in {script}", "VERBATIM" not in said.values(), said)
 case("a power with a letter for its exponent stays whole", [verdict(q, "it is 10<sup>n+1</sup> and 2<sup>n</sup>x there") for q in ("it is 10ⁿ⁺¹ and", "and 2ⁿx there")] == ["VERBATIM"] * 2)
+ASK = lambda q, page: {"VERBATIM": "found", "UNVERIFIABLE": "in doubt", "NOT_VERBATIM": "accused"}[verdict(q, page)]
+for word in "千克 万人 亿年 億年 百萬噸 十倍 三个 两次 兆円 零件 一般 五百 九州 萬国".split():      # to Unicode each begins with a numeral
+    for page, copy, flat in (("10<sup>6</sup>", "10⁶", "106"), ("10⁶", "10⁶", "106"), ("10<sup>−3</sup>", "10⁻³", "10−3"), ("5 km<sup>2</sup>", "5 km²", "5 km³"), ("10<sup>6</sup><b></b>", "10⁶", "107"), ("H<sub>2</sub>O", "H₂O", "H₃O")):
+        words = f"数量约为{page}{word}在这里。"
+        said = [ASK(q, words) for q in (f"约为{copy}{word}", f"约为{copy}{word[0]}", f"{copy}{word}在这", f"约为{copy}")] + [ASK(f"约为{flat}{word}", words)]
+        case(f"{copy} before {word}, which begins with a numeral, is found, and {flat} is not", said == ["found"] * 4 + ["accused"], said)
 signs = [c for c in map(chr, range(0x110000)) if re.match(f"[{D._UNSPACED}]", c) and unicodedata.category(c)[0] in "NPSZ" and c != "\u3007"]
 case("no sign and no figure is taken for a letter of these scripts: \u0e3f is money, and \u30fb a point", not signs, signs)
 print(f"\ntests_run: {run}\ntests_failed: {failed}")

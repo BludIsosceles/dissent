@@ -1235,7 +1235,7 @@ def _pieces(raw: str, apart: int = 0, inner_marks: bool = False) -> list[tuple[s
                 out[-1] = (was, "^" + figure.replace(_LONE, "-"))              # 10<sup>-</sup>6 is no 10-6
             elif figure == _LONE and (kind in ("part", "unclear") or was == "low" and not kind and text[0].isalnum()):
                 out[-1] = (was, "-")                                           # 5 L<sup>-</sup><sup>1</sup> of it: nobody said "1 of it"; and 10<sub>-</sub>6
-            if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and text.lstrip(".")[:1].isnumeric() and not re.match(f"[{_LOWER}]", text):
+            if (was and not kind or was in ("note", "mark") and kind not in ("note", "mark")) and (first := text.lstrip(".")[:1]).isnumeric() and not first.isalpha() and not re.match(f"[{_LOWER}]", text):      # 10^6 \u5343\u514b are kilograms
                 left += " "                                                    # <sup>a</sup>10<sup>6</sup>: that 10 is a base
                 if re.search(rf"\d[{_POINTS}]?$", _MARKS.sub("", figure)) and (was != "low" or text[0] != "." or not re.search(r"(?i)(?:[^\W\d_](?<!log)|[)\]])\^\d+ $", left)):      # but PM<sub>2</sub>.5
                     out[-1] = (was, figure + ("^  ", " ")[was == "low"])       # <sup>1</sup>5 people are not 15, nor <sup>1.</sup>5 1.5; two spaces, for 10^ 6 is a power
