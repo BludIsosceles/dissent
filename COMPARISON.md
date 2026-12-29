@@ -325,6 +325,8 @@ quotation pass.
 - **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a quotation may
   still begin or stop inside a word, or stop right before a figure that is raised on it: one that ends with "1,484
   किमी" passes where the page says 1,484 किमी².
+- **A power of a letter right behind Chinese, Japanese, Korean, Thai, Lao, Khmer or Burmese letters** is taken for the mark of a
+  note, as behind a long word: "面积是x" passes where the page says 面积是x², with the line that a mark was left out.
 - **Words that only a tag parts** count as two before a capital letter: `Mac<b>Donald</b> said` quoted as
   "Donald said" passes.
 - **Another way of writing a number,** beyond those in part 1, is another number: "10,000" is accused on a page that

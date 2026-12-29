@@ -94,6 +94,9 @@ for script, (before, after) in SCRIPTS.items():
     case(f"a figure behind a bracket that closes, and what stands before a mark and a Latin word, in {script}", said == ["found"] * 4, said)
     for quote, page in ((after[:3], f"{before}+{after}"), (before, f"{before}+{after}"), ("5", f"{before}5${after}"), ("5", f"{before}$5{after}"), ("20", f"{before}20\u00b0{after}"), ("5", f"{before}+5{after}"), (before, f"{before}/{after}"), (after[:3], f"{before}a/{after}"), (before + "a", f"{before}a$5"), ("b" + after[:2], f"a+b{after}")):
         case(f"{quote} on {page} is in doubt", ASK(quote, page) == "in doubt", ASK(quote, page))
+    words = f"{before[:-1]}k\u00b7m{after}\u3002{before}\u00b7{after}\u00b7{before}\u3002{before}\u00b7n{after}\u30025\u00b73{after}" if before[-1:].isalnum() else ""
+    said = words and [ASK(q, words) for q in (after + "\u00b7" + before, f"\u00b7{after}", f"{before}\u00b7{after}", after[-3:] + "\u00b7", before + "\u3002", "m" + after, before[:-1] + "k", "3" + after)]
+    case(f"a dot between two such letters stands for a space in {script}, and beside another letter or a figure it does not", not words or said == ["found"] * 5 + ["in doubt"] * 2 + ["accused"], said)
     case(f"a letter before #5 in {script}", ASK(before, f"{before}#5{after}\u3002") == "found", ASK(before, f"{before}#5{after}\u3002"))
 for sign in "\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014\uff08\uff0c\uff1a\uff1b":
     case(f"\u00d7400 behind {sign}, and no \u00d7400 of 3\u00d7400 there", [ASK("\u00d7400", f"\u8bf4{sign}{n}\u00d7400\u500d\u7684") for n in ("", "3")] == ["found", "in doubt"], ASK("\u00d7400", f"\u8bf4{sign}\u00d7400\u500d\u7684"))

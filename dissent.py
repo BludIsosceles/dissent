@@ -298,8 +298,8 @@ _POWER_ENDS, _INDEX_ENDS = "\ufddb", "\ufddc"                                   
 _ENDS = {_RISEN: _POWER_ENDS, _SUNK: _INDEX_ENDS}
 _BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
-_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015{_HIGH}]|(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|\+(?!\.?\d)|[/&_\u00b7][\w(\[]|/[-+]|-/|(?<![{_UNSPACED}])\"[^\W\d_{_UNSPACED}]|(?<=\b[^\W{_UNSPACED}])[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
-_ITS_NUMBERS = re.compile(rf"(?<![{_UNSPACED}])[\u00b0+{_MONEY}](?=[{_UNSPACED}])")      # 20°, 5$ and CD4+ end before such a letter, and the letter begins a word
+_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015{_HIGH}]|(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|\+(?!\.?\d)|(?!(?<=[{_UNSPACED}])\u00b7[{_UNSPACED}])[/&_\u00b7][\w(\[]|/[-+]|-/|(?<![{_UNSPACED}])\"[^\W\d_{_UNSPACED}]|(?<=\b[^\W{_UNSPACED}])[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
+_LETS_GO = re.compile(rf"(?:(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|(?<=[{_UNSPACED}])\u00b7)(?=[{_UNSPACED}])")      # 20°, 5$ and CD4+ end before such a letter, which begins a word; and 列夫·托尔斯泰 is Leo Tolstoy
 _ABROAD = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])(?<!(?<![^\W\d_{_UNSPACED}])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
 # character, and so are « and » with the spaces that French sets inside them. A source writing
@@ -694,7 +694,7 @@ def _sign(c: str) -> bool:
 def _cut(text: str, i: int, j: int, ties: bool = True) -> bool:
     """Does text[i:j] begin or stop inside a word or a number, or at a tie?"""
     return bool(_inside(text, i) or _inside(text, j) or i and _POINT.match(text, i - 1) or ties and (
-        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) and not _ITS_NUMBERS.match(text, i - 1) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
+        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) and not _LETS_GO.match(text, i - 1) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
         or _sign(text[max(0, i - 1):i]) and re.match(rf"[{_MONEY}]?\.?\d", text[i:i + 3]) or _sign(text[j:j + 1]) and text[j - 1].isdigit()
         or any(_JOINT.match(text, k) for k in (i - 1, i, j - 1, j)) or _TIMES.match(text, i) or _TIMES.match(text, j)
         or any(_SQUARED.match(text, k) and _UNIT.search(text[max(0, k - 9):k]) for k in (j - 1, j))))
