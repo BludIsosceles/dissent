@@ -298,7 +298,8 @@ _POWER_ENDS, _INDEX_ENDS = "\ufddb", "\ufddc"                                   
 _ENDS = {_RISEN: _POWER_ENDS, _SUNK: _INDEX_ENDS}
 _BY = "\ufdda"                                                                 # in a folded text, a times sign that is no letter x
 _TIED_BEFORE = re.compile(rf"(?:[\u2010\u2011\u2013\u2015\u00b0+=<>~\u00b1\u2213\u2248\u2260\u2264\u2265\u221a\u00ac\u2202\u2207\u222b{_MONEY}{_HIGH}]|[\w)\]][/&_\u00b7]|{_HIGH}.)$")
-_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015\u00b0+{_MONEY}{_HIGH}]|[/&_\u00b7][\w(\[]|/[-+]|-/|\"[^\W\d_]|(?<=\b\w)[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
+_TIED_AFTER = re.compile(rf"[\u2010\u2012\u2013\u2015{_HIGH}]|(?<![{_UNSPACED}])[\u00b0+{_MONEY}]|\+(?!\.?\d)|[/&_\u00b7][\w(\[]|/[-+]|-/|(?<![{_UNSPACED}])\"[^\W\d_{_UNSPACED}]|(?<=\b[^\W{_UNSPACED}])[#\u266d-\u266f]")      # 5 mg|/kg, 5 mg|/(kg·d), p53⁻|/⁻, p53|⁻/⁻, C|#, B|♭, but no heading|#
+_ITS_NUMBERS = re.compile(rf"(?<![{_UNSPACED}])[\u00b0+{_MONEY}](?=[{_UNSPACED}])")      # 20°, 5$ and CD4+ end before such a letter, and the letter begins a word
 _ABROAD = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])(?<!(?<![^\W\d_{_UNSPACED}])us)[{_MONEY}]")            # A$5 and R$5 are not $5; US$5 is
 # Single and double quotes, primes and the accents typed for them, are folded to ONE
 # character, and so are « and » with the spaces that French sets inside them. A source writing
@@ -656,8 +657,8 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
 _NUMBER = re.compile(rf"(?:(?<![^\W{_UNSPACED}])(?:\d{{1,3}}(?:(?:,\d{{3}})*|(?: \d{{3}})+)|(?!(?:1[5-9]|20)\d\d )\d{{4,9}})[ \0](?:\d/\d|\d{{1,2}}/\d{{2,3}})(?!/?\d)|(?<![^\W{_UNSPACED}])\d{{1,3}}(?: \d{{3}})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
                      rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
-_JOINT = re.compile(rf"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=[^\W{_UNSPACED}])|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
-                    rf"(?<=\b[^\W\d_{_UNSPACED}])[#\u266d-\u266f](?=[^\W{_UNSPACED}])|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
+_JOINT = re.compile(rf"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|(?<![{_UNSPACED}])[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=[^\W{_UNSPACED}])|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
+                    rf"(?<=\b[^\W\d_{_UNSPACED}])[#\u266d-\u266f](?=[^\W{_UNSPACED}])|(?<=[^\W\d_{_UNSPACED}])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_{_UNSPACED}])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
 _SIGNED = re.compile("[-\u2011-\u2015](?!$)")                                   # -5 or −x, and any dash; but a last one may be cut
 _A_MINUS, _NO_MINUS = frozenset("\u2011\u2015"), frozenset("-\u2012\u2013")          # of a folded text's signs
@@ -665,7 +666,7 @@ _POINT = re.compile(r"(?<![\w.)\]\"%])\.(?=\d)")                                
 _RUN_ON = re.compile(r"(?<=[\w)\]\"%])\.(?=\d)")
 # Beside a times sign, _BY or an x: 22|x|22 mm, 400|x. But 5 × 10^6 is one number, and so is 0x1F.
 _TIMES = re.compile(r"(?<=\dx)(?<!(?<![\w.])0x)(?=\d)(?!10)|(?<=\d)(?<!(?<![\w.])0)(?=x(?!10)(?:\d|(?!\w)))|"
-                    rf"(?<={_BY})(?=[^\W{_UNSPACED}])|(?:(?<=[^\s([{{,;:\"{_UNSPACED}-])|(?<=\w\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
+                    rf"(?<={_BY})(?=[^\W{_UNSPACED}])|(?:(?<=[^\s([{{,;:\"\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014{_UNSPACED}-])|(?<=[^\W{_UNSPACED}]\"))(?={_BY})")      # 800|×|g, 5″|×|7″; but (×400) and “×400” begin something whole
 _FIGURES = r"\d{1,3}(?:[,\u2010\u2013\u2015]\d{1,3})*"                                     # 1 or 1,2 or 3–5: note marks set flat
 
 
@@ -693,7 +694,7 @@ def _sign(c: str) -> bool:
 def _cut(text: str, i: int, j: int, ties: bool = True) -> bool:
     """Does text[i:j] begin or stop inside a word or a number, or at a tie?"""
     return bool(_inside(text, i) or _inside(text, j) or i and _POINT.match(text, i - 1) or ties and (
-        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
+        _RUN_ON.match(text, i - 1) or _TIED_BEFORE.search(text[max(0, i - 2):i]) and not _ITS_NUMBERS.match(text, i - 1) or _TIED_AFTER.match(text, j) or _ABROAD.match(text, i)
         or _sign(text[max(0, i - 1):i]) and re.match(rf"[{_MONEY}]?\.?\d", text[i:i + 3]) or _sign(text[j:j + 1]) and text[j - 1].isdigit()
         or any(_JOINT.match(text, k) for k in (i - 1, i, j - 1, j)) or _TIMES.match(text, i) or _TIMES.match(text, j)
         or any(_SQUARED.match(text, k) and _UNIT.search(text[max(0, k - 9):k]) for k in (j - 1, j))))

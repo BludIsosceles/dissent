@@ -78,6 +78,25 @@ for script, (before, after) in SCRIPTS.items():
         if "#" not in thing:
             said = [verdict(q, f"{before}{longer}{after}。") for q in (thing, thing + after[:4] if longer.endswith(thing) else before[-3:] + thing)]
             case(f"but no {thing} on a page in {script} that says {longer}", "VERBATIM" not in said, said)
+# A quotation mark stands right against the next letter there, and is no apostrophe: v0.10.0 left every quotation in doubt that ends at one
+for script, (before, after) in SCRIPTS.items():
+    for a, b in ("\u201c\u201d", "\u2018\u2019", '""', "\'\'", "\u00ab\u00bb", "\u201e\u201c", "``", "\u300c\u300d", "\u300a\u300b"):
+        for thing, copy in ((after[:3], after[:3]), ("apple", "apple"), ("5", "5"), ("10<sup>6</sup>", "10\u2076"), ("\u00d7400", "\u00d7400"), ("20\u00b0", "20\u00b0"), ("m", "m"), ("n", "n")):
+            words = f"{before}{a}{thing}{b}{after}\u3002"
+            said = [ASK(q, words) for q in (copy, a + copy, copy + b, a + copy + b, before[-3:] + a + copy, copy + b + after[:4])]
+            case(f"{a}{copy}{b} between letters in {script}, with its marks and without", said == ["found"] * 6, said)
+    for quote, thing in (("the company", "the company's"), ("Hawai", "Hawai'i"), ("5'", "5'10\""), ("\u00d7400", "3\u00d7400"), ("Brien", " O'Brien"), ("C", " C#m")):
+        case(f"but {quote} is not all of {thing} in {script}", ASK(quote, f"{before}{thing}{after}\u3002") == "in doubt", ASK(quote, f"{before}{thing}{after}\u3002"))
+    for thing, copy in (("20\u00b0", "20\u00b0"), ("5$", "5$"), ("5\u20ac", "5\u20ac"), ("$5", "$5"), ("\u00a5500", "\u00a5500"), ("+5", "+5"), ("5+", "5+"), ("CD4<sup>+</sup>", "CD4\u207a"), ("\u00b0C", "\u00b0C"), ("5%", "5%"), ("apple", "apple"), ("(apple)6", "(apple)6")):
+        words = f"{before}{thing}{after}\u3002"; said = [ASK(q, words) for q in (before, before[-3:], after, after[:3], copy)]
+        case(f"the words before {copy} in {script}, and those behind it", said == ["found"] * 5, said)
+    words = f"{before}({before}){'6'}{after} 5.\u201capple\u201d\u3002{before}\u201capple\u201d"; said = [ASK(q, words) for q in ("6" + after, f"({before})", f"{before}\u201capple", before)]
+    case(f"a figure behind a bracket that closes, and what stands before a mark and a Latin word, in {script}", said == ["found"] * 4, said)
+    for quote, page in ((after[:3], f"{before}+{after}"), (before, f"{before}+{after}"), ("5", f"{before}5${after}"), ("5", f"{before}$5{after}"), ("20", f"{before}20\u00b0{after}"), ("5", f"{before}+5{after}"), (before, f"{before}/{after}"), (after[:3], f"{before}a/{after}"), (before + "a", f"{before}a$5"), ("b" + after[:2], f"a+b{after}")):
+        case(f"{quote} on {page} is in doubt", ASK(quote, page) == "in doubt", ASK(quote, page))
+    case(f"a letter before #5 in {script}", ASK(before, f"{before}#5{after}\u3002") == "found", ASK(before, f"{before}#5{after}\u3002"))
+for sign in "\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014\uff08\uff0c\uff1a\uff1b":
+    case(f"\u00d7400 behind {sign}, and no \u00d7400 of 3\u00d7400 there", [ASK("\u00d7400", f"\u8bf4{sign}{n}\u00d7400\u500d\u7684") for n in ("", "3")] == ["found", "in doubt"], ASK("\u00d7400", f"\u8bf4{sign}\u00d7400\u500d\u7684"))
 case("US$5 behind such a letter is five dollars", ASK("$5", "这本书价US$5的") == "found")
 for c in "\u0e01\u0e2f\u0e46\u0e81\u0ede\u1000\u1050\u1061\u109a\u109d\u1780\u17b6\u17d7\u17dc\u17dd\u3005\u3006\u3041\u309d\u309f\u30a2\u30fc\u30fe\u3400\u4e00\ufa11\uac00\U00020000\u314b\u1100\u3105\u31a0\u31f7\ua9e0\ua9fa\uaa60\uaa7a\uaa80\uaadb\u1950\u1980\u1a20\u1aa7":      # one of each part of the list
     c = "\u1780" + c if unicodedata.combining(c) else c
