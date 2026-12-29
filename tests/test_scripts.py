@@ -100,6 +100,8 @@ for script, (before, after) in SCRIPTS.items():
     words = f"{before[:-1]}k\u00b7m{after}\u3002{before}\u00b7{after}\u00b7{before}\u3002{before}\u00b7n{after}\u30025\u00b73{after}" if before[-1:].isalnum() else ""
     said = words and [ASK(q, words) for q in (after + "\u00b7" + before, f"\u00b7{after}", f"{before}\u00b7{after}", after[-3:] + "\u00b7", before + "\u3002", "m" + after, before[:-1] + "k", "3" + after)]
     case(f"a dot between two such letters stands for a space in {script}, and beside another letter or a figure it does not", not words or said == ["found"] * 5 + ["in doubt"] * 2 + ["accused"], said)
+    said = [ASK(q, f"{before}{w}{after}\u3002") for w, two in (("m\u00b7", (before + "m", after)), ("\u00b7m", (before, "m" + after))) for q in two]
+    case(f"nor where a Latin letter stands on one side of it, in {script}", said == ["in doubt"] * 3 + ["in doubt" if before[-1].isalnum() else "found"], said)
     case(f"a letter before #5 in {script}", ASK(before, f"{before}#5{after}\u3002") == "found", ASK(before, f"{before}#5{after}\u3002"))
 for sign in "\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014\uff08\uff0c\uff1a\uff1b":
     case(f"\u00d7400 behind {sign}, and no \u00d7400 of 3\u00d7400 there", [ASK("\u00d7400", f"\u8bf4{sign}{n}\u00d7400\u500d\u7684") for n in ("", "3")] == ["found", "in doubt"], ASK("\u00d7400", f"\u8bf4{sign}\u00d7400\u500d\u7684"))
