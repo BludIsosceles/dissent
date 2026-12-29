@@ -200,13 +200,106 @@ for c in "\u3005\u3006\u3031\u303b\u3041\u3096\u309d\u30a2\u30fc\u3105\u31a0\u31
         case(f"a gap between {a} and {b} says nothing", all(x == ["found"] * 2 for x in said.values()), said)
 for quote, page in (("\uc6b0\ub9ac\uac00\ubcf4\uae30\uc5d0", "\uc6b0\ub9ac\uac00 \ubcf4\uae30\uc5d0 \uadf8"), ("\u0e40\u0e23\u0e32\u0e40\u0e2b\u0e47\u0e19", "\u0e40\u0e23\u0e32 \u0e40\u0e2b\u0e47\u0e19\u0e27\u0e48\u0e32"), ("53\u4e2a", "\u67095 3\u4e2a"), ("\u670953\u4e2a", "\u67095 3\u4e2a")):
     case(f"but the space in {page} counts", ASK(quote, page) == "accused", ASK(quote, page))
+# Every sign that such a letter may stand beside: a space there says nothing, whoever types it
+WRITTEN = {"<": "&lt;", ">": "&gt;"}
+for script, (before, after) in SCRIPTS.items():
+    for sign in "$\u20ac\u00ab\u2039\u00d7\u2715\u2a2f\u2212+#@*\u00b0\u221a\u00b1\u221e\u00a7<>~\u2248\u2264\u2265|{":
+        said = [ASK(q, page) for x in ("", "5") for page in (f"{before}{WRITTEN.get(sign, sign)}{x}{after}\u3002",) for q in (f"{before} {sign}{x}{after[:3]}", f"{before}{sign}{x}{after[:3]}")]
+        case(f"{sign} behind a letter in {script}, with a space before it and without", said == ["found"] * 4, said)
+    for sign in "$\u20ac\u00bb\u203a\u00d7\u2715\u2a2f\u2212+#*\u00b0%\u2030\u221e\u266d\u266e\u266f|\u00a7\u00b1\u00b6\u2020\u2021\u2213\u2296\u2299\u22a4\u22a5\u22c6\u2609":
+        said = [ASK(q, f"{before}{sign}{after}\u3002") for q in (f"{before}{sign} {after[:3]}", f"{before}{sign}{after[:3]}")]
+        case(f"{sign} before a letter in {script}, with a space behind it and without", said == ["found"] * 2, said)
+    for sign in ("\u00b2-", "\u00b3-", "\u00b9-", "\u2070-", "\u2075-", "2^-", "x}", "\u208b"):
+        said = [ASK(q, f"{before}x{sign}{after}\u3002") for q in (after[:3], after)]; case(f"the words behind x{sign} in {script}", said == ["found"] * 2, said)
+    case(f"but those behind 10\u2076- are asked about in {script}", ASK(after[:3], f"{before}10\u2076-{after}\u3002") == "in doubt", ASK(after[:3], f"{before}10\u2076-{after}\u3002"))
+    for sign in ("%", "[", "{", "~", "|", "\u2016", "\u2202", "\u2207", "\u221a", "\u221b", "\u221e", "\u222b", "\u2248", "\u27e8"):
+        said = [ASK(q, f"{before}-{sign}5{after}\u3002") for q in (f"-{sign}5", f"{before} -{sign}5{after[:3]}")]; case(f"a minus before {sign} in {script}", said == ["found"] * 2, said)
+    for stop in ",.:;!?)":
+        said = [ASK(q, f"{before}{stop}{after}\u3002") for q in (f"{before}{stop} {after[:3]}", f"{before}{stop}{after[:3]}")]
+        case(f"{stop} before a letter in {script}, with a space behind it and without", said == [said[0], "found"] and (said[0] == "found" or stop == ";"), said)      # behind a semicolon a space counts in Korean and Thai: it ends &lt; too
+    said = [ASK(f"{before}{after}[2]{after[:2]}", f"{before}[1]{after}[2]{after}\u3002"), ASK(f"{before}{after}2{after[:2]}", f"{before}<sup>1</sup>{after}<sup>2</sup>{after}\u3002")]
+    case(f"the second of two notes, and two letters behind it, in {script}", said[0] == "found" and said[1] != "accused", said)
+case("but in Latin letters it may not stop there", ASK("the US and UK[2] sa", "so the US<sup>[1]</sup> and UK<sup>[2]</sup> said that") != "found")
+for c in "\u314b\u3131\ua9cf":
+    said = [ASK(c + c, f"\uadf8 {c}<sup>[1]</sup>{c} \uac12"), ASK("10^6", f"\uadf8 {c}10<sup>6</sup>{c} \uac12"), ASK(f"{c}5", f"\uadf8 {c} 5 {c} \uac12")]; case(f"U+{ord(c):04X} is one of these letters, before a tag is read too", said == ["found"] * 3, said)
+for page, copy in (("\u7ea6\u4e3a.5\u4e2a\u5de6", "\u7ea6\u4e3a .5\u4e2a\u5de6"), ("\u8bf4(x)\u4e2a\u5de6", "\u8bf4(x) \u4e2a\u5de6"), ("\u8bf4\u3014 \u4eba \u3015\u4e2a", "\u8bf4\u3014\u4eba\u3015\u4e2a"), ("\u8bf4\u3016\u4eba\u3017\u4e2a", "\u8bf4\u3016 \u4eba\u3017 \u4e2a")):
+    said = [ASK(copy, page + "\u53f3\u7684"), ASK(page, copy + "\u53f3\u7684")]; case(f"{copy} is {page}", said == ["found"] * 2, said)
+for quote, page in (("\uac12\uc740 5**0**\uc774", "\uac12\uc740 50\uc774\ub2e4"), ("\u7ea6\u4e3a**b**a\u4e2a", "\u7ea6\u4e3aba\u4e2a\u5de6"), ("the n*m*k is", "so the nmk is here"), ("a**b** is", "so ab is here")):
+    case(f"no bold inside a word or a number: {quote} on {page}", ASK(quote, page) == "accused", ASK(quote, page))
+# What English says of a text with spaces, each of these says of the same text without them
+for script, (before, after) in SCRIPTS.items():
+    b, z = before, after[:3]
+    for typed, shown in (("x > 0", "x &gt; 0"), ("-5", "-5"), ("5\\%", "5%"), ("\\ge 5", "\u2265 5"), ("f(x) = ax + b", "f(x) = ax + b"), ("\\alpha", "\u03b1"), ("10^{-6}", "10<sup>-6</sup>"), ("x_1", "x<sub>1</sub>"), ("|x|", "|x|"), ("\\{a\\}", "{a}"), ("p < 0.05", "p &lt; 0.05")):
+        said = [ASK(f"{b}{g}${typed}${g}{z}", f"{b}{h}{shown}{h}{after}\u3002") for g in ("", " ") for h in ("", " ")]
+        case(f"${typed}$ in {script}, with spaces and without", said == ["found"] * 4, said)
+    said = [ASK(f"{b}{g}-(x + 1){z}", f"{b}{h}- (x + 1){after}\u3002") for g in ("", " ") for h in ("", " ")]
+    case(f"a dash and another space before a bracket is asked about in {script}", "accused" not in said, said)
+    for what, quote, page, want in (
+            ("10 alone, of a linked 10\u2076", f"10{z}", f'{b}<a href="#Mass">10<sup>6</sup></a>{after}', "accused"),
+            ("$Y_2$ on Y2, a raised one elsewhere", f"$Y_2$ {z}", f"{b}Y2 {after}, {b}x<b>Y</b><sup>2</sup> {after}", "found"),
+            ("$Y_2$ on Y2, a raised one elsewhere, no space", f"$Y_2${z}", f"{b}Y2{after},{b}x<b>Y</b><sup>2</sup>{after}", "found"),
+            ("$x_2$ on max\u2082, a raised one elsewhere", f"$x_2${z}", f"{b}max\u2082{after},{b}x\u00b2{after}", "in doubt"),
+            ("$x_2$ on x\u2082b, a raised one elsewhere", f"{b}$x_2$", f"{after}{b}x\u2082b,{after}{b}x\u00b2{after}", "in doubt"),
+            ("$R^2$ of a lowered one, a sign before it", f"{b}37^oC{z}$x_2${z}", f"{b}37<sup>o</sup>C{z}x\u00b2{after}", "in doubt"),
+            ("x^- on x -", f"x^-{z}", f"{b}x - {after}\u3002{b}x{after}\u3002", "found"),
+            ("10(-6) of a raised one", f"{b}10(-6){z}", f"{b}10<sup>-6</sup>{after}", "in doubt"),
+            ("2(1/2) of a raised one", f"{b}2(1/2){z}", f"{b}2<sup>(1/2)</sup>{after}", "in doubt")):
+        case(f"{what}, in {script}", ASK(quote, page + "\u3002") == want, ASK(quote, page + "\u3002"))
+# Behind a stop, and beside a bracket or a stop of theirs, a space says nothing whatever follows; a page's source breaks its lines there
+for script, (before, after) in SCRIPTS.items():
+    b, z = before, after[:3]
+    for full, half in (("\uff0c", ","), ("\uff1a", ":"), ("\uff1b", ";"), ("\uff01", "!"), ("\uff1f", "?")):
+        for thing in ("2014", "T\u7ec6\u80de", "\u201cT cell\u201d", "\u201c5\u201d", "(x)", "$5"):
+            said = [ASK(f"{b}{t}{thing}{z}", f"{b}{p}{thing}{after}\u3002") for t in (full, half, half + " ") for p in (full, half, full + "\n   ", half + " ")]
+            case(f"{thing} behind {half} in {script}, however it is typed", said == ["found"] * 12, said)
+    for stop in "\u3001\u3002\u300b\u300d\u300f\u3011\u3009\u3015":
+        said = [ASK(f"{b}{t}{thing}{z}", f"{b}{p}{thing}{after}\u3002") for thing in ("2014", "T\u7ec6\u80de", "\u201cT cell\u201d", "(x)") for t in (stop, stop + " ") for p in (stop, stop + "\n   ")]
+        case(f"a figure, a name, a quotation or a bracket behind {stop} in {script}", said == ["found"] * 16, said)
+    for bracket in "\u300c\u300e\u300a\u3008\u3010\u3014":
+        said = [ASK(f"{b}NHK{t}{bracket}{z}", f"{b}NHK{p}{bracket}{after}\u3002") for t in ("", " ") for p in ("", " ", "\n   ")]; case(f"NHK before {bracket} in {script}", said == ["found"] * 6, said)
+    said = [ASK(f"{b}{x}{z}", f"{b}{y}{after}\u3002") for x, y in (("\uff0c2014", "\uff0c2015"), (", 2014", "\uff0c20145"), ("\uff1a\u201cT\u201d", "\uff1a\u201cS\u201d"), (",2014", ".2014"), ("\u3002201", "\u30022014"))]
+    case(f"but no other figure, name or stop in {script}", said == ["accused"] * 5, said)
+    for one in "\u207b":
+        said = [ASK(f"{b[-3:]} {one}{after[:1]}", f"{b}{one}{after}\u3002"), ASK(f"{b[-3:]}{one}{after[:1]}", f"{b}{one}{after}\u3002")]; case(f"{one} between two letters in {script}", said == ["found"] * 2, said)
+    said = [ASK(f"{x}{z}", f"{b}{k}{x}{after}\u3002") for k, x in (("<sup>4</sup>", "x"), ("<sup>m</sup>", "C"), ("<sup>n</sup>", "He"))]; case(f"only a figure before a symbol may be a mass number in {script}", said == [said[0]] * 3 and said[0] != "accused" and (said[0] == "found" or script == "Korean"), said)      # \uac12\uc740 may be a unit
+# What stands beside a number, a formula or a quotation: answered as the same text is in English
+CORES = ["1000", "10<sup>6</sup>", ".5", "1.5", "Hg", "SO\u2084\u00b2\u207b", "Hg<sub>2</sub><sup>2+</sup>", "Hg\u2082\u00b2\u207a", "x<sub>2</sub><sup>2</sup>", "2<sup>n</sup>", "-5", "$5", "\u201cT\u201d", "(5)"]
+BESIDE = ["", "\u2460", "\u2776", "\u2081", "\u2099", "\u1d43", "\u00b9", "\u207b", "<sup>1</sup>", "<sub>1</sub>", "<sup>[1]</sup>"]
+typed = lambda c: {re.sub("<.*?>", "", c), re.sub("<sup>(.*?)</sup>", r"^\1", re.sub("<sub>(.*?)</sub>", r"_\1", c)), re.sub("<sup>(.*?)</sup>", lambda m: m[1].translate(str.maketrans("62+n", "\u2076\u00b2\u207a\u207f")), re.sub("<sub>2</sub>", "\u2082", c))}
+twins = [(q, p, ASK(f"some {q} of", f"many said some {p} of these.")) for c in CORES for m in BESIDE for q, p in [(q, p) for f in sorted(typed(c)) for p in (m + c, c + m) for q in ([f] if "<" in m else [f, m + f if p[:1] != c[:1] or p == m + c else f + m])]]
+for n, (script, (before, after)) in enumerate(SCRIPTS.items()):                # each script a share of them, and all the ones that a rule of its own is for
+    said = [(q, p, english, here) for i, (q, p, english) in enumerate(twins) if (i % len(SCRIPTS) == n or q in ("(5)", ".5") or q == p == "Hg\u2082\u00b2\u207a") and (here := ASK(before[-3:] + q + after[:3], f"{before}{p}{after}\u3002")) != english and "found" in (here, english)]
+    worse = [x for x in said if "accused" in x[2:]]
+    case(f"beside a sign as in English, in {script}", not worse and len(said) <= 20, (len(twins), len(said), worse[:6], said[:4]))
+said = [ASK(q, p) for q, p in ((",2014 of", "he said, 2014 of them"), (")5 of", "he (said) 5 of them"), (";the cells", "in it; the cells of"), (":\u201cgood\u201d of", "he said: \u201cgood\u201d of it"))]
+case("and in English a stop and its space are two things", said == ["accused"] * 4, said)
+for script, (before, after) in SCRIPTS.items():                                # one place says it as it stands, another sets the bracket against a name
+    said = [ASK(f")2014{after[:3]}", f"{before}{a})2014{after}, {before}{b})2014{after}\u3002") for a, b in (("GDP", ""), ("", "GDP"))]; case(f"what is found goes before what is in doubt in {script}", said == ["found"] * 2, said)
+# A sign that is not the page's, or is left out; and the spaces that French sets inside its quotation marks
+for script, (before, after) in SCRIPTS.items():
+    z = after[:3]
+    said = [ASK(f"{before}5{z}", f"{before}5{c}{after}\u3002") for c in "^\uff3e"] + [ASK(f"5{c}", f"{before}5{c}{after}\u3002") for c in "^\uff3e"]
+    case(f"5^ and 5\uff3e in {script}", "found" not in said[:2] and said[2:] == ["found"] * 2, said)
+    said = [ASK(q, f"{before}{o}{g}5{g}{c}{after}\u3002") for o, c in ("\u00ab\u00bb", "\u2039\u203a") for g in ("", " ") for q in (f"{o}{g}5", f"5{g}{c}", f"{o}{g}5{g}{c}{z}", f"{before}{o}{g}5{g}{c}", f"{before} {o}{g}5{g}{c} {z}")]
+    case(f"\u00ab 5 \u00bb and \u2039 5 \u203a in {script}", said == ["found"] * 20, said)
+# One that begins with the stop does not say what stood before it
+for script, (before, after) in SCRIPTS.items():
+    z = after[:3]
+    for stop, page in ((",", "\uff0c"), ("\uff0c", "\uff0c"), ("\uff1a", "\uff1a"), (":", "\uff1a"), (")", ")"), ("\uff09", "\uff09"), ("]", "]"), ("\uff1b", "\uff1b"), ("!", "\uff01"), ("\uff01", "\uff01"), (";", ";"), ("?", "?"), ("\uff1f", "\uff1f"), ("\uff3d", "\uff3d")):
+        said = [ASK(f"{stop}{t}2014{z}{end}", f"{b}{page}2014{after}\u3002") for b in (before, before + "GDP") for t in ("", " ") for end in ("", "\u3001")]
+        case(f"a quotation that begins with {stop} in {script}", said[:4] == ["found", "in doubt"] * 2 and (stop in ")\uff09]\uff3d" or said[4:6] == ["found", "in doubt"]), said)      # GDP, 2014 and GDP,2014 are two, as in English
+    said = [ASK(f"{a}2014{z}", f"{before}{b}2014{after}\u3002") for a, b in (("\uff0c", "\u3002"), ("\uff1a", "\uff0c"), (")", "]"), ("\uff0c", "."))]; case(f"but the stop is the page's in {script}", said == ["accused"] * 4, said)
+for page, copy in (("\u8bf4[\u4eba]\u4e2a", "\u8bf4 [\u4eba] \u4e2a"), ("\u8bf4]5\u4e2a", "\u8bf4] 5\u4e2a"), ("\u8bf4]x\u4e2a", "\u8bf4] x\u4e2a"), ("\u8bf4;\u4eba\u4e2a", "\u8bf4; \u4eba\u4e2a")) + tuple((f"\u8bf4{c}\u3001\u4eba\u4e2a", f"\u8bf4{c} \u3001\u4eba\u4e2a") for c in ",.:!?)"):
+    said = [ASK(copy, page + "\u53f3\u7684"), ASK(page, copy + "\u53f3\u7684")]; case(f"{copy} is {page}, too", said == ["found"] * 2, said)
+for quote, page, want in (("the man said,2014", "the man said, 2014 of it", "accused"), ("the man said:\u201cT\u201d", "the man said: \u201cT\u201d of it", "accused"), ("the gasCO He", "the gasCO<sup>210</sup>He of it", "found")):
+    case(f"as before in English: {quote} on {page}", ASK(quote, page) == want, ASK(quote, page))
 # The space is told by what stands on its two sides, so that a piece of a text stays a piece of it; and a text without such letters is left as it is
 import random  # noqa: E402
 R, odd = random.Random(7), []
 MADE = [*"\u7684\u4eba\u304b\uac00\u0e01\u0e32\u1780", *"ab2T5x\u00e9\u0436", *" \u00a0,.;:!?()[]", *"\u201c\u201d\u2018\u2019\"'\u300c\u300d\u3001\u3002", *"-\u2212+\u00d7\u00b7\u00b0%$\u20ac#*@/&=<>~_^\u207a\u207b\u00b2\u2032"]
 for _ in range(20000):
     text = "".join(R.choice(MADE) for _ in range(R.randint(2, 9))); i = R.randrange(len(text)); j = R.randint(i + 1, len(text))
-    if re.match(r"[)\]]", text[i:]) or re.match(r"(?:\d-|-)[\u0e01-\u9fff\uac00]", text[i:]):      # that one begins inside a bracket or a power
+    if re.match(r"[,;:!?)\]]", text[i:]) or re.match(r"(?:\d-|-)[\u0e01-\u9fff\uac00]", text[i:]):      # that one begins with a stop or inside a bracket, and is asked both ways, or inside a power
         continue
     if D._spaced_out(text[i:j]).strip() not in D._spaced_out(text):
         odd.append((text, text[i:j]))

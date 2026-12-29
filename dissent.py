@@ -493,15 +493,16 @@ def _all_flat(m: re.Match) -> str:
 
 # Chinese, Japanese, Thai, Lao, Khmer, Burmese and others put no space between two words, and Korean none between a number or a name and what is said of it: 约为10⁶个, 他说“T”细胞. Every rule here knows
 # what parts two words by a space. So a text gets one wherever a letter of these scripts meets another letter, a figure, a quotation mark or a sign that belongs to what it stands on. Whether it does is
-# told by what stands right at that place (before a minus, by the sign behind it too; for an end, by the last signs of the number): so what is a piece of a text is a piece of it still. A raised or lowered one stands on the letter: 5米² has none.
+# told by what stands right at that place (before a minus, by the sign behind it too; at an end, by the last signs of the number; behind a stop or a bracket, by the letter before that): so what is a piece of a text is a piece of it still. A raised one stands on the letter: 5米² has none.
 _UNSPACED = "\u0e01-\u0e3a\u0e40-\u0e4e\u0e81-\u0ece\u0edc-\u0edf\u1000-\u103f\u1050-\u108f\u109a-\u109d\u1100-\u11ff\u1780-\u17d3\u17d7\u17dc\u17dd\u1950-\u1974\u1980-\u19c9\u1a20-\u1a7c\u1aa7\u1b00-\u1b4c\u1bc0-\u1bf3\u3005-\u3007\u3031-\u3035\u303b\u3041-\u309a\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3105-\u312f\u3131-\u318e\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua48c\ua980-\ua9c0\ua9cf\ua9e0-\ua9ef\ua9fa-\ua9fe\uaa00-\uaa36\uaa40-\uaa4d\uaa60-\uaa76\uaa7a-\uaac2\uaadb-\uaadd\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
-# Between two Chinese characters or kana, or one and a stop or a bracket, a space says nothing: a page's source breaks its lines there. In Korean and Thai it does say something.
+# Between two Chinese characters or kana, or one and a stop or a bracket, a space says nothing: a page's source breaks its lines there. In Korean and Thai it does say something. (`_stretch` takes one before , ; : ! ? ) ] away in any script.)
 _HAN = "\u3001-\u3003\u3005-\u3011\u3014-\u301b\u3031-\u3035\u303b\u3041-\u3096\u309b-\u309f\u30a1-\u30ff\u3105-\u312f\u31a0-\u31bf\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003ffff"
-_AN_EDGE = re.compile(rf"(?<=[{_UNSPACED}])(?=[^\W{_UNSPACED}{_SUPER}{_LOWER}\u2090-\u209c{_UP}{_RINGED}]|[{_MONEY}\"'\u2018-\u201f\u00ab\u00bb\u2039\u203a\u00d7\u2715\u2a2f\u2212+#@*\u00b0\u221a\u00b1\u221e\u00a7\u00b7<>~\u2248\u2264\u2265])|(?<=[{_UNSPACED}])(?=[-\u2010-\u2013][%(\[{{|~\u2016\u2202\u2207\u221a-\u221c\u221e\u222b\u2248\u27e8])|(?<=[\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014])(?=\u00d7)|"
-                      rf"(?:(?<=[^\W{_UNSPACED}])|(?<=[{_MONEY}\"'\u2018-\u201f\u00ab\u00bb\u2039\u203a\u00d7\u2715\u2a2f\u2212+#*\u00b0\u00ba\u2032\u2033%\u2030\u207a\u207b\u208a\u208b\u221e\u266d-\u266f\u00b7^|\uff3e\u00a7\u00b1\u00b6\u2020\u2021\u2213\u2296\u2299\u22a4\u22a5\u22c6\u2609])|(?<=\^\d-)(?<!10\^\d-)|(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)(?<!10[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)|(?<=\}})|(?<=[\^/]-))(?=[{_UNSPACED}])|"      # SO4^2-的, but not 10^6-个
-                      rf"(?<=[{_UNSPACED}][)\]])(?=[^\W{_UNSPACED}])|(?<=[,.:!?)])(?![{_HAN}])(?=[{_UNSPACED}])")          # (人)5; and 2^(n+1)개, where a Chinese letter needs none
+_AN_EDGE = re.compile(rf"(?<=[{_UNSPACED}])(?=[^\W{_UNSPACED}{_SUPER}{_UP}{_RINGED}]|[{_MONEY}\"\u00ab\u2039\u00d7\u2715\u2a2f\u2212+#@*\u00b0\u221a\u00b1\u221e\u00a7\u00b7<>~\u2248\u2264\u2265|{{])|(?<=[{_UNSPACED}])(?=[-\u2010-\u2013][%(\[{{|~\u2016\u2202\u2207\u221a-\u221c\u221e\u222b\u2248\u27e8])|(?<=[\u3001\u3002\u3008\u300a\u300c\u300e\u3010\u3014])(?=\u00d7)|"
+                      rf"(?:(?<=[^\W{_UNSPACED}])|(?<=[{_MONEY}\"\u00bb\u203a\u00d7\u2715\u2a2f\u2212+#*\u00b0%\u2030\u207b\u208b\u221e\u266d-\u266f\u00b7^\uff3e|\u00a7\u00b1\u00b6\u2020\u2021\u2213\u2296\u2299\u22a4\u22a5\u22c6\u2609])|(?<=\^\d-)(?<!10\^\d-)|(?<=[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)(?<!10[\u00b2\u00b3\u00b9\u2070\u2074-\u2079]-)|(?<=\}})|(?<=[\^/]-))(?=[{_UNSPACED}])|"      # SO4^2-的, but not 10^6-个
+                      rf"(?<=[{_UNSPACED}][)\]])(?=[^\W{_UNSPACED}])|(?<=[,.:!?)])(?=[{_UNSPACED}])|"      # (人)5, and 2^(n+1)개
+                      rf"(?:(?<=[{_UNSPACED}][,;:!?])|(?<=[\u3001\u3002\u3009\u300b\u300d\u300f\u3011\u3015]))(?=[^\W{_UNSPACED}]|[{_MONEY}\"(])|(?<=[^\W{_UNSPACED}])(?=[\u3008\u300a\u300c\u300e\u3010\u3014])")      # 他说: “好”, 》2014年, NHK「
 _ANY_UNSPACED = re.compile(f"[{_UNSPACED}{_HAN}]")                              # a letter, or a stop or a bracket that stands with them alone
-_NO_EDGE = re.compile(rf"(?<=[{_HAN}]) (?=[{_HAN},.;:!?()\[\]])|(?<=[,.;:!?()\[\]]) (?=[{_HAN}])")
+_NO_EDGE = re.compile(rf"(?<=[{_HAN}]) (?=[{_HAN}.(\[])|(?<=[,.;:!?()\[\]]) (?=[{_HAN}])")
 
 
 def _spaced_out(text: str) -> str:
@@ -547,7 +548,7 @@ def _stretch(text: str) -> str:
     text = re.sub(r"(?<=\d)(?:\s+[\u00d7xX*]\s+|\*|\s*[\u00d7xX*]\s*(?=10))(?=\d)", "\u00d7", text)
     text = re.sub(r"[xX](?=\d)(?:(?<=\d[\"%\u2030\u00b0m].)|(?<=\d(?:[cdkmn\u03bc]m|in|ft|px| m).)|(?<=\d (?:[cdkmn\u03bc]m|in|ft|px).))", "\u00d7", text)      # 8"x10", 5mmx7mm
     if "^" in text:
-        text = _spaced_out(_powers(text))                                      # 2^(n) is 2^n by now, and a letter beside it is none of the power's
+        text = _spaced_out(_powers(text))                                      # Hg2^2+ has its ^ by now, and a letter behind it is none of the charge
         text = re.sub(rf"({_TEN}) ?\^ ?(?=[-+\u2212\u2013]?\d{{1,3}}(?!\d))", r"\1^", text)      # 10 ^ 6, not "p. 23. ^ 2019 Census"
         # km^2 is km2, 10^pH is 10pH, SOD1^G93A is SOD1G93A: only a number has a power to lose. But 10^-pH is not 10-pH
         text = re.sub(rf"(?<!\d)(?<!\d[{_POINTS}])(?<!\d [{_POINTS}])\^|(?<=[{_POINTS}])\^(?!\d)|(?:(?<=[.,])\^(?=\d\d)|(?<=\d)\^(?=[.,]\d\d))(?=[.,]?\d\d[ \v]*[{_MONEY}](?![ \v]{{0,3}}\d))|\^(?=[^\W\d_](?:\d*[^\W\d_])+(?![^\W\d_]|\())", "", text)      # 5,<sup>99</sup> €
@@ -572,9 +573,9 @@ def _stretch(text: str) -> str:
     text = re.sub(r"([\(\[]) ", r"\1", text)
     text = re.sub(r"(?<![\w.,;:!?)\]])[\u00ab\u2039] | [\u00bb\u203a](?![\w(\[])|[\u00ab\u00bb\u2039\u203a]", '"', text)      # « oui », »ja«
     text = re.sub('"{2,}', '"', text)                                          # 5'' and ``so''
+    text = _spaced_out(text)                                                   # once more, for ㎡ and ５ are letters and figures by now; and before a dash takes its spaces along
     text = re.sub(rf" ?([-\u2060\u2062{_LONE}])[- ]*", r"\1", text)             # word — word, word—word, word -- word
     text = re.sub(r"(?<!\d)\u00d7|\u00d7(?!10\^)", _BY, text)                   # 800×g, 22×25, 4π×10^-7; but 5×10^6 is one number
-    text = _spaced_out(text)                                                   # once more, for ㎡ and ５ are letters and figures by now
     return text.lower().translate({0xd7: "x", 0xad: "\u2010", 0x2060: "\u2011", ord(_LONE): "\u2012", 0x2061: "\u2013", 0x2062: "\u2014", 0x2063: "\u2015"})      # 4πx10^-7
 
 
@@ -644,7 +645,7 @@ _BETWEEN = re.compile(r"\s*[,;\u2013\u2014-]\s*")                               
 _LISTS = frozenset(",;-" + _LONE)                                              # and what stands between two marks in a tag of its own: <sup>1</sup><sup>,</sup><sup>2</sup>
 _BRACKET = r"\[[1-9]\d{0,2}(?:\s?[,\u2013-]\s?\d{1,3})*\]"
 _IN_TEXT = re.compile(rf"(?<!\b[^\W\d_{_UNSPACED}])(\s?{_BRACKET})")                                     # "food security [1, 2]."
-_INDEX = re.compile(rf"(?<=[^\W\d_{_UNSPACED}])({_BRACKET})")                               # x[1]: an index, or vitamin C[1] and a note
+_INDEX = re.compile(rf"(?<=[^\W\d_])({_BRACKET})")                               # x[1]: an index, or vitamin C[1] and a note
 # What a raised number belongs to when it is no mark. A base that prose raises to a power
 # (but "$10" is a price, and what follows 5–10 or 1/2 may be a note's); a length, or any unit
 # after a number, "/" or "per"; and, by what follows, an isotope's symbol.
@@ -671,7 +672,7 @@ _WORD = re.compile(rf"(?:(?:[^\W\d_]|[{_UNSPACED}])['\u2019]?)*$")              
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
 _NUMBER = re.compile(r"(?:(?<!\w)(?:\d{1,3}(?:(?:,\d{3})*|(?: \d{3})+)|(?!(?:1[5-9]|20)\d\d )\d{4,9})[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?<!\w)\d{1,3}(?: \d{3})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
-                     rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
+                     r"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?\w+(?:[./]\d+)*)*")
 _JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
                     r"(?<=\b[^\W\d_])[#\u266d-\u266f](?=\w)|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2
@@ -1623,8 +1624,8 @@ def _has(quote: str, before: str, piece: str, *after: str) -> bool:
     follows = [re.match(r"\w+|\W?", normalize(text[:12])).group()[:6] for text in after]
 
     def goes_on(rest: str) -> bool:
-        rest = rest.strip()                                                    # where no space parts words, it may stop within these: 2<sup>k</sup>米 of 米的
-        return not rest or any(rest.startswith(then) or then.startswith(rest) and _ANY_UNSPACED.match(then[len(rest):]) for then in follows)
+        rest = rest.lstrip()                                                   # where no space parts words, it may stop within these: 2<sup>k</sup>米 of 米的
+        return not rest or any(rest.startswith(then) or then.startswith(rest) for then in follows)
     return any(goes_on(quote[i + len(words):]) for i in _places(quote, words)) or any(
         quote.startswith(words[k:]) and goes_on(quote[len(words) - k:]) for k in range(len(words)))
 
@@ -1895,7 +1896,7 @@ _HEIGHT, _DEEPER = re.compile(rf"[\^_{_SUNK}{_RISEN}{_ENDED})}}]"), {"^^": "u", 
 _UNLIKE = {"^": "_s=D", "_": "^r=u", "=": "^_udUD", "u": "_s=dD", "d": "=uU", "U": "=dD", "D": "^r=uU",      # x^n1 may have its 1 lowered in the power; x_n^1 may be x_{n^1}, but no x_{n_1}
            "r": "_sD", "s": "^ru"}                                             # and a dash by itself, but CD4 <sup>-</sup> cells are CD4 - cells too
 _BY_ITSELF = "+*#\u00a7\u00b1\u00b6\u2020\u2021\u2213\u221e\u2296\u2299\u22a4\u22a5\u22c6\u2609\u29b5"      # what may stand raised or lowered by itself: R^+, x_*, M_\u2609
-_BEGINS = re.compile(rf"([(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w))|[-\u2010-\u2013\u2212{_BY_ITSELF}](?![^\W{_UNSPACED}])")      # x^-2, or x^- and no more
+_BEGINS = re.compile(rf"([(\[|]?[-+\u2010-\u2013\u2212\u00b1\u2213]?[(\[|.]?(?=\w))|[-\u2010-\u2013\u2212{_BY_ITSELF}](?!\w)")      # x^-2, or x^- and no more
 _A_BASE = re.compile(r"(?<=\d)-|(?<=\b\w)-|-(?=\d|\w\b)")                      # x - 1, e - kT; but not the dash of a sentence
 _A_LESS = re.compile(rf"[\^{_SUNK}{_RISEN}][{{(]?\s?[-\u2010-\u2015\u2212]|\u208b")      # a dash that is raised or lowered
 
@@ -1931,13 +1932,12 @@ def _heights(parts: list[tuple[str, str]], gap: str = " ") -> tuple[str, str]:
     def put(piece: str, height: str, so_far: str) -> None:                     # so_far: a pattern, of as much of it as has the height
         nonlocal last
         words = _HYPHENS.sub("-", re.sub("[{}=]", lambda m: " " * (m[0] == "="), _compat(piece.translate(_ALIKE).replace("\u00d7", "x").replace(_LONE, "-")))).casefold()
-        words = _AN_EDGE.sub(gap, words)                                       # x is a word of its own in \u5f00x\u00b2\u65b9 too
         words = re.sub(r"[^\w*=-]+", gap, re.sub(r"\s-+(?=\s)", " =", re.sub(f"[{_BY_ITSELF}]", "*", words)))
         words = re.sub(r" ?\* ?", "*", re.sub(r" ?([-=])[-= ]*", r"\1", words))
         words = words[words[:1] in {" ": (" ",), "*": (" ",), "-": (" ", "-", "=")}.get(last, ()):]      # one space, and not two, none beside a sign, and one dash
         if last == " " and words[:1] in ("-", "=", "*"):
             line[-1], under[-1] = line[-1][:-1], under[-1][:-1]
-        if gap and last.isalnum() and _AN_EDGE.search(last + words[:1]) and words[0].isalnum():
+        if last.isalnum() and _AN_EDGE.search(last + words[:1]):
             line.append(gap)
             under.append(gap)
         if words:
@@ -2058,15 +2058,24 @@ _AT_A_SIGN = re.compile(r"^\s*(?:[~\u223c\u301c\u00d7*]|[xX]\s)\s*|\s*(?:[~\u223
 _STOPS = tuple(".,\u3001\u3002\uff0c\uff0e\u0964\u06d4\u060c\u0589\u1362\u1363\u104a\u104b\u17d4\u0f0d")
 
 
+_FIRST_STOP = re.compile(r"\s*[,;:!?)\]\uff01\uff09\uff0c\uff1a\uff1b\uff1f\uff3d](?=\S)")
+
+
 def find_written(text: str, raw: str) -> tuple[str | None, str, str | None]:
     """How a quotation as it was written stands to a page. Where the page does not have it with the stop or the comma
-    at its end, it is asked without: "stop" if the words are there, and else what is to be said of the words."""
+    at its end, it is asked without: "stop" if the words are there, and else what is to be said of the words.
+    One that begins with a stop or a closing bracket does not say what stands before it, and so not whether _spaced_out
+    sets a space behind that stop on the page: it is asked both ways, and what is found goes before what is in doubt."""
     made: dict = {}
-    found, words = _as_written(text, raw, made), text.rstrip()
-    if found[0] in (*_FOUND, *_DOUBTS) or not words.endswith(_STOPS):
-        return found
-    how, page, seen = _as_written(words[:-1], raw, made)
-    return "stop" if how in _FOUND else how, page, seen
+    first = _FIRST_STOP.match(text) if _ANY_UNSPACED.search(text) else None
+    answers = []
+    for said in (text, first[0] + " " + text[first.end():]) if first else (text,):
+        found, words = _as_written(said, raw, made), said.rstrip()
+        if found[0] not in (*_FOUND, *_DOUBTS) and words.endswith(_STOPS):
+            how, page, seen = _as_written(words[:-1], raw, made)
+            found = "stop" if how in _FOUND else how, page, seen
+        answers.append(found)
+    return min(answers, key=lambda found: 0 if found[0] in _FOUND else 1 if found[0] in _DOUBTS else 2)
 
 
 def _as_written(text: str, raw: str, made: dict) -> tuple[str | None, str, str | None]:

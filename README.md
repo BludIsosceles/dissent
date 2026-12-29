@@ -324,8 +324,10 @@ on 称为“T”细胞. It was in doubt about many more: 苹果 on 他说“苹�
 passed: 1/2并且 on 3½并且 and 是10½ on 是10<sup>1/2</sup>, which v0.9 accuses, and 需要2n次 on 需要2ⁿ次, which every version
 from v0.3 on lets through. v0.10.1 reads such a text as if a space stood there, as it does in English; so 第5章 and 第 5 章 are
 the same to it. It also finds what every version before it accuses: a sentence that runs across the mark of a note,
-北京市是中国的首都 on 北京市<sup>[1]</sup>是中国的首都, and one with `**bold**` set right against such a letter. If you check pages
-in these languages, take v0.10.1.
+北京市是中国的首都 on 北京市<sup>[1]</sup>是中国的首都; one typed with half-width stops and a space behind them, 他说: “好” on
+他说：“好”; and one with `**bold**` set right against such a letter. If you check pages in these languages, take v0.10.1.
+One thing it does not mend: it knows no unit's name in these scripts, so a quotation that stops right before a raised
+figure, 5米 on 5米², is found, as in every version. One that goes on, 有5米的 on 有5米²的, is `UNVERIFIABLE`.
 
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
