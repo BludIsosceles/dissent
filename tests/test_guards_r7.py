@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as t:
     said = [subprocess.run([sys.executable, str(root / "dissent.py"), str(doc), *more], capture_output=True, text=True,
                            stdin=subprocess.DEVNULL).stdout for more in ((), ("--json",))]
     case("the report and the JSON name the release",
-         said[0].startswith("\ndissent 0.10.0 — 1 citation(s)\n") and json.loads(said[1])["version"] == "0.10.0",
+         said[0].startswith("\ndissent 0.10.1 — 1 citation(s)\n") and json.loads(said[1])["version"] == "0.10.1",
          (said[0][:60], said[1][:60]))
 
 # -- network: a broken certificate is the citation's problem ("gone"), not a transient one

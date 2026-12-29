@@ -54,7 +54,7 @@ import urllib.request
 import zlib
 from typing import Callable, Iterable, Iterator
 
-__version__ = "0.10.0"
+__version__ = "0.10.1"
 
 UA = "Mozilla/5.0 (compatible; dissent/0.1; +https://proiso.org/delta)"
 # Used ONLY for a single retry after the honest UA above is refused. Observed
@@ -651,8 +651,10 @@ _WORD = re.compile(r"(?:[^\W\d_]['\u2019]?)*$")                                #
 
 # A number with all its parts: 3 1/2, 10 000, 102, 3.5, 10:30, 1/2, 3,5, 10,000, 10'000 (every
 # quote is a " here), 10^6. But ISO 9001:2015 is a standard and its year: that colon is one of _JOINT's.
-_NUMBER = re.compile(r"(?:(?<!\w)(?:\d{1,3}(?:(?:,\d{3})*|(?: \d{3})+)|(?!(?:1[5-9]|20)\d\d )\d{4,9})[ \0](?:\d/\d|\d{1,2}/\d{2,3})(?!/?\d)|(?<!\w)\d{1,3}(?: \d{3})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
-                     r"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{1,3}(?!\d)|\"\d{3}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?\w+(?:[./]\d+)*)*")
+# Thai to Khmer, Chinese, Japanese and Korean set a letter right beside a number, which ends or begins there: 10^6个 is 10^6 and a word.
+_UNSPACED = "\u0e01-\u0eff\u1000-\u109f\u1780-\u17ff\u3005-\u3007\u3041-\u30ff\u3400-\u9fff\uac00-\ud7a3\uf900-\ufaff\U00020000-\U0003ffff"
+_NUMBER = re.compile(rf"(?:(?<![^\W{_UNSPACED}])(?:\d{{1,3}}(?:(?:,\d{{3}})*|(?: \d{{3}})+)|(?!(?:1[5-9]|20)\d\d )\d{{4,9}})[ \0](?:\d/\d|\d{{1,2}}/\d{{2,3}})(?!/?\d)|(?<![^\W{_UNSPACED}])\d{{1,3}}(?: \d{{3}})+(?!\d)(?:[.,]\d+)?|"      # 1,000 1/2, but in 2019 1/2 of them
+                     rf"\d+(?:(?!:(?:19|20)\d\d(?!\d))[./:\u00b7]\d+|,\d{{1,3}}(?!\d)|\"\d{{3}}(?!\d))*)(?:(?:[.,:\u00b7]?\^|_)[-+]?[.,:\u00b7]?[^\W{_UNSPACED}]+(?:[./]\d+)*)*")
 _JOINT = re.compile(r"(?<=\d)[,\"\u2022\u2027\u30fb\u066b\u066c](?=\d)|[)\]](?=[\da-z\u00df-\u052f%\u2030])|(?<=\d)\u00b0(?=\w)|(?<=\d):(?=(?:19|20)\d\d(?!\d))|"      # 3,1415 is one number and "May 5,2019" two; 5'10"; (1 + r)n; (4.5)%; 5 °C
                     r"(?<=\b[^\W\d_])[#\u266d-\u266f](?=\w)|(?<=[^\W\d_])\"(?=(?:s|t|re|ve|ll|d|m)(?!\w))|(?<=\b[no])\"(?=[^\W\d_])")      # C#m; the company's; n'est, O'Brien
 _SQUARED = re.compile(r"\.[234](?!\d)")                                        # 5 lb/in.2

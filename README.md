@@ -317,6 +317,11 @@ stands.
 The judges of layer 3 never see the page, so nothing later caught either. If you gate on dissent,
 upgrade: no earlier version is free of them.
 
+**v0.10.0 had a fault of its own, mended in v0.10.1.** Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese set a
+letter right beside a number. There v0.10.0 accused an honest quotation that ends soon after a power: 约为10⁶个 on a page
+that says 约为10⁶个左右. And half of a mixed number passed, 1/2并且 on 3½并且. v0.9 did neither. If you check pages in these
+languages, take v0.10.1.
+
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
 power is still flat, and there are web pages on which a changed number or a cut word still passes: COMPARISON.md
