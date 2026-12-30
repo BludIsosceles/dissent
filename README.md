@@ -331,6 +331,21 @@ figure, 5米 on 5米², is found, as in every version. One that goes on, 有5米
 And it does not tell a minus typed as a hyphen from a dash there: 增长-5% passes on 增长 — 5%, which v0.9 accuses. COMPARISON.md
 has the rest of what it does not see in these scripts.
 
+How the three versions do there, asked of the rows of this repository's own tests with their plain words written in Chinese or
+Thai and no space between them and the numbers. Counted are the rows that v0.10.1 answers in English as it answers them with
+spaces set, and that answer is taken for the right one. v0.10 was made on these rows, so they favour it.
+
+| | v0.9 | v0.10.0 | v0.10.1 |
+|---|---|---|---|
+| Chinese: honest quotations accused, of 43,689 | 26,070 | 7,746 | 66 |
+| Chinese: wrong ones passed, of 17,006 | 2,886 | 873 | 72 |
+| Thai: honest quotations accused, of 43,504 | 25,887 | 7,475 | 189 |
+| Thai: wrong ones passed, of 16,934 | 2,887 | 948 | 72 |
+
+The message of the tag v0.10.1 says that its answer "is another one than in English" in 763 and 1,272 of some 77,000 rows.
+That is wrong: these are the rows that it answers otherwise without spaces than with them. v0.9 has 646 of them in each
+language, fewer, since most of its wrong answers are the same both ways.
+
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a
 power is still flat, and there are web pages on which a changed number or a cut word still passes: COMPARISON.md
