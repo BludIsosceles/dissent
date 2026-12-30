@@ -401,12 +401,15 @@ What it does not see there, most of it found by the two readers of this version:
 - **A space on one side alone,** the page's or the quotation's, counts beside ≠, ∓, ∛, ∜, ‱, ฿, 〖 and 〗, and in Korean and
   Thai behind a semicolon or a ]: "值 ≠5 个" is accused on 值≠5个, as in every version.
 - **A note's number that is a link and not raised,** right behind 。, 」 or ）, is taken for the text's:
-  "北京市是中国的首都。下一句" is accused on `首都。<a href="#fn1">1</a>下一句`, as in every version. A note's letter raised there
-  makes it UNVERIFIABLE.
+  "北京市是中国的首都。下一句" is accused on `首都。<a href="#fn1">1</a>下一句`, as in every version. A letter from i on
+  that is raised there and is no link, `首都。<sup>n</sup>下一句`, makes it UNVERIFIABLE; a to h are taken for a note's.
 - **A raised figure behind fewer than four such letters,** 北京市<sup>1</sup>是, may be a power: a quotation that leaves it
   out is UNVERIFIABLE. In brackets, or as a link, it is a note's.
 - **Bold for a part of a word before a figure or a Latin letter** is not taken away: "`**第**5章`" is accused on 第5章, as
   in every version.
+
+Of these v0.10.0, which must not be used for such pages, answers four better: it finds "，2014", "结果为-√2的", and "ｱｲｳ2ᵐｴｵ" on
+`アイウ2<sup>m</sup>エオ`, which is UNVERIFIABLE here, and a part of a name tied by an underscore is UNVERIFIABLE there.
 
 ### The quotation itself
 
