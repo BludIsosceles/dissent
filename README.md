@@ -328,6 +328,8 @@ the same to it. It also finds what every version before it accuses: a sentence t
 他说：“好”; and one with `**bold**` set right against such a letter. If you check pages in these languages, take v0.10.1.
 One thing it does not mend: it knows no unit's name in these scripts, so a quotation that stops right before a raised
 figure, 5米 on 5米², is found, as in every version. One that goes on, 有5米的 on 有5米²的, is `UNVERIFIABLE`.
+And it does not tell a minus typed as a hyphen from a dash there: 增长-5% passes on 增长 — 5%, which v0.9 accuses. COMPARISON.md
+has the rest of what it does not see in these scripts.
 
 On a web page v0.10 keeps a figure's size and compares whole numbers, and whole words in Latin, Greek and
 Cyrillic letters. It forgives typography, of which earlier versions accused honest writers. In a PDF's text a

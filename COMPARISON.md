@@ -320,6 +320,23 @@ quotation pass.
   row. (n+1)/2 is "n+1/2" there. And one that stands right after a tag that closes, `<b>3</b><span>1/2</span>`, is
   read as one number with what is in that tag, 31/2.
 
+- **Two marks of two kinds side by side** are accused when they are copied flat: "pupils1①" on
+  `pupils<sup>1</sup>①`, and behind a word of fewer than four letters "the bus12" on
+  `the bus<sup>1</sup><sup><a href="#n2">2</a></sup>`. v0.9 finds both. One of 1,298 saved files has such a place.
+- **A small raised letter straight behind a word in capitals made of I, V, X, L, C, D and M alone** is taken for the ending of a
+  Roman number, as in XIXᵉ. MD, CI, DC, CD, ID, LLC, LDL and DVD are such words, and so is IV. A true quotation that leaves the
+  letter out is accused: "by Jane Lee, MD" on `by Jane Lee, MD<sup>a</sup>`, and "the 95% CI was wide" on
+  `the 95% CI<sup>b</sup> was wide`; so with `<sup>a,b</sup>`. v0.9 finds the first, where the quotation ends at the word, and
+  accuses the second. With the letter copied, "MDa", it passes; and so does the quotation without it where the page sets `*` or
+  `[a]`, or the word has any other letter or a small one, PhD, NASA, MDs. Expect it in lists of
+  authors: of 113 open medical articles three have it there, and none in its text or its tables.
+- **A power of a letter with a figure of its own,** 5<sup>n1</sup>, is told rightly behind 2 and 10 alone: behind another
+  number "5^n1" is accused, as in every version, and "5n1" passes.
+- **A quotation that copies one note's mark and leaves an earlier one out** is accused where its last word is how the word
+  behind that earlier mark begins, and the words before the mark stand on the page once more: "policy review international
+  team2 found policy review1 in" on `policy review<sup>1</sup> international team<sup>2</sup> found policy review1 in`.
+  v0.10.0 finds it.
+
 ### Words, numbers and signs
 
 - **Whole words are known in Latin, Greek and Cyrillic letters, and in figures.** In other scripts a quotation may
@@ -357,6 +374,39 @@ quotation pass.
   on a page that says 10 MW, 5′, or 5, on one that says 5″, and "qu'il" on "qu'« il". Nor are a dash and a double
   one, except between two numbers (part 4), or the two signs of a sum, ∑ and Σ, or of a product; nor a × and a letter
   x between two letters or figures: "nxm" passes on n×m.
+
+### Chinese, Japanese, Korean, Thai and other scripts without spaces
+
+v0.10.1 reads such a text as if a space stood between a letter of theirs and the number, Latin word or sign beside it.
+What it does not see there, most of it found by the two readers of this version:
+
+- **A minus typed as a hyphen right behind such a letter** is not told from a dash: "增长-5%", a loss, passes on
+  增长 — 5%, a gain, and the other way round. v0.9 accuses both. And a quotation that begins behind the minus passes where a
+  point, a currency's sign or a root follows it: ".5度" on 温度-.5度, "$5的" on 总价-$5的, and "√2" on 结果为－√2的数值, as in
+  v0.9. Before a figure, "5度" on 最低为-5度, it is UNVERIFIABLE.
+- **A part of a name tied by an underscore** passes, "北京" on 北京_上海 and "2024" on 数据_2024年, as in v0.9. In English it
+  is UNVERIFIABLE.
+- **A quotation that begins at the raised figure of a unit** in these scripts passes: "2的" on 有5米²的, as in v0.9.
+- **Half-width kana and Tibetan** are not on its list, so a power set flat can pass beside them: "アイウ10 6エオ" on
+  ｱｲｳ10 ⁶ｴｵ, and "བོད་2nདང་" on བོད་2ⁿདང་, as in v0.9.
+- **A sentence behind the full-width point ．,** with which some Japanese journals end one, is UNVERIFIABLE where it
+  begins with a figure: "2014年には増加した" on 減少した．2014年には増加した．. So are "×400" behind 》, "-x" behind 「, and
+  "结果为-√2的" on a page that has the full-width minus －. v0.9 finds all four. Behind 。 the sentence is found.
+- **A quotation that begins with a stop or a closing bracket and has no letter of these scripts** is accused:
+  "，2014" on 他说，2014年的事, and "：“T”" on 他说：“T”细胞. So is a power right before 〇. v0.9 finds them. With a letter behind
+  it, "，2014年的事", it is found.
+- **A line of the page's source broken between two Chinese characters or kana** says nothing. But a long text is read
+  in pieces of two thousand characters and more, and where the break falls between two pieces, a quotation across it is
+  accused, or UNVERIFIABLE where it is long. v0.9 accuses every such break.
+- **A space on one side alone,** the page's or the quotation's, counts beside ≠, ∓, ∛, ∜, ‱, ฿, 〖 and 〗, and in Korean and
+  Thai behind a semicolon or a ]: "值 ≠5 个" is accused on 值≠5个, as in every version.
+- **A note's number that is a link and not raised,** right behind 。, 」 or ）, is taken for the text's:
+  "北京市是中国的首都。下一句" is accused on `首都。<a href="#fn1">1</a>下一句`, as in every version. A note's letter raised there
+  makes it UNVERIFIABLE.
+- **A raised figure behind fewer than four such letters,** 北京市<sup>1</sup>是, may be a power: a quotation that leaves it
+  out is UNVERIFIABLE. In brackets, or as a link, it is a note's.
+- **Bold for a part of a word before a figure or a Latin letter** is not taken away: "`**第**5章`" is accused on 第5章, as
+  in every version.
 
 ### The quotation itself
 
